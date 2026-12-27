@@ -3,7 +3,7 @@ extends SceneTree
 ## not merely inside the bounds of a scene or visually next to a walkway.
 const Atlas=preload("res://core/atlas.gd")
 const Places=preload("res://core/landmarks.gd")
-const STEP:=.19
+var STEP:=.19
 var g
 var failures:=0
 var checks:=0
@@ -29,6 +29,7 @@ func run()->void:
 		q.stage=2 if branch=="" else 4
 		if branch=="bridge":
 			q.log.mark("wheel")
+			q.log.mark("planks")
 			q.log.mark("bypass")
 			q.log.mark("guardian")
 			q.log.mark("show")
@@ -39,6 +40,7 @@ func run()->void:
 		for zone in Atlas.ARRIVALS:
 			if branch=="roof" and zone not in ["pump","port"]: continue
 			g._visit(zone)
+			STEP=.48 if zone=="wild" else .19
 			var start:Vector2=Atlas.ARRIVALS[zone]
 			var grid:=search(start)
 			check(g.site.can_stand(g.at(start)),"arrival "+str(start))

@@ -3,7 +3,7 @@ extends RefCounted
 ## Quest parts (the lamp and its alloy) never enter this inventory.
 const DAY := 480.
 const WEATHER := ["细雨", "雷暴", "雨歇", "雾雨"]
-const MATERIALS := {"alloy":"废合金", "fiber":"苇纤维", "cell":"电池", "fruit":"灯果", "glass":"回声晶", "meal":"热饭", "coin":"港币"}
+const MATERIALS := {"alloy":"废合金", "fiber":"苇纤维", "cell":"电池", "fruit":"灯果", "glass":"回声晶", "meal":"热饭", "coin":"港币","ore":"辉铜矿","motor":"回收电机","resin":"树脂","spore":"青光孢子","core":"雷核","plate":"精炼铜板"}
 const GEAR := ["coat","coil","meal","shell","lantern"]
 const STRUCTURES := ["stove","tent","garden"]
 const NAMES := {"stove":"暖炉","tent":"帐篷","garden":"培育箱","coat":"防雨衬层","coil":"脉冲线圈","meal":"热饭","shell":"甲壳护板","lantern":"探洞灯"}
@@ -18,6 +18,7 @@ const TIPS := {
 	"meal":"按 H 进食，补 3 点生命并恢复热量和饱腹。", "shell":"最大生命增加两格，自动穿戴。", "lantern":"照亮秘境的暗纹，夜间扩大光圈。"
 }
 const YIELDS := {
+	"ore":{"ore":2,"alloy":1},"spore":{"spore":2,"fiber":1},"resin":{"resin":2,"fiber":1},
 	"scrap":{"alloy":3}, "reed":{"fiber":2}, "cache":{"cell":1,"alloy":1},
 	"berry":{"fruit":2}, "crystal":{"glass":1}, "bloom":{"fiber":3,"fruit":1}
 }
@@ -25,7 +26,8 @@ const PRICES := {"meal":4,"alloy":2,"cell":4,"fiber":2,"fruit":2}
 const SHOP := ["meal","alloy","cell","fiber","fruit","sell","sell_glass"]
 const SITES := [Vector2(-5.6,3.55), Vector2(-3.45,3.55), Vector2(-1.3,3.55),
 	Vector2(-5.6,5.43), Vector2(-3.45,5.43), Vector2(-1.3,5.43)]
-var bag := {"alloy":2,"fiber":1,"cell":1,"fruit":0,"glass":0,"meal":2,"coin":12}
+var hunted:=0
+var bag := {"ore":0,"motor":0,"resin":0,"spore":0,"core":0,"plate":0,"alloy":2,"fiber":1,"cell":1,"fruit":0,"glass":0,"meal":2,"coin":12}
 var gear := {}
 var builds := {}
 var next_harvest := {}
@@ -181,10 +183,11 @@ func gather(id: String, kind: String) -> Dictionary:
 	if kind == "bloom" and not night():
 		return {}
 	var reward: Dictionary = YIELDS[kind].duplicate()
+	if kind=="spore" and night():reward.spore+=1
 	if kind == "reed" and weather() == 1:
 		reward.fiber += 2
 	give(reward)
-	next_harvest[id] = seconds + (80. if id.begins_with("plot") else 64.)
+	next_harvest[id] = seconds + (137. if kind=="ore" else (80. if id.begins_with("plot") else 64.))
 	return reward
 
 
@@ -199,7 +202,7 @@ func eat() -> bool:
 
 
 func facts() -> Dictionary:
-	return {"bag":bag.duplicate(),"gear":gear.duplicate(),"builds":builds.duplicate(),
+	return {"hunted":hunted,"bag":bag.duplicate(),"gear":gear.duplicate(),"builds":builds.duplicate(),
 		"clock":seconds,"heat":heat,"food":food,"next":next_harvest.duplicate()}
 
 
@@ -210,6 +213,8 @@ static func number(value, floor_value := 0., cap := 1.e9) -> bool:
 func read_facts(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
+	if not number(data.get("hunted",0),0.,1.e8):return false
+	hunted=int(data.get("hunted",0))
 	for key in ["bag","gear","builds","next"]:
 		if not data.get(key,{}) is Dictionary:
 			return false

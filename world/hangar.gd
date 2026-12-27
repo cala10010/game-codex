@@ -5,6 +5,7 @@ const Scale = preload("res://world/scale.gd")
 const West = preload("res://world/west_wing.gd")
 const Atlas = preload("res://core/atlas.gd")
 const Grove=preload("res://world/grove.gd")
+const Frontier=preload("res://core/frontier.gd")
 var fixed_size:=0
 var build_layer: Node3D
 var powered:=false
@@ -37,7 +38,11 @@ func build(location: String, q) -> void:
 	raised = lamp == "bridge"
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	powered=q.log.done("wheel")
-	if location=="bank":
+	if location=="wild":
+		powered=q.log.done("planks")
+		preload("res://world/highlands.gd").build(self,q)
+		fixed_size=supports.size()
+	elif location=="bank":
 		preload("res://world/outpost.gd").build(self,q)
 		fixed_size=supports.size()
 	elif location=="forest":
@@ -331,6 +336,7 @@ func _pump(lamp: String) -> void:
 
 
 func elevation(x:float,z:float) -> float:
+	if zone=="wild":return Frontier.elevation(x,z)
 	if zone=="forest": return Grove.ground(x,z)
 	if zone=="port":
 		return West.height_at(x,z)
@@ -342,7 +348,9 @@ func elevation(x:float,z:float) -> float:
 func can_stand(p: Vector3) -> bool:
 	var limits := Atlas.bounds(zone)
 	var v := Vector2(p.x,p.z)
-	if zone=="bank":
+	if zone=="wild":
+		if absf(p.z)>32. or not Frontier.dry(v,powered):return false
+	elif zone=="bank":
 		if p.z< -6.65 or p.z>9.98:return false
 	elif zone=="forest":
 		if p.z < -11.1 or p.z>10.47 or not Grove.can_cross(p.x,p.z,powered):

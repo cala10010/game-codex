@@ -24,6 +24,8 @@ var motion:=preload("res://actors/technique.gd").new()
 var footfall:=0.
 const Encore=preload("res://core/encore.gd")
 const Yard=preload("res://world/outpost.gd")
+var cover:=preload("res://world/cover.gd").new()
+var backcountry:=preload("res://core/backcountry.gd").new()
 var builder=preload("res://core/construction.gd").new()
 var trail=preload("res://actors/trail.gd").new()
 var watch=preload("res://actors/watch.gd").new()
@@ -120,11 +122,12 @@ func _load_site(zone: String) -> void:
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
 	if zone in ["forest","ridge","vault"]: sky.texture=preload("res://assets/hollows.png")
 	if zone in ["bank","sanctum"]:sky.texture=preload("res://assets/delta.png")
+	if zone in ["wild","summer","gate"]:sky.texture=preload("res://assets/ring.png")
 	if zone=="ark": sky.texture=preload("res://assets/convoy.png")
 	sky.region_rect = Atlas.photo(zone)
 	sky.material_override.set_shader_parameter("panorama",sky.texture)
 	fixed_points=Places.points(zone,journey)
-	forage=Places.FORAGE[zone]
+	forage=Site.Frontier.resources() if zone=="wild" else Places.FORAGE[zone]
 	camp_nodes.clear()
 	_rebuild_camp()
 	rebuild_yard()
@@ -135,6 +138,7 @@ func _load_site(zone: String) -> void:
 
 func rebuild_yard()->void:
 	Yard.yard(self)
+	cover.rebuild(self)
 	if cat and journey.freight.following and not site.can_stand(cat.position):
 		place_cat()
 
@@ -177,11 +181,18 @@ func refresh_forage()->void:
 
 
 func _camera(dt: float, snap: bool = false) -> void:
+	cover.update(self,dt,snap)
 	var p := hero.position
 	var span: Vector2 = Atlas.EDGES[journey.zone]
 	var target := Vector3(p.x,0.,.33 + (p.z - 2.) * .26)
 	if panel=="plan":
 		target=Vector3(0.,0.,1.85)
+		if journey.zone=="wild":
+			var selected:Vector2=journey.wilderness.location(builder.cell)
+			target=at(selected)+Vector3(0.,0.,-.32)
+	elif journey.zone=="wild":
+		target.z=clampf(p.z-1.53,-29.,27.) if zoom>=10. else p.z-1.21
+		target.y=p.y*.77
 	elif journey.zone=="bank" and zoom>=10.:
 		target.z=clampf(p.z-1.46,-4.,5.69)
 	elif journey.zone=="forest" and zoom>=10.:
@@ -235,7 +246,7 @@ func game_start() -> void:
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo"]:
+		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo","wildview"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -250,6 +261,7 @@ func _enter(wet: bool) -> void:
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	menu.focus=""
 	watch.clear()
+	backcountry.reset()
 	motion.clear()
 	remains.clear()
 	menu.series=""
@@ -277,7 +289,7 @@ func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 		cat_goal = cat.position
 		trail.reset(cat.position)
 	_update_targets()
-	audio.arrive(zone in ["pump","dam","haven","forest","ridge"])
+	audio.arrive(zone in ["pump","dam","haven","forest","ridge","wild","bank"])
 	environment(0.)
 	journey.save()
 
@@ -342,6 +354,9 @@ func _update_targets() -> void:
 		"haven":
 			target_id="sana" if not journey.log.done("sana") or (journey.log.done("guardian") and not journey.log.done("beacon")) else ("to_dam" if not journey.log.done("beacon") else "lift")
 		"dam": target_id="hatch" if journey.log.done("guardian") else ""
+		"wild":
+			target_id=Site.Frontier.start(self)
+			if not journey.field.gear.has("lens"):poi.erase("buried")
 		"bank":target_id="kit" if not journey.base.first_kit else ""
 		"ark":
 			target_id="fish" if not journey.log.done("snack") else ("singer" if not journey.log.done("recital") else "board")
@@ -365,7 +380,7 @@ func _update_targets() -> void:
 	if watch.active:
 		poi.repair=watch.target
 		target_id=""
-	elif journey.zone=="dam" and journey.log.done("recital") and journey.log.done("lift") and journey.log.done("convoy") and not journey.log.done("defense"):
+	elif journey.zone=="dam" and journey.log.done("guardian") and journey.log.done("recital") and journey.log.done("lift") and journey.log.done("convoy") and not journey.log.done("defense"):
 		target_id="dispatch_panel"
 	if journey.zone=="port" and hero.position.x < -12.:
 		target_id="stage" if journey.log.done("baili") and journey.log.done("lizi") else ("lizi" if journey.log.done("baili") else "baili")
@@ -390,7 +405,7 @@ func _update_targets() -> void:
 
 
 func point_name(id: String) -> String:
-	if id.begins_with("base_"): return journey.base.LABEL[journey.base.plots[id.substr(5)].kind]
+	if id.begins_with("base_"): return journey.settlement.LABEL[journey.settlement.plots[id.substr(5)].kind]
 	if forage.has(id): return Places.SOURCE[forage[id][0]]
 	if id.begins_with("plot"): return journey.field.NAMES[journey.field.builds[id.substr(4)]]
 	return Story.NAME.get(id,id)
@@ -418,6 +433,7 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if backcountry.use(self,id):return
 	if ecology.fauna.use(self,id):return
 	if encounters.keeper.use(self,id):return
 	if builder.use(self,id):return
@@ -486,6 +502,7 @@ func _advance() -> void:
 			return
 		if Episodes.after(self,action): return
 		Ecology.after(self,action)
+		backcountry.after(self,action)
 		Encore.after(self,action)
 		if action == "tang" and journey.rocket == 0:
 			journey.rocket = 1
@@ -601,7 +618,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if panel=="plan":
 		builder.edit(self,key)
 		return
-	if panel=="" and key==KEY_B and journey.zone=="bank":
+	if panel=="" and key==KEY_B and journey.zone in ["bank","wild"]:
 		builder.enter(self)
 		return
 	if panel=="" and key==KEY_T:
@@ -665,7 +682,8 @@ func _strike() -> void:
 func _sheltered() -> bool:
 	if journey.zone=="port" or not journey.wet: return true
 	var p:=hero.position
-	if journey.zone=="bank":return journey.base.protected_at(p)
+	if journey.zone=="wild" and p.distance_to(at(Site.Frontier.LOGS.wild_home))<3.5:return true
+	if journey.zone in ["bank","wild"]:return journey.settlement.protected_at(p)
 	if journey.zone=="pump": return p.x < -11.6 and p.z<2.15
 	if journey.zone=="forest" and p.x < -11.1 and (p.z < -6.11 or absf(p.z-3.2)<1.21): return true
 	if journey.zone=="ridge" and p.x < -9.1: return true
@@ -765,6 +783,7 @@ func _physics_process(dt: float) -> void:
 				_note("已抵达    /    "+Atlas.PLACES[journey.zone][0])
 		return
 	anim_time += dt
+	backcountry.swing=maxf(0.,backcountry.swing-dt)
 	show_time=maxf(0.,show_time-dt)
 	if journey.zone=="port":
 		for actor in ["baili","lizi"]:
@@ -781,7 +800,7 @@ func _physics_process(dt: float) -> void:
 	hero.moving = not move.is_zero_approx()
 	if hero.moving:
 		hero.face = Vector2(move.x, move.z)
-		var speed:float=journey.base.speed(hero.position) if journey.zone=="bank" else 1.
+		var speed:float=journey.settlement.speed(hero.position) if journey.zone in ["bank","wild"] else 1.
 		_move(move * dt * (12. if dash > 0 else 2.22*speed))
 	var walked:=prev.distance_to(hero.position)
 	hero.advance_step(walked)

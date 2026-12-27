@@ -11,6 +11,9 @@ const Freight=preload("res://core/freight.gd")
 const Encore=preload("res://core/encore.gd")
 const Habitat=preload("res://core/habitat.gd")
 var base:=Habitat.new()
+var wilderness:=Habitat.new(true)
+var settlement:Habitat:
+	get:return wilderness if zone=="wild" else base
 var freight:=Freight.new()
 var log := Chronicle.new()
 var field := Field.new()
@@ -68,6 +71,7 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone=="wild":return preload("res://core/frontier.gd").objective(self)
 	if zone=="bank":
 		if not base.first_kit:return "领取西侧补给箱里的建材"
 		if base.plots.is_empty():return "按 B 选择地块，建造第一座设施"
@@ -116,7 +120,7 @@ func objective() -> String:
 
 func facts() -> Dictionary:
 	return {
-		"version":2, "habitat":base.facts(),"freight":freight.facts(),
+		"version":2, "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -185,6 +189,9 @@ func read_facts(data: Variant) -> bool:
 	if new_freight.following and not journal.done("cat_trip"):return false
 	var new_base:=Habitat.new()
 	if not new_base.read_facts(data.get("habitat",{}),new_field):return false
+	var land:=Habitat.new(true)
+	if not land.read_facts(data.get("wild",{}),new_field):return false
+	wilderness=land
 	base=new_base
 	freight=new_freight
 	log = journal

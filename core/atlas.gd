@@ -4,8 +4,9 @@ extends RefCounted
 const CHART = [
 	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss","ark"
 ]
-const SURFACE = ["pump","haven","dam","vault","forest","ridge","bank","sanctum"]
+const SURFACE = ["wild","pump","haven","dam","vault","forest","ridge","bank","sanctum"]
 const PLACES = {
+	"wild":["弥雨星","风息原","MIYU   /   16"],
 	"sanctum":["弥雨星","停摆天穹","MIYU   /   14"],
 	"bank":["弥雨星","南滩营地","MIYU   /   15"],
  "ark":["洄游号","鲸背夜市","FLOTILLA   /   12"],
@@ -20,6 +21,7 @@ const PLACES = {
 	"zero":["零号观测站","失温花园","ECHO   /   00"]
 }
 const ARRIVALS = {
+	"wild":Vector2(-50.26,22.48),
 	"sanctum":Vector2(-11.31,2.34),
 	"bank":Vector2(-13.11,4.41),
  "ark":Vector2(-8.84,2.79),
@@ -30,6 +32,7 @@ const ARRIVALS = {
 	"tower":Vector2(-8.5,2.4), "zero":Vector2(-9.,2.45)
 }
 const EDGES = {
+	"wild":Vector2(-54.,54.),
 	"sanctum":Vector2(-15.,15.),
 	"bank":Vector2(-17.,17.),
  "ark":Vector2(-14.,14.),
@@ -83,6 +86,7 @@ static func default_route(q) -> String:
 
 static func photo(id: String) -> Rect2:
 	match id:
+		"wild":return Rect2(2,685,1532,337)
 		"sanctum":return Rect2(2,346,1532,331)
 		"bank":return Rect2(2,2,1532,333)
 		"ark": return Rect2(2,2,1532,334)

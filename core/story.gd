@@ -1,6 +1,9 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"wild_cache":"队长的工具箱","back_bank":"南滩营地","to_wild":"风息原","ridge_wild":"风息原","to_ridge_path":"云轨断崖",
+	"derrick":"废井架","farm_lab":"旧温室","wild_post":"气象塔","wild_boards":"东桥南端","north_boards":"东桥北端",
+	"wild_home":"旧营火","buried":"地下配电室","nest":"荒台诱导器",
 	"otter":"背晶獭","axolotl":"青苇螈","goldwing":"金翅夜蝶",
 	"inner":"停摆天穹","reverse":"潮下秘库","moon_dial":"月盘","sun_dial":"日盘","star_dial":"星盘","heart":"第十二号钟心",
 	"repair":"调度信标",
@@ -40,6 +43,8 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"wild_cache":"打开","derrick":"检修","farm_lab":"育苗","wild_post":"供电","wild_boards":"修复","north_boards":"修复",
+	"wild_home":"查看","buried":"调查","nest":"调试",
 	"otter":"观察","axolotl":"观察","goldwing":"观察",
 	"inner":"进入","reverse":"返回","moon_dial":"转动","sun_dial":"转动","star_dial":"转动","heart":"聆听",
 	"repair":"修补",

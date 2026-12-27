@@ -131,7 +131,7 @@ static func inventory(h,g)->void:
 	h._txt(Vector2(697,252),"随身物资",22)
 	var n:=0
 	for k in Field.MATERIALS:
-		if k=="coin":continue
+		if k=="coin" or n>=6:continue
 		var p:=Vector2(694+(n%2)*276,287+int(n/2)*72)
 		h.draw_rect(Rect2(p,Vector2(239,58)),Color("142d41"))
 		h._diamond(p+Vector2(26,29),7.,Color(["bbccce","83cf96","7febe9","ffb44b","bdb4ff","ff8463"][n]))
@@ -139,6 +139,7 @@ static func inventory(h,g)->void:
 		h._txt(p+Vector2(175,37),str(f.bag[k]),22,h.PEARL)
 		n+=1
 	h._txt(Vector2(695,539),"生命    %d / %d         体温    %d         饱腹    %d"%[g.health,f.max_hp(),f.heat,f.food],19,h.ICE)
+	h._txt(Vector2(695,634),"R   改装工具、特殊物资与药剂",17,h.ICE)
 	h._txt(Vector2(695,587),"营地    %d / 6         装备    %d / 4"%[f.builds.size(),f.gear.size()],19,h.MUTED)
 	footer(h,g,183,696,"方向键    选择        E    "+("交易" if shop else ("选择地块" if build else "制作        H    进食"))+"        Esc    返回")
 

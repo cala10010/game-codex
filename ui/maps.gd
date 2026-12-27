@@ -11,14 +11,15 @@ const SHADOW:=Color("061526")
 const PALE:=Color("8be0dc")
 const OUT:=Rect2(126,239,802,326)
 const CALLOUTS={
-	"bank":"西边可回镇，领取物资箱后按 B 建造。值守台在东侧。",
+	"wild":"西桥常通，修东桥需 3 合金、2 树脂。北岸有井架、营火、灯菌和气象塔。",
+	"bank":"西边回镇，物资箱旁按 B 建造。东侧可值守，东南角前往风息原。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
 	"port":"向西经过茶摊是小剧场，东边停着迟星号。",
 	"pump":"北道经过巡检机，南道会泄洪。泵站西北通往树林，东边通往镇上。",
 	"haven":"南岸是开拓营地，北岸有旅店、工坊和水塔。过渠请走两座楼梯。",
 	"forest":"西南通泵站，东南进镇。跨过河流，从东北边登上云轨断崖。",
 	"dam":"西北和东南各有一只制动阀，南侧格栅通向水下。",
-	"ridge":"西侧返回树林，东侧有信号塔和荒废的花圃。",
+	"ridge":"西侧回树林，东侧有信号塔和荒废的花圃。东南角可前往风息原。",
 	"sanctum":"月沉西岸，日出东岸，星落南方。依次转动三盘，或与守望者交战。西门可随时离开。",
 	"vault":"西边出去，东边是古种箱。三根音柱由西向东按音高排列。",
 	"zero":"从西侧的泊位向东走，经过长椅和温室就能找到发报塔。",
@@ -127,6 +128,7 @@ static func projected(g,v:Vector2)->Vector2:
 	var zone:String=g.journey.zone
 	var span:Vector2=Atlas.EDGES[zone]
 	var yspan:=Vector2(-4.4,6.6)
+	if zone=="wild":yspan=Vector2(-33.,33.)
 	if zone=="bank": yspan=Vector2(-7.6,10.91)
 	if zone=="haven": yspan=Vector2(-10.,6.6)
 	if zone=="forest": yspan=Vector2(-12.24,11.49)
@@ -138,6 +140,23 @@ static func mask(h,g)->void:
 	var zone:String=g.journey.zone
 	h.draw_rect(OUT,PATH)
 	var x:Vector2=Atlas.EDGES[zone]
+	if zone=="wild":
+		var river:=PackedVector2Array()
+		var f=g.Site.Frontier
+		h.draw_rect(OUT,Color("3e484c"))
+		h.draw_rect(rect(g,-54.,-33.,-17.,-3.),Color("54535c"))
+		h.draw_rect(rect(g,-17.,-33.,16.,-4.),Color("285155"))
+		h.draw_rect(rect(g,-54.,-3.,12.,33.),Color("76533d"))
+		for i in range(109):
+			river.append(projected(g,Vector2(float(i-54),f.stream(float(i-54)))))
+		h.draw_polyline(river,Color("227d9b"),29.)
+		for x0 in [f.WEST,f.EAST]:
+			var at:=projected(g,Vector2(x0,f.stream(x0)))
+			h.draw_rect(Rect2(at-Vector2(10,19),Vector2(20,38)),Color("dbb569") if x0<0. or g.journey.log.done("planks") else Color("733e3d"))
+		for m in g.encounters.mobs:
+			var p:Vector3=m.body.position
+			var loc:=projected(g,Vector2(p.x,p.z))
+			h.draw_arc(loc,9.,0.,TAU,24,Color("fd816a"),1.6,true)
 	if zone=="bank":
 		h.draw_rect(rect(g,-11.76,-5.,11.76,8.57),Color("416758"))
 	if zone=="forest":

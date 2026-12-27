@@ -51,6 +51,21 @@ void fragment(){
 			c=mix(c,dirt*.88,smoothstep(1.,1.08,rim)*(1.-smoothstep(1.11,1.26,rim)));
 			c*=.86+.30*forest;
 		}
+		if(area==5 || area==6){
+			float low=sin(p.x*.144)*2.5+cos(p.x*.235)*.9-3.4;
+			float d1=abs(p.y-(area==5 ? -18.+sin(p.x*.18)*1.9 : 17.+cos(p.x*.13)*2.5));
+			float d2=min(abs(p.x+38.),abs(p.x-29.));
+			if(abs(p.y)<18.)d1=min(d1,d2*.79);
+			vec3 ember=mix(vec3(.216,.27,.149),vec3(.512,.419,.175),floor(edge*6.)/6.);
+			vec3 fungus=mix(vec3(.061,.195,.21),vec3(.157,.36,.31),floor(edge*5.)/5.);
+			vec3 stone=mix(vec3(.169,.158,.207),vec3(.372,.30,.27),floor(edge*5.)/5.);
+			float b1=smoothstep(1.,21.,p.x+6.*(forest-.5));
+			c=area==5 ? mix(fungus,stone,smoothstep(12.,23.,abs(p.x)+(forest-.5)*7.)) : mix(ember,stone,b1);
+			c=mix(c,grass,.55*(1.-smoothstep(3.,6.,abs(p.y-low))));
+			c=mix(c,dirt*1.13,1.-smoothstep(1.,1.52,d1+(edge-.5)*1.25));
+			if(forest>.62 && edge>.6 && area==6 && p.x<10.) c+=vec3(.18,.06,.012);
+			if(area==5 && abs(p.x)<16. && forest>.52 && edge>.651)c+=vec3(.004,.077,.115);
+		}
 		// Slow moving canopy shadows preserve the size of the pixel clusters.
 		float shade=value(p*.66+vec2(sin(TIME*.23)*.071,0.))+.42*value(p*1.66);
 		c*=mix(.76,1.15,smoothstep(.51,.72,shade));

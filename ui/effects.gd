@@ -17,7 +17,7 @@ static func weather(h,g)->void:
 	var f=g.journey.field
 	var zone:String=g.journey.zone
 	var t:float=h.t
-	if zone in ["pump","haven","forest","ridge","dam","bank"]:
+	if zone in ["pump","haven","forest","ridge","dam","bank","wild"]:
 		var state:int=f.weather()
 		var haze:float=[.086,.14,.025,.32][state]
 		h.draw_texture_rect(h.grad,Rect2(0,0,1440,620),false,Color(.14,.34,.42,haze))
@@ -102,7 +102,7 @@ static func activity(h,g)->void:
 		Maps.star(h,p+Vector2(0,a*2.),3.8+a*1.2,Color(MOON,.69+a*.20))
 	for id in g.fixed_points:
 		if id==g.target_id or id==g.menu.focus or id==g.nearby: continue
-		if id in Places.LINKS or id in ["survey","bell","note","brake1","brake2","roost","basin","kit","patrol","dispatch_panel","rainwell","stage","supply","vendor","wheel"]:
+		if id in Places.LINKS or (zone=="wild" and id in g.Site.Frontier.LOGS and id in g.poi) or id in ["survey","bell","note","brake1","brake2","roost","basin","kit","patrol","dispatch_panel","rainwell","stage","supply","vendor","wheel"]:
 			var p:Vector2=h._pos(g.poi[id]+Vector3.UP*1.89)
 			if p.x<25 or p.x>1420 or p.y>728 or p.y<116:continue
 			var gate:bool=id in Places.LINKS
@@ -113,10 +113,10 @@ static func activity(h,g)->void:
 			var distance:float=g.hero.position.distance_to(g.poi[id])
 			if distance<4.1 or gate:
 				h._txt(p+Vector2(0,-16),g.point_name(id),15,tint,true)
-	if zone=="bank":
-		for k in g.journey.base.plots:
-			if g.journey.base.cycle(int(k))<=0. or g.journey.base.remaining(int(k),f)>0:continue
-			var anchor:Vector3=g.at(g.journey.base.location(int(k)))
+	if zone in ["bank","wild"]:
+		for k in g.journey.settlement.plots:
+			if g.journey.settlement.cycle(int(k))<=0. or g.journey.settlement.remaining(int(k),f)>0:continue
+			var anchor:Vector3=g.at(g.journey.settlement.location(int(k)))
 			Maps.star(h,h._pos(anchor+Vector3.UP*1.99),6.,GOLD)
 	if g.cat and g.journey.freight.following and g.cat.happy<.2:
 		for key in g.forage:
@@ -173,7 +173,7 @@ static func encounters(h,g)->void:
 			h.draw_rect(Rect2(anchor-Vector2(width*.5+2.,2.),Vector2(width+4.,9.)),h.INK)
 			h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*float(mon.hp)/mon.max,5.)),ORANGE)
 			var title:String={"ram":"机械角兽","jelly":"浮游电母","oracle":"潮汐守望者","guardian":"沉钟闸蟹"}.get(mon.id,"织电蛾")
-			h._txt(anchor-Vector2(0,10),title,17,h.PEARL,true)
+			h._txt(anchor-Vector2(0,10),mon.get("name",title),17,h.PEARL,true)
 	for shot in battle.shots:
 		var at:Vector2=h._pos(shot.pos)
 		if shot.get("lunar",false):
@@ -236,6 +236,7 @@ static func status(h,g)->void:
 		h.draw_rect(Rect2(574,76,289.*w.hp/maxf(1.,w.cap),7),h.ICE)
 	if g.encounters.combo>0 or g.encounters.overdrive>0:
 		h._txt(Vector2(52,215),"闪避充能" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
+	if q.zone=="wild":h._txt(Vector2(1194,106),g.Site.Frontier.subregion(g.hero.position),18,h.ICE)
 	if q.zone=="dam":
 		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)
 	if q.zone=="sanctum" and not q.log.done("oracle"):

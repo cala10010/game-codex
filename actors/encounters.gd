@@ -7,6 +7,7 @@ const DAMAGE_RADIUS=2.43
 const RANGE=7.8
 const WARDEN_HP=11
 const COST=31.
+var hunt:=preload("res://actors/hunt.gd").new()
 var keeper:=preload("res://actors/tidekeeper.gd").new()
 var mobs: Array=[]
 var shots: Array=[]
@@ -28,6 +29,7 @@ func spawn(g)->void:
 	hits.clear()
 	gun_cool=0.
 	keeper.spawn(g)
+	hunt.load_area(g)
 	var log=g.journey.log
 	match g.journey.zone:
 		"dam":
@@ -39,26 +41,30 @@ func spawn(g)->void:
 				add(g,"moth2",Vector2(9.41,2.87))
 	if not g.on_planet: energy=100.
 
-func add(g,id:String,where:Vector2)->void:
+func add(g,id:String,where:Vector2,skin:="",width:=0.,life:=0)->void:
 	var boss:=id in ["guardian","oracle"]
 	var root:=Node3D.new()
 	g.site.add_child(root)
 	root.position=g.at(where)
 	var kind:String={"guardian":"warden","ram":"ram","jelly":"jelly","oracle":"oracle"}.get(id,"moth")
 	var size:float={"warden":3.14,"ram":1.69,"jelly":1.23,"oracle":3.98}.get(kind,1.33)
+	if skin!="":kind=skin
+	if width>0.:size=width
 	var mon:=Puppet.make(root,kind,size)
 	Props.shade(root,Vector3.ZERO,size*1.07,.84 if boss else .43)
 	var hp:int={"warden":WARDEN_HP,"jelly":3,"ram":4,"oracle":23}.get(kind,4)
+	if life>0:hp=life
 	mobs.append({"body":root,"sprite":mon,"id":id,"home":root.position,"hp":hp,"max":hp,
 		"boss":boss,"rush":0.,"origin":root.position,"windup":0.,"hit":0.,"timer":1.4,"target":root.position,"phase":0,
 		"release":0.,"primed":false,"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
 
 func update(g,dt:float)->void:
+	hunt.update(g,dt)
 	keeper.cooldown=maxf(0.,keeper.cooldown-dt)
 	combo_time=maxf(0.,combo_time-dt)
 	if combo_time<=0.:combo=0
 	overdrive=maxf(0.,overdrive-dt)
-	energy=minf(100.,energy+dt*(14.7+mini(3,g.journey.base.active("benchkit"))*4.45))
+	energy=minf(100.,energy+dt*(14.7+mini(3,g.journey.settlement.active("benchkit"))*4.45))
 	gun_cool=maxf(0.,gun_cool-dt)
 	for group in [hits,beams]:
 		for i in range(group.size()-1,-1,-1):
@@ -85,6 +91,9 @@ func update(g,dt:float)->void:
 		mon.hit=maxf(0.,mon.hit-dt)
 		mon.timer=maxf(0.,mon.timer-dt)
 		mon.phase_time+=dt
+		if mon.has("nest"):
+			hunt.act(g,mon,dt)
+			continue
 		if mon.id=="oracle":
 			keeper.act(g,mon,dt)
 			continue
@@ -116,7 +125,7 @@ func update(g,dt:float)->void:
 				goal=body.position+(body.position-goal).normalized()*1.5
 			goal.x=clampf(goal.x,mon.home.x-4.7,mon.home.x+4.7)
 			goal.z=clampf(goal.z,mon.home.z-1.67,mon.home.z+1.97)
-		if distance>1.22 and (mon.boss or absf(distance-3.)>.86):
+		if distance>(2.03 if mon.boss else 1.22) and (mon.boss or absf(distance-3.)>.86):
 			var p:Vector3=body.position.move_toward(goal,speed*dt)
 			body.position=g.site.ground(p)
 		if mon.timer<=0. and in_range:
@@ -209,7 +218,9 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	mon.hp-=amount
 	if mon.hp>0: return
 	g.remains.end_pose(g,mon.sprite,p)
-	if mon.id in ["ram","jelly"]:
+	if mon.has("nest"):
+		hunt.defeated(g,mon)
+	elif mon.id in ["ram","jelly"]:
 		mon.body.queue_free()
 		mobs.erase(mon)
 		energy=minf(100.,energy+13.)

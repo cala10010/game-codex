@@ -2,6 +2,7 @@ extends RefCounted
 ## Coordinates on the walkable XZ plane. Elevation always comes from the active
 ## site, including the stairs in town and stage risers in the station.
 const CAST = {
+	"wild":{},
 	"sanctum":{},
 	"bank":{},
 	"ark":{"mia":Vector2(-4.16,3.42),"clock":Vector2(7.71,1.12),"singer":Vector2(2.12,2.11)},
@@ -19,15 +20,16 @@ const CAST = {
 	"zero":{}
 }
 const GATES = {
+	"wild":preload("res://core/frontier.gd").LOGS,
 	"sanctum":{"reverse":Vector2(-12.46,1.34),"moon_dial":Vector2(-5.22,-1.72),"sun_dial":Vector2(9.63,-1.64),
 		"star_dial":Vector2(1.96,5.11),"heart":Vector2(2.55,.99)},
-	"bank":{"back_town":Vector2(-14.13,4.36),"kit":Vector2(-13.2,.72),"patrol":Vector2(13.84,2.71)},
+	"bank":{"to_wild":Vector2(13.24,8.51),"back_town":Vector2(-14.13,4.36),"kit":Vector2(-13.2,.72),"patrol":Vector2(13.84,2.71)},
 	"ark":{"ship":Vector2(-9.71,.75),"fish":Vector2(-1.26,.86),"trader":Vector2(10.61,1.16),
 		"board":Vector2(4.17,-1.4),"lookout":Vector2(11.52,4.89)},
 	"forest":{"forest_pump":Vector2(-16.5,8.88),"forest_town":Vector2(17.28,7.47),
 		"wheel":Vector2(2.9,-5.21),"survey":Vector2(-6.7,6.3),"roost":Vector2(-14.42,-7.17),
 		"to_ridge":Vector2(15.13,-9.72)},
-	"ridge":{"from_ridge":Vector2(-12.,2.62),"ruin":Vector2(6.84,-.8),"sprout":Vector2(11.13,3.31)},
+	"ridge":{"ridge_wild":Vector2(12.7,5.04),"from_ridge":Vector2(-12.,2.62),"ruin":Vector2(6.84,-.8),"sprout":Vector2(11.13,3.31)},
 	"port":{"ship":Vector2(4.63,1.38),"stage":Vector2(-21.,.83),"notice":Vector2(-10.23,1.4)},
 	"pump":{"to_forest":Vector2(-9.27,-2.84),"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
 		"to_haven":Vector2(18.3,2.23)},
@@ -44,6 +46,7 @@ const GATES = {
 }
 # id: resource type, position. The same id remains depleted after a round trip.
 const FORAGE = {
+	"wild":{},
 	"sanctum":{"s1":["crystal",Vector2(11.38,3.67)],"s2":["cache",Vector2(-8.49,4.15)]},
 	"bank":{"b1":["berry",Vector2(13.82,5.44)],"b2":["reed",Vector2(-12.81,7.51)],"b3":["scrap",Vector2(12.83,-2.16)]},
 	"ark":{},
@@ -70,6 +73,8 @@ const FORAGE = {
 		"v3":["berry",Vector2(-3.04,1.64)]}
 }
 const LINKS = {
+	"back_bank":["bank",Vector2(12.94,7.43)],"to_wild":["wild",Vector2(-50.26,22.48)],
+	"ridge_wild":["wild",Vector2(-49.83,-23.51)],"to_ridge_path":["ridge",Vector2(12.36,4.55)],
 	"inner":["sanctum",Vector2(-11.31,2.34)],"reverse":["vault",Vector2(7.66,-.57)],
 	"back_town":["haven",Vector2(6.82,4.19)],"to_bank":["bank",Vector2(-13.21,4.21)],
 	"to_forest":["forest",Vector2(-15.36,8.48)],"forest_pump":["pump",Vector2(-8.53,-2.08)],
@@ -80,7 +85,7 @@ const LINKS = {
 	"hatch":["vault",Vector2(-9.78,2.35)],"exit":["dam",Vector2(3.52,3.95)],
 	"lift":["tower",Vector2(7.91,1.72)],"downlift":["haven",Vector2(8.99,3.43)]
 }
-const SOURCE := {"scrap":"废金属","cache":"电源箱","reed":"雨苇","berry":"灯果","crystal":"回声晶","bloom":"夜光蕨"}
+const SOURCE := {"ore":"辉铜矿脉","resin":"树脂","spore":"青光孢子","scrap":"废金属","cache":"电源箱","reed":"雨苇","berry":"灯果","crystal":"回声晶","bloom":"夜光蕨"}
 
 
 static func people(zone: String, q) -> Dictionary:
@@ -103,11 +108,11 @@ static func people(zone: String, q) -> Dictionary:
 
 static func points(zone:String, q) -> Dictionary:
 	var list: Dictionary = GATES[zone].duplicate()
-	if zone=="bank":
-		for k in q.base.plots:
-			var kind:String=q.base.plots[k].kind
-			if kind not in ["stone","fence","light"]:
-				list["base_"+k]=q.base.location(int(k))+Vector2(.0,.28)
+	if zone in ["bank","wild"]:
+		for k in q.settlement.plots:
+			var kind:String=q.settlement.plots[k].kind
+			if kind not in ["stone","fence","light","floor","wall"]:
+				list["base_"+k]=q.settlement.location(int(k))+Vector2(.0,.28)
 	if zone=="pump" and q.stage>=2:
 		list["bridge"]=Vector2(7.78,.57)
 		list["roof"]=Vector2(10.28,-2.66)

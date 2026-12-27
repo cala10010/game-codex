@@ -23,7 +23,8 @@ func update(dt: float, enemy: Node3D, player: Node3D) -> bool:
 			if absf(p.x) > 5.:
 				patrol = -signf(p.x)
 			if target.z < -.85 and target.distance_to(p) < 5.35:
-				aim = Vector3(clampf(target.x, -6.55, 6.55), p.y, clampf(target.z, -3.58, -1.13))
+				var through:=target+(target-p).normalized()*1.43
+				aim = Vector3(clampf(through.x, -6.55, 6.55), p.y, clampf(through.z, -3.58, -1.13))
 				from = p
 				mode = Mode.LOCK
 				timer = .83

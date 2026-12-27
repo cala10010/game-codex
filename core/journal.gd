@@ -80,6 +80,8 @@ static func entries(g)->Array:
 		["夜市合照",log.done("date"),"到鲸背夜市的东侧观景座赴约" if log.done("tea_party") else "确认恋爱关系后，再去茶摊找云笙","绫需要完成两碗夜宵。小夜需要播完节目。只有恋人可以参加这段可选插曲。","lookout" if q.zone=="ark" else "yun"],
 		["一河之隔",log.done("sightings"),"记录四种野生动物，回去找伊芙    ·    %d / 4"%g.ecology.fauna.total(q,true),"按 O 翻手记。修复水车后到南岸找青苇螈，闸蟹停机后寻找背晶獭。断崖开花后的夜里会有金翅夜蝶。",g.ecology.fauna.next(q)],
 		["窗台以下的乘客",log.done("ticket"),"从潮下秘库东北门进入停摆天穹" if not log.done("oracle") else ("把旧船票交给滴水镇的何伯" if log.done("second_hand") else "查看守望者身下的钟心"),"守望者会预判你的落脚点。可以击败它，也可以按月、日、星的顺序拨动钟盘。回潮可清除身边的飞弹。","ferryman" if log.done("second_hand") else ("inner" if q.zone!="sanctum" else g.encounters.keeper.target(g))],
+		["营火的方向",log.done("homeland"),g.Site.Frontier.objective(q),"从南滩东南角或云轨断崖进入风息原。西桥常开。井架边能开采辉铜矿，北岸夜里可收获更多孢子。",g.Site.Frontier.start(g)],
+		["新桥，旧河",log.done("planks"),"在风息原东桥任一端安装三块合金和两份树脂","两岸的树脂能加固旧索，带上材料走到桥头就能开始修复。","wild_boards"],
 		["沿途捎件",q.freight.total>0,"货运台已完成 %d 单"%q.freight.total,"按 L 选择要捎带的货物。带齐物资再去指定区域找收件人。明晨可以再接同一单。","board"]
 	]
 

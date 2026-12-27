@@ -3,6 +3,7 @@ const Grove=preload("res://world/grove.gd")
 const Props=preload("res://world/props.gd")
 const H=preload("res://core/habitat.gd")
 const FURNISH:={
+	"dome":2.14,"relay_pad":.94,"press":1.46,"store":1.14,
 	"hut":2.04,"turret":1.51,"benchkit":1.83,"nursery":1.73,
 	"solar":1.57,"catcher":1.21,"light":.63,"fence":1.83}
 const CYAN:=Color("80e8ef")
@@ -46,23 +47,37 @@ static func build(h,q)->void:
 static func yard(g)->void:
 	var h=g.site
 	var q=g.journey
-	if h.zone!="bank": return
+	if h.zone not in ["bank","wild"]: return
+	var land=q.settlement
+	var power:bool=land.powered()
 	h.supports.resize(h.fixed_size)
 	if h.build_layer:
 		h.remove_child(h.build_layer)
 		h.build_layer.queue_free()
 	h.build_layer=Node3D.new()
 	h.add_child(h.build_layer)
-	for k in q.base.plots:
-		var info:Dictionary=q.base.plots[k]
+	for k in land.plots:
+		var info:Dictionary=land.plots[k]
 		var kind:String=info.kind
-		var center:Vector2=H.location(int(k))
+		var center:Vector2=land.location(int(k))
 		var pt:Vector3=g.at(center)
-		if kind!="stone": h.supports.append(H.footprint(int(k),kind))
+		if kind not in ["stone","floor"]: h.supports.append(land.footprint(int(k),kind,info.get("turn",false)))
 		var anchor:=Node3D.new()
 		h.build_layer.add_child(anchor)
 		anchor.position=pt
-		if kind=="fence":
+		if info.get("turn",false) and kind in ["fence","wall"]:
+			anchor.position.z-=0.03
+			anchor.rotation.y=PI*.5
+		if kind=="wall":
+			for i in range(5):
+				block(anchor,Vector3(.0,.14+i*.26,.0),Vector3(1.94,.249,.24),Color("576474") if i%2 else Color("48515f"))
+			for side in [-.87,.87]:
+				block(anchor,Vector3(side,.741,.016),Vector3(.17,1.48,.31),Color("b77a51"))
+			block(anchor,Vector3(.0,1.28,.0),Vector3(1.91,.089,.28),CYAN)
+		elif kind=="floor":
+			for j in range(6):
+				block(anchor,Vector3(0.,.0,(j-2.5)*.36),Vector3(2.05,.023,.345),Color("955a3c") if j%2 else Color("b58055"))
+		elif kind=="fence":
 			for side in [-.77,0.,.77]:
 				block(anchor,Vector3(side,.45,0),Vector3(.147,.91,.16),Color("72473e"))
 				block(anchor,Vector3(side,.96,0),Vector3(.16,.12,.17),FIRE)
@@ -73,11 +88,11 @@ static func yard(g)->void:
 				var p:=Vector3((i%2-.5)*1.034,.0,(int(i/2)-.5)*1.08)
 				block(anchor,p,Vector3(1.01,.02,1.05),Color("63777a") if i%3 else Color("758584"))
 		else:
-			var piece:="resonator" if kind=="light" else kind
-			var powered:bool=kind not in ["turret","benchkit"] or q.base.powered()
+			var piece:String={"dome":"glasshouse","relay_pad":"relay","press":"derrick","store":"cache","light":"resonator"}.get(kind,kind)
+			var powered:bool=kind not in ["turret","benchkit","press","dome","relay_pad"] or power
 			var hue:=Color.WHITE if powered else Color("6d7287")
 			Props.place(anchor,piece,Vector3.ZERO,FURNISH[kind],hue,.77)
-			if kind in ["hut","light","catcher","turret"] and powered:
+			if kind in ["hut","light","catcher","turret","relay_pad","dome"] and powered:
 				var glow:=MeshInstance3D.new()
 				anchor.add_child(glow)
 				var plane:=QuadMesh.new()
@@ -92,7 +107,7 @@ static func yard(g)->void:
 			if info.level==2:
 				for v in [-.55,.55]:
 					block(anchor,Vector3(v,.09,.103),Vector3(.205,.072,.22),CYAN)
-	g.fixed_points=g.Places.points("bank",q)
+	g.fixed_points=g.Places.points(h.zone,q)
 
 static func block(parent:Node,pos:Vector3,sz:Vector3,tint:Color)->void:
 	var b:=MeshInstance3D.new()

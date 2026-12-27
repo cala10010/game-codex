@@ -2,7 +2,7 @@ extends RefCounted
 ## Field resources stay connected to the persistent clock. Wildlife uses
 ## the same bank elevations as the player. No extra physics bodies per plant.
 const Props=preload("res://world/props.gd")
-const WIDTH={"scrap":1.02,"cache":.73,"crystal":.91,"bloom":1.07,"berry":1.01,"reed":1.14}
+const WIDTH={"ore":1.59,"spore":1.02,"resin":1.17,"scrap":1.02,"cache":.73,"crystal":.91,"bloom":1.07,"berry":1.01,"reed":1.14}
 const POSES={
 	"idle":[
 		"     xxx     xxx     ",
@@ -52,7 +52,7 @@ func load_area(g)->void:
 		var root:=Node3D.new()
 		g.site.add_child(root)
 		root.position=g.at(point[1])
-		var s:=Props.place(root,point[0], Vector3.ZERO,WIDTH[point[0]],Color.WHITE,.43)
+		var s:=Props.place(root,{"resin":"maple","spore":"fungus"}.get(point[0],point[0]), Vector3.ZERO,WIDTH[point[0]],Color.WHITE,.43)
 		reeds[id]=[root,s]
 	refresh(g)
 	var homes:Array={

@@ -42,6 +42,9 @@ const FIXTURES = preload("res://assets/fixtures.png")
 const THEATRE = preload("res://assets/theatre.png")
 # Texture cutout and the last visible row. Store both to keep soles on the floor.
 const PIECES = {
+	"maple":[Rect2(2,17,496,456),450],"fungus":[Rect2(531,19,469,456),447],
+	"derrick":[Rect2(1030,20,504,451),449],"ore":[Rect2(22,596,467,372),926],
+	"glasshouse":[Rect2(519,516,498,456),950],"dish":[Rect2(1137,525,305,465),963],
  "turret":[Rect2(46,82,444,403),465],"catcher":[Rect2(631,9,261,481),469],
  "solar":[Rect2(1032,88,469,403),459],"hut":[Rect2(1,520,510,487),966],
  "benchkit":[Rect2(539,542,458,448),963],"nursery":[Rect2(1031,610,499,371),953],
@@ -102,6 +105,8 @@ static func place(
 		sprite.material_override.set_shader_parameter("animate",.044 if id=="reed" else .017)
 	if id in ["moth","goldwing"]:
 		sprite.material_override.set_shader_parameter("animate",-.02)
+	if width>=1.43 and id not in ["moth","oracle","warden","crystal","resonator","ore","nursery","reed","flowers"]:
+		sprite.add_to_group("foreground")
 	parent.add_child(sprite)
 	if footprint > 0.:
 		shade(parent, pos, width * 1.20, footprint)
@@ -109,6 +114,7 @@ static func place(
 
 
 static func sheet_for(id: String) -> Texture2D:
+	if id in ["maple","fungus","derrick","ore","glasshouse","dish"]:return preload("res://assets/uplands.png")
 	if id in ["turret","catcher","solar","hut","benchkit","nursery"]: return preload("res://assets/works.png")
 	if id in ["ram","jelly","oracle","axolotl","otter","goldwing"]: return preload("res://assets/wildlife.png")
 	if id in ["fish","trader"]: return preload("res://assets/flotilla.png")
