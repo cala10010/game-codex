@@ -927,7 +927,7 @@ func environment(dt:float)->void:
 	var outdoors:bool=on_planet and not underground
 	var light:float=f.sunlight() if outdoors else 1.
 	var rain:float=[.58,1.,0.,.28][f.weather()] if outdoors else 0.
-	site.environment_sky(light,rain)
+	site.environment_sky(light,rain,fmod(f.seconds,4096.))
 	var lens:ShaderMaterial=$Lens/Focus.material
 	lens.set_shader_parameter("night",1.-light)
 	lens.set_shader_parameter("cave",underground)
@@ -1064,6 +1064,7 @@ func _physics_process(dt: float) -> void:
 	footfall+=walked
 	if footfall>=.55 and dash<=0.:
 		footfall=0.
+		ecology.tracks.tread(self,hero.position-prev)
 		if is_instance_valid(audio):audio.tread(journey.zone, hero.position)
 	motion.update(self,dt)
 	encounters.update(self,dt)

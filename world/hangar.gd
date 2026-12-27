@@ -446,8 +446,9 @@ func ground(p: Vector3) -> Vector3:
 	return Vector3(p.x, .022 + elevation(p.x,p.z), p.z)
 
 
-func environment_sky(day:float,rain:float) -> void:
+func environment_sky(day:float,rain:float,clock:=0.) -> void:
 	for mat in surfaces:
 		mat.set_shader_parameter("sun",day)
 		mat.set_shader_parameter("drizzle",rain)
+		mat.set_shader_parameter("rain_clock",clock)
 

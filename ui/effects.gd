@@ -45,6 +45,7 @@ static func weather(h,g)->void:
 				h.draw_line(center+d*k*752,center+d*(k*752+24.*k),Color(glow,.8*sin(k*PI)),2.,true)
 	if zone in ["pump","haven","forest","ridge","dam","bank","wild"]:
 		var state:int=f.weather()
+		t=g.anim_time
 		var haze:float=[.086,.14,.025,.32][state]
 		h.draw_texture_rect(h.grad,Rect2(0,0,1440,620),false,Color(.14,.34,.42,haze))
 		if state==3:
@@ -55,18 +56,19 @@ static func weather(h,g)->void:
 		if state==1 and g.settings.values[4]==1:
 			var flash:=maxf(0.,1.-absf(fposmod(t,12.7)-.37)*3.6)
 			h.draw_rect(Rect2(0,0,1440,810),Color(.68,.79,1.,flash*.13))
-		var count:int=[189,396,0,79][state]
+		var count:int=[146,323,0,68][state]
 		var gale:=state==1
+		var cover:bool=zone=="pump" and f.safe
+		var shelter:Vector2=h._pos(g.hero.position+Vector3.UP*.72) if cover else Vector2.ZERO
 		for i in range(count):
 			var v:float=(.72+fmod(i*3.32,.84))*(1.44 if gale else 1.)
 			var l:float=(3.+float(i%5)*3.)*v
 			var p:=Vector2(fposmod(i*91.129-t*(308. if gale else 68.)*v,1450.),fposmod(i*i*1.919+t*593.*v,851.)-24.)
 			var c:=Color(.68,.87,1.,(.043+float(i%4)*.032) * (1.15 if gale else .77))
+			if cover:
+				var clearance:float=p.distance_to(shelter)/h.camera_scale()
+				c.a*=smoothstep(.96,2.08,clearance)
 			h.draw_line(p,p+Vector2(l*(-.50 if gale else -.15),l),c,1.,true)
-		for i in range(int(count*.137)):
-			var p:=Vector2(fposmod(i*177.91,1440.),fposmod(i*135.919,330.)+266.)
-			var phase:=fposmod(t*1.8+i*.739,1.)
-			h.draw_arc(p,phase*6.,0.,PI,8,Color(.56,.9,.91,.28*(1.-phase)),1.)
 		if zone=="haven":
 			steam(h,h._pos(Vector3(-1.82,5.26,-5.52)),14,t)
 			for key in f.builds:
@@ -79,7 +81,7 @@ static func weather(h,g)->void:
 			var p:Vector2=h._pos(g.hero.position)
 			for i in range(4):
 				var u:=fposmod(t*1.16+.236*i,1.)
-				h.draw_rect(Rect2(p+Vector2((i%2*2-1)*14.,-47.+43.*u*u),Vector2(2.,5.)),Color(MOON,.5*sin(u*PI)))
+				h.draw_rect(Rect2((p+Vector2((i%2*2-1)*.18,-.68+.67*u*u)*h.camera_scale()).round(),Vector2(2.,4.)),Color(MOON,.5*sin(u*PI)))
 		if s.sparks>0.:
 			var p:Vector2=h._pos(g.at(g.Site.Strand.FIRE)+Vector3.UP*.64)
 			for i in range(19):

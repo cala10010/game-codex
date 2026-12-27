@@ -35,18 +35,20 @@ const POSES={
 		" xx               xx "]
 }
 const PALETTE={"x":"141f36","i":"142642","w":"fffada","e":"f2c16d","o":"ee7339","p":"8ec64d","l":"c7ed67","g":"399d6c","b":"24616b","y":"fcdf49"}
+var tracks:=preload("res://world/wet_steps.gd").new()
 var shoal:=preload("res://world/shoal.gd").new()
 var fauna:=preload("res://world/fauna.gd").new()
 var reeds:={}
 var frogs:=[]
 var poses:={}
-var last_state:=""
+var next_call:=0.
 var half_tick:=0.
 
 func load_area(g)->void:
+	tracks.prepare(g)
 	reeds.clear()
 	frogs.clear()
-	last_state=""
+	next_call=1.32
 	half_tick=0.
 	for id in g.forage:
 		var point: Array=g.forage[id]
@@ -81,12 +83,22 @@ func refresh(g)->void:
 
 func frog_texture(id:String)->Texture2D:
 	if poses.has(id): return poses[id]
+	var lines:Array=POSES["kick" if id=="kick" else "idle"].duplicate()
+	if id=="blink":
+		lines[1]="    xpppxxxxxpppx    "
+		lines[2]="    xxxxxpgpxxxxx    "
+	if id=="song":
+		lines[6]="   xbgggewwwegggbx   "
+		lines[7]=" xxppbgeywwwyegbppxx "
+		lines[8]="xpglgbeywwwwwyebglgpx"
+		lines[9]="xggggbeywwwwwyebggggx"
+		lines[10]=" xbbxggyeewweeyggxbbx"
 	var body:=Image.create(22,15,false,Image.FORMAT_RGBA8)
-	for y in range(POSES[id].size()):
-		var line:String=POSES[id][y]
+	for y in range(lines.size()):
+		var line:String=lines[y]
 		for x in range(line.length()):
 			var c:=line[x]
-			if c in PALETTE: body.set_pixel(x,15-POSES[id].size()+y,Color(PALETTE[c]))
+			if c in PALETTE: body.set_pixel(x,15-lines.size()+y,Color(PALETTE[c]))
 	poses[id]=ImageTexture.create_from_image(body)
 	return poses[id]
 
@@ -104,42 +116,73 @@ func spawn_frog(g,where:Vector2)->void:
 	s.offset.y=7.45
 	Props.shade(root,Vector3.ZERO,.52,.27)
 	frogs.append({"root":root,"sprite":s,"home":root.position,"end":root.position,"start":root.position,
-		"wait":float(frogs.size())*1.25+1.7,"hop":0.,"n":0})
+		"wait":float(frogs.size())*1.25+1.7,"hop":0.,"n":0,"call":0.,"rest":.0})
 
 func update(g,dt:float)->void:
 	fauna.update(g)
 	shoal.update(g,dt)
+	tracks.tick(g,dt)
 	half_tick-=dt
 	if half_tick<=0.:
 		half_tick=.28
 		refresh(g)
-	for frog in frogs:
-		var body:Node3D=frog.root
-		if not body.visible: continue
-		var s:Sprite3D=frog.sprite
-		frog.wait-=dt
-		if frog.hop>0.:
-			frog.hop=maxf(0.,frog.hop-dt)
-			var u:float=1.-frog.hop/.48
-			body.position=frog.start.lerp(frog.end,u)
-			s.position.y=1.73*u*(1.-u)
-			s.texture=frog_texture("kick" if u<.82 else "idle")
-		else:
-			s.scale.y=1.+.043*sin(g.anim_time*5.6+frog.n*1.47)
-			var diff:Vector3=body.position-g.hero.position
-			var shy:bool=diff.length()<1.32 and g.hero.moving
-			if frog.wait>0. and not shy: continue
-			frog.n+=1
-			frog.wait=2.7+1.2*cos(frog.n*2.53)
-			var angle:float=atan2(diff.z,diff.x) if shy else float(frog.n)*2.34+frog.home.x
-			var to:=body.position+Vector3(cos(angle),0.,sin(angle))*(1.16 if shy else .73)
-			if to.distance_to(frog.home)>1.63 or not g.site.can_stand(to):
-				to=frog.home
-			if absf(body.position.y-g.site.ground(to).y)>.30: continue
-			frog.hop=.48
-			frog.start=body.position
-			frog.end=g.site.ground(to)
-			s.flip_h=(to.x<body.position.x)
+	if dt<=0.:return
+	next_call=maxf(0.,next_call-dt)
+	for frog in frogs:update_frog(g,frog,dt)
+
+
+func update_frog(g,frog:Dictionary,dt:float)->void:
+	var body:Node3D=frog.root
+	if not body.visible:return
+	var s:Sprite3D=frog.sprite
+	frog.wait-=dt
+	frog.rest=maxf(0.,frog.rest-dt)
+	frog.call=maxf(0.,frog.call-dt)
+	if frog.hop>0.:
+		frog.hop=maxf(0.,frog.hop-dt)
+		var u:float=1.-frog.hop/.48
+		body.position=frog.start.lerp(frog.end,u)
+		s.position.y=1.73*u*(1.-u)
+		s.texture=frog_texture("kick" if u<.82 else "idle")
+		if frog.hop<=0.:
+			frog.rest=.31
+			if tracks.rain>.16:tracks.stamp(g,body.position,true)
+		return
+	var diff:Vector3=body.position-g.hero.position
+	var shy:bool=diff.length()<1.32 and g.hero.moving
+	if g.cat and g.cat.moving and g.cat.position.distance_to(body.position)<minf(diff.length(),1.47):
+		diff=body.position-g.cat.position
+		shy=true
+	var field=g.journey.field
+	if next_call<=0. and not shy and not g.hero.moving and frog.wait>.54 and frog.rest<=0. and field.weather()!=1 and diff.length()<4.8:
+		frog.call=.49
+		next_call=(4.34 if field.night() else 7.8)+1.18*sin(frog.home.x+frog.n*2.)
+		g.audio.ambient("croak",1.+.12*sin(frog.home.z),-17.-diff.length()*2.1)
+	var blink:bool=fposmod(g.anim_time+frog.home.z,3.23)<.12
+	var call:bool=frog.call>.34 or (frog.call<.27 and frog.call>.06)
+	s.texture=frog_texture("song" if call else "blink" if blink else "idle")
+	s.scale.y=1.+.043*sin(g.anim_time*5.6+frog.n*1.47)-.17*smoothstep(.18,.31,frog.rest)
+	if frog.rest>0. or (not shy and (frog.wait>0. or frog.call>0.)):return
+	frog.n+=1
+	frog.wait=2.7+1.2*cos(frog.n*2.53)
+	var angle:float=atan2(diff.z,diff.x) if shy else float(frog.n)*2.34+frog.home.x
+	# Try the banks on either side. Never teleport back through a rock or
+	# jump into the stream simply because the first escape point was blocked.
+	for offset in [0.,.79,-.79,1.49,-1.49,PI]:
+		var direction:=Vector3(cos(angle+offset),0.,sin(angle+offset))
+		var to:=body.position+direction*(1.16 if shy else .73)
+		if to.distance_to(frog.home)>1.68 or not g.site.can_stand(to):continue
+		if not g.site.can_stand(body.position.lerp(to,.5)):continue
+		if absf(body.position.y-g.site.ground(to).y)>.30:continue
+		frog.hop=.48
+		frog.call=0.
+		frog.start=body.position
+		frog.end=g.site.ground(to)
+		s.flip_h=(to.x<body.position.x)
+		s.scale.y=1.
+		return
+	frog.rest=.41
+
 
 func use(g,id:String)->bool:
 	var q=g.journey

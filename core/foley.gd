@@ -1,6 +1,6 @@
 extends RefCounted
 ## Short deterministic, mono sound layers. The envelope reaches zero at both ends.
-const LENGTH:={"swing":.244,"clang":.56,"gun":.24,"hit":.22,"fall":.76,"draw":.19,"break":.48,"step":.089,"rock":.41,"build":.28,"splash":.42,
+const LENGTH:={"croak":.49,"swing":.244,"clang":.56,"gun":.24,"hit":.22,"fall":.76,"draw":.19,"break":.48,"step":.089,"rock":.41,"build":.28,"splash":.42,
 	"heel":.15, "wade":.24, "plank":.2, "paper":.078, "switch":.11,
 	"supper":3.7,"rain":4.8,"radio":.39, "relay":.44, "horn":.75, "surge":1.45, "sweep":2.28, "bowl":.67}
 const RATE:=22050
@@ -21,6 +21,12 @@ static func make(id:String)->PackedByteArray:
 		var s:=TAU*t
 		var v:=0.
 		match id:
+			"croak":
+				var u:=t if t<.207 else t-.224
+				if u>=0. and u<.19:
+					var phase:=TAU*u*(495.-426.*u+(32. if t>.207 else .0))
+					var sac:=sin(phase)+.52*sin(phase*2.)+.21*sin(phase*3.)
+					v=(sac*.35+band*.08)*pow(sin(PI*u/.19),1.36)*(.79+.21*sin(271.*u))
 			"swing":v=(1.5*low+.66*band+.11*sin((144.+70.*progress)*s))*pow(sin(PI*progress),1.85)
 			"clang":v=(sin(s*944.)*.23+sin(s*1470.)*.18+sin(s*1580.)*.17+sin(s*2610.)*.094)*exp(-t*8.)+band*.47*exp(-t*26.)
 			"gun":v=sin(s*(892.-1367.*t))*.39*exp(-t*17.)+sin(s*122.)*.48*exp(-t*21.)+white*.22*exp(-t*29.)

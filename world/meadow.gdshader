@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://world/terrain.gdshaderinc"
+#include "res://world/rain.gdshaderinc"
 #include "res://world/lamplight.gdshaderinc"
 uniform int area;
 uniform sampler2D shore:source_color,filter_linear_mipmap,repeat_disable;
@@ -131,5 +132,14 @@ void fragment(){
 		float ripples=smoothstep(.51,.83,shiver)*(1.-smoothstep(.15,1.05,abs(p.x+.44+.24*(shiver-.5))));
 		c+=vec3(.42,.23,.065)*ripples*exp(-abs(p.y-17.21)*.54);
 	}
+	bool water=area==2 || area==8;
+	float exposed=1.;
+	if(area==9){
+		float canopy=min(length(p-vec2(-7.29,14.12)),length(p-vec2(6.85,12.21))+.39);
+		exposed=smoothstep(1.78,2.14,canopy);
+	}
+	if(area==7 && p.y< -13.7 && p.x>1.)exposed=0.;
+	float drops=rainfall(p,drizzle*exposed,water);
+	c+=vec3(.24,.38,.41)*drops*(water?1.12:.73);
 	ALBEDO=bounce(world)*(.11+.43*c)+c*mix(vec3(.57,.7,.91),vec3(1.03,1.,.96),sun);
 }

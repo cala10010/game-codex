@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **芦湾的雨和蛙声**。main 从 3dc9c93（v0.3.2，已推送）接续。雨花改在地面着色器采样，泵站脚印与蛙跳水滴共用 16 个投影。蛙声属于环境音，避开雷暴，近处停步才能听清。测试用独立数据目录，不增加存档字段。Linux Godot 4.6 导入，check 83、drizzle 18、controls 145、night 55、intake 33、radio 85 项均通过，已看夜雨木桥、滤池、温室与足迹。未在 Windows 和实际扬声器复测。下一轮检查营地热饭、水壶、夜班便条的交互衔接。
+
 - **v0.3.2 栈道交锋**。main 从已推送的 32f995d 接续。actors/motion_light.gd 负责三段近战刀光和世界空间残影，ui/sparks.gd 负责盾牌与击中火花。保留人物、立绘和任务存档。重新烘焙方法见补充策划。版本号与主菜单说明见 project.godot、README.md 和 docs/guide.md。
 - Godot 4.6 Linux 导入后通过 check、motion、sentry、controls、storage、night、waylights、kit、tidelens、balance、options、radio、intake、directions、routes、expansion、sightlines。motion 有 483 项，routes 覆盖 387313 个采样点。已看三段挥刀、格挡、冲刺、受击、停机镜头。Linux x86_64 导出包命令行 --demo --movie --full 走到雾灯结局，4559 个物理步，stage 4、won true。Windows x86_64 导出成功，未上 Windows 实机。下一轮优先复查泵站的天气、脚步惊扰和角色回访。
 

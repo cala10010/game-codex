@@ -122,12 +122,20 @@ func tread(zone: String, at: Vector3) -> void:
 
 
 func foley(id:String,pitch:=1.,db:=-10.)->void:
-	if silent:return
+	spot(id,pitch,db,mix.z)
+
+
+func ambient(id:String,pitch:float,db:float)->void:
+	spot(id,pitch,db,mix.y)
+
+
+func spot(id:String,pitch:float,db:float,level:float)->void:
+	if silent or level<=0.:return
 	if not buffer.has(id):buffer[id]=_sample(preload("res://core/foley.gd").make(id))
 	var voice:=AudioStreamPlayer.new()
 	voice.stream=buffer[id]
 	voice.pitch_scale=pitch
-	voice.volume_db=db+gain(mix.z)
+	voice.volume_db=db+gain(level)
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()

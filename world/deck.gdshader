@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://world/terrain.gdshaderinc"
+#include "res://world/rain.gdshaderinc"
 #include "res://world/lamplight.gdshaderinc"
 uniform bool rain;
 uniform sampler2D apron:source_color,filter_linear_mipmap,repeat_disable;
@@ -192,6 +193,11 @@ void fragment(){
  float finish = mix(.34,1.61,grain);
  if(location==0)pool *= vec3(.58,.59,.62);
  if(location==4) finish=mix(.98,finish,.64);
+ if(rain && (location==1 || location==2 || location==3)){
+  float exposed=1.;
+  if(location==1 && p.x < -11.6 && p.y<2.15) exposed=0.;
+  color+=rainfall(p,drizzle*exposed,false)*vec3(.20,.32,.36);
+ }
  vec3 indirect=pool*(.16+.088*rough);
  ALBEDO=edge*(color+indirect)*finish*m+vec3(.012,.022,.036);
 }
