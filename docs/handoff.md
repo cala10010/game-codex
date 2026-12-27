@@ -29,6 +29,9 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **v0.3.2 栈道交锋**。main 从已推送的 32f995d 接续。actors/motion_light.gd 负责三段近战刀光和世界空间残影，ui/sparks.gd 负责盾牌与击中火花。保留人物、立绘和任务存档。重新烘焙方法见补充策划。版本号与主菜单说明见 project.godot、README.md 和 docs/guide.md。
+- Godot 4.6 Linux 导入后通过 check、motion、sentry、controls、storage、night、waylights、kit、tidelens、balance、options、radio、intake、directions、routes、expansion、sightlines。motion 有 483 项，routes 覆盖 387313 个采样点。已看三段挥刀、格挡、冲刺、受击、停机镜头。Linux x86_64 导出包命令行 --demo --movie --full 走到雾灯结局，4559 个物理步，stage 4、won true。Windows x86_64 导出成功，未上 Windows 实机。下一轮优先复查泵站的天气、脚步惊扰和角色回访。
+
 - **栈道巡检机**。main 接续 862f920。actors/sentry.gd 与 actors/lane.gdshader 共用巡检栈道、半径和端点。改用整段检测，普通格挡不截停，精准格挡与同伴代挡能截停。临时重建场景沿用原位置与状态。Godot 4.6 导入，check 83、sentry 31、kit 124、night 55、tidelens 60 项通过。在 Linux 实拍锁定、冲锋、格挡、反击和停机，检查中远镜头下提示与生存栏位置。下一步跟随挥刀帧修正剑光与火花。
 
 - **迟星号终端**。main 从已推送的 v0.3.1（432a8aa）接续。Esc → F4 进入设置，core/preferences.gd 读写 user://settings.cfg，重开与旧存档导入都保留设置。重开写入独立 .restart 后再切换，不能写入时留在原航程。退出会先停掉音频，等待混音器释放录音再关游戏。

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Effects are anchored to map coordinates, not to the HUD. Screen weather
 ## is a different layer and can be reduced independently.
+const Sparks=preload("res://ui/sparks.gd")
 const Atlas=preload("res://core/atlas.gd")
 const Places=preload("res://core/landmarks.gd")
 const Maps=preload("res://ui/maps.gd")
@@ -260,7 +261,7 @@ static func encounters(h,g)->void:
 			for j in range(3):
 				ellipse(h,p-Vector2.UP*(-scale*(.8-impact.life)*2.8+j*scale*.23),scale*.75,Color(MOON,impact.life),2.)
 		elif impact.type=="block":
-			h.draw_arc(p,scale*1.48*(1.-impact.life/.38),0.,TAU,48,Color(GOLD,impact.life*2.5),3.,true)
+			Sparks.strike(h,p,impact.life/impact.get("span",.24),GOLD if impact.get("perfect",false) else MOON,impact.get("perfect",false))
 		elif impact.type=="burst":
 			var r:float=scale*battle.keeper.BURST_RANGE*(1.-impact.life/.52)
 			ellipse(h,p,r,Color(MOON,impact.life*1.84),5.)
@@ -273,10 +274,7 @@ static func encounters(h,g)->void:
 			var tone:=ORANGE if impact.type=="injury" else GOLD
 			if not g.cinematic and impact.has("amount"):
 				h._txt(p-Vector2(-18.,27.+(.34-impact.life)*89.),str(impact.amount),25 if impact.amount>=2 else 20,Color(h.PEARL,minf(1.,impact.life*6.)),true)
-			for i in range(11):
-				var u:=Vector2.from_angle(TAU*i/11.+.41)
-				var r:float=(.34-impact.life)*scale*2.37
-				h.draw_line(p+u*r,p+u*(r+6.+i%3),Color(tone,impact.life*2.9),2.3,true)
+			Sparks.strike(h,p,impact.life/.34,tone,impact.get("amount",0)>=3)
 
 static func status(h,g)->void:
 	var q=g.journey

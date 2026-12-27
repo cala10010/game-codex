@@ -13,7 +13,7 @@ var curve:=0.
 var forward_leg:=1.
 var grip_frame:=Vector2.ZERO
 var tip_frame:=Vector2.ZERO
-var blade_angle:=0.
+signal blade_frame(index:int,row:int,tick:int,hilt:Vector2,edge:Vector2)
 
 func _draw()->void:
 	keyed_pose=true
@@ -36,6 +36,7 @@ func _draw()->void:
 				forward_leg=1. if lateral>.1 or front<0. else -1.
 				if clip=="reverse":forward_leg*=-1.
 				pose(0)
+				if index<3:blade_frame.emit(index,row,tick,grip_frame,tip_frame)
 
 func stance(base:Vector3)->Vector3:
 	match clip:
@@ -169,6 +170,8 @@ func equipment(near:bool,wrist:Vector2)->void:
 		var a:=lerpf(.67,arc,unholster)
 		var length:=maxf(7.,(44.+4.*sin(drive*PI))*unholster)
 		if clip=="guard":length=37.*unholster
+		grip_frame=w*Vector2(facing,1.)
+		tip_frame=grip_frame+Vector2.from_angle(a)*Vector2(facing,1.)*length
 		polygon_at(w,a,[[-9,-2.5],[8,-2.5],[8,2.5],[-9,2.5]],Color("171629"))
 		polygon_at(w,a,[[3,-6],[7,-5],[8,5],[4,6]],Color("e49450"))
 		if length<=8.:return

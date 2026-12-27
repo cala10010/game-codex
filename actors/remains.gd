@@ -54,10 +54,13 @@ func draw(h)->void:
 		var size:float=h.camera_scale()*minf(2.43,e.width)
 		var col:Color=h.ICE if e.peace else Color("ffac55")
 		var fade:=1.-smoothstep(.46,1.,f)
-		var u:=smoothstep(.21,.84,f)
-		if f>.21:
-			var r:float=(.18+.42*u)*size
-			preload("res://ui/effects.gd").ellipse(h,base,r,Color(col,fade*.86),2.)
+		# A brief spray settles outward from the shattered casing.
+		if not e.peace and f>.24 and f<.72:
+			var u:=smoothstep(.24,.72,f)
+			for j in 9:
+				var dir:=Vector2.from_angle(j*2.4)*Vector2(1.,.53)
+				var tip:Vector2=base+dir*size*(.2+(.32+.14*(j%3))*u)
+				h.draw_rect(Rect2(tip.round(),Vector2(3+j%4,2)),Color(col,1.-u))
 		for i in range(18):
 			var a:=i*2.39996
 			var dt:=maxf(.0,f-fmod(.46*i,.31))

@@ -5,6 +5,8 @@ const CREW = preload("res://assets/friends.png")
 const Props = preload("res://world/props.gd")
 const Poses=preload("res://actors/poses.gd")
 const ACTIONS=[preload("res://assets/pilot_weapons.png"),preload("res://assets/pilot_states.png")]
+const Light=preload("res://actors/motion_light.gd")
+var light:Light
 var clip_index:=-1
 var clip_age:=0.
 var clip_facing:=0
@@ -154,6 +156,9 @@ func setup(who: String, spot: Vector3) -> void:
 		mat.shader = preload("res://actors/pilot.gdshader")
 		mat.set_shader_parameter("sheet_tex", WALK)
 		sprite.material_override = mat
+		light=Light.new()
+		add_child(light)
+		light.prepare(sprite)
 		_pose(0)
 	elif kind in TOWN or kind in NPC:
 		sprite.texture = sheet(kind)
@@ -253,7 +258,9 @@ func _pose(idx: int) -> void:
 			sprite.offset.y=Poses.SOLE.y-Poses.TILE.y*.5
 		var i:=floori(clip_age*Poses.FRAMES/Poses.TIMING[clip_index])
 		sprite.region_rect=Poses.tile(clip_index,clip_facing,i)
+		light.pose(clip_index,clip_facing,i)
 		return
+	light.blade.hide()
 	if sprite.texture!=WALK:
 		sprite.texture=WALK
 		sprite.material_override.set_shader_parameter("sheet_tex",WALK)

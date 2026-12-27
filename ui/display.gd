@@ -298,38 +298,10 @@ func _combat() -> void:
 	var m=game.motion
 	if m.hurt>0.:
 		draw_texture_rect(vignette,Rect2(0,0,1440,810),false,Color(2.,.04,.02,m.hurt*2.1))
-	if game.journey.kit.timers.shield>0.:
-		var center:=p-Vector2(0,camera_scale()*.8)
-		draw_arc(center,camera_scale()*1.06,t*1.5,t*1.5+5.8,36,Color(GOLD,.81),2.,true)
-		_diamond(center+Vector2.from_angle(t*1.5)*camera_scale()*1.06,6.,GOLD)
 	if m.guard>0.:
-		var mid:=p-Vector2(0,camera_scale()*.72)
-		draw_circle(mid,camera_scale()*.96,Color(.24,.78,1.,.15))
-		draw_arc(mid,camera_scale()*.96,0.,TAU,48,GOLD if m.counter>0. else ICE,3.,true)
-		for j in range(6):
-			_diamond(mid+Vector2.from_angle(t*3.+j*TAU/6.)*camera_scale()*.96,4.,ICE)
-	if m.trail>0.:
-		var shade:Color={"ember":Color("ff974b"),"leech":Color("95ec92"),"wave":Color("55b6ff")}.get(game.journey.kit.slots.blade,ICE)
-		var f:float=1.-m.trail/.225
-		var angle:float=atan2(m.aim.y*.61,m.aim.x)+(f*2.16-.99)*(1. if m.blade!=1 else -1.)
-		for i in range(4):
-			draw_arc(
-				p - Vector2(0, camera_scale()*.67),
-				camera_scale() * ((1.13 if m.blade!=2 else 1.61) + i * .051),
-				angle - 1.1,
-				angle + .41,
-				26,
-				Color(shade, (1. - f) * .81),
-				4.,
-				true
-			)
-	if game.dash > 0:
-		draw_line(
-			p,
-			p - Vector2(game.dash_vector.x, game.dash_vector.z * .52) * 105.,
-			Color(.51, .83, 1., .64),
-			5.
-		)
+		Effects.Sparks.guard(self,p,m.aim,m.counter>0.,m.guard/.34)
+	elif game.journey.kit.timers.shield>0.:
+		Effects.Sparks.guard(self,p,Vector2(-1.,.4),false,1.)
 	if not game.on_planet:
 		return
 	if game.drone and not game.cinematic:_sentry_status()

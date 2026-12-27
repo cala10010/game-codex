@@ -236,7 +236,8 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	if turn:
 		if absf(dx)>.01:g.strike_dir=signf(dx)
 		g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
-	hits.append({"pos":p+Vector3.UP*1.22,"life":.34,"type":"hit","amount":amount})
+	var touch:=p+p.direction_to(g.hero.position)*minf(.46,p.distance_to(g.hero.position)*.37)
+	hits.append({"pos":touch+Vector3.UP*(.88 if mon.id=="drone" else 1.22),"life":.34,"type":"hit","amount":amount})
 	g.audio.foley("hit",1.41 if amount==1 else .93,-13.)
 	if mon.id=="drone":
 		g.drone.flash=.17

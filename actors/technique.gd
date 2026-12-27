@@ -13,7 +13,6 @@ var counter:=0.
 var riposte:=0.
 var down:=0.
 var hurt:=0.
-var trail:=0.
 var aim:=Vector2.RIGHT
 var blade:=0
 
@@ -28,7 +27,6 @@ func clear()->void:
 	counter=0.
 	riposte=0.
 	hurt=0.
-	trail=0.
 
 static func target_direction(g,enemy:Dictionary)->Vector2:
 	if not enemy.is_empty():
@@ -44,6 +42,7 @@ func request(g,method:String,allow_buffer:=true)->void:
 	var melee:bool=method=="slash"
 	var cooldown:float=g.strike_cool if melee else battle.gun_cool
 	var locked:float=maxf(maxf(recovery,cooldown),maxf(g.dash,guard))
+	if g.hero.clip_index==6:locked=maxf(locked,.084-g.hero.clip_age)
 	if locked>0. or pending!="":
 		if allow_buffer and locked<.16:
 			expiry=.16
@@ -64,6 +63,7 @@ func request(g,method:String,allow_buffer:=true)->void:
 	g.strike_dir=signf(aim.x) if absf(aim.x)>.001 else 1.
 	if melee:
 		blade=battle.combo%3
+		g.hero.light.steel(g.journey.kit.slots.blade)
 		g.hero.play_pose(blade,aim)
 		g.strike_cool=.40 if blade==2 else .37
 		delay=.145 if blade==2 else .128
@@ -102,7 +102,8 @@ func block(g)->bool:
 	guard=0.
 	g.invincible=.4
 	b.energy=clampf(b.energy+(32. if perfect else -drain),0.,100.)
-	b.hits.append({"type":"block","pos":g.hero.position+Vector3.UP*.82,"life":.38})
+	var contact:Vector3=g.hero.position+Vector3(aim.x*.6,.92,aim.y*.64)
+	b.hits.append({"type":"block","pos":contact,"life":.38,"span":.38,"perfect":perfect})
 	g.audio.foley("clang",1.13 if perfect else .82)
 	if perfect:
 		b.overdrive=2.83
@@ -131,9 +132,9 @@ func update(g,dt:float)->void:
 	down=maxf(0.,down-dt)
 	hurt=maxf(0.,hurt-dt)
 	g.hero.pose_tick(dt)
+	g.hero.light.step(g.hero,dt)
 	if g.panel!="":return
 	step_window=maxf(0.,step_window-dt)
-	trail=maxf(0.,trail-dt)
 	recovery=maxf(0.,recovery-dt)
 	guard=maxf(0.,guard-dt)
 	guard_cool=maxf(0.,guard_cool-dt)
@@ -145,7 +146,6 @@ func update(g,dt:float)->void:
 			var skill:=pending
 			pending=""
 			if skill=="slash":
-				trail=.225
 				g.encounters.slash(g)
 			else:g.encounters.discharge_gun(g)
 	if buffered!="":
