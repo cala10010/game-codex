@@ -65,6 +65,10 @@ static func pick(g,p:Vector2)->int:
 static func press(g,p:Vector2)->int:
 	var panel:String=g.panel
 	var m=g.menu
+	if panel=="chat" and g.action=="shore_playback" and not g.pages.is_empty():
+		var who:String=g.pages[0][0]
+		var end:=1011. if who=="hero" else (1202. if who=="receiver" else 1359.)
+		if Rect2(end-90.,573.,98.,52.).has_point(p):return KEY_R
 	if panel=="album":
 		if Rect2(952,713,399,61).has_point(p):return KEY_E
 		if Rect2(286,713,190,61).has_point(p):return KEY_F

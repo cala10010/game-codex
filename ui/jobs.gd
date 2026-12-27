@@ -15,6 +15,10 @@ static func board(h,g)->void:
 	h._txt(Vector2(203,165),"灯塔七号     /     夜班泊位",18,h.ICE)
 	h._txt(Vector2(201,219),"夹在值班簿里的便条",36)
 	h._txt(Vector2(1021,165),"已交班   %02d   次"%s.rotations,18,h.GOLD)
+	var line:="回执   %d / 4     ·     集齐后听泊位短波"%s.signatures()
+	if s.stamps==15:line="短波机有你的留言" if s.tape=="" else "芦湾长椅上有一台收音机"
+	if s.listened:line="已收录    /    "+j.Air.name_of(s)
+	h._txt(Vector2(889,217),line,18,h.ICE)
 	h.draw_rect(Rect2(201,241,1031,2),Color("3c5063"))
 	for n in range(4):
 		var p:=ROW.position+Vector2(0,n*77)
@@ -22,6 +26,7 @@ static func board(h,g)->void:
 		if on:h.Trim.focus(h,Rect2(p,ROW.size))
 		h._txt(p+Vector2(23,40),g.point_name(Jobs.CLIENT[n]),19,h.GOLD if on else h.MUTED)
 		h._txt(p+Vector2(121,41),Jobs.TITLE[n],21,h.PEARL if on else h.MUTED)
+		if s.stamped(n):h.Trim.star(h,p+Vector2(354,30),h.GOLD)
 		if active and not on:h.draw_rect(Rect2(p,ROW.size),Color("0b192caa"))
 	h.draw_rect(Rect2(630,269,2,285),Color("304858"))
 	h.objects.icon(Jobs.ICON[i],Vector2(950,346+roundf(2.*sin(h.t*2.))),Vector2(300,166))

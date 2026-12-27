@@ -812,6 +812,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		destination=Atlas.CHART[route_index]
 		if Atlas.locked(destination,journey)=="": nav.begin(self)
 		return
+	if panel=="chat" and action=="shore_playback" and key==KEY_R:
+		gigs.Air.rewind(self)
+		return
 	if panel=="chat" and key==KEY_UP:
 		if not transcript.is_empty():
 			pages.push_front(transcript.pop_back())

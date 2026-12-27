@@ -2,7 +2,7 @@ extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
 	"night_board":"夜班值班簿","receiver":"泊位短波机","quay_scope":"观景望远镜","star_model":"小小星系",
-	"river_hut":"芦湾小屋","river_stove":"芦湾暖炉","rain_tank":"雨水罐","steps_garden":"东岸温室",
+	"shore_radio":"长椅上的收音机","river_hut":"芦湾小屋","river_stove":"芦湾暖炉","rain_tank":"雨水罐","steps_garden":"东岸温室",
 	"intake_book":"长椅上的饭盒","intercom":"乔音 · 短波","kitchen":"面摊",
 	"scope_pump":"西岸水下相机","scope_forest":"林溪水下相机","scope_bank":"南滩水下相机",
 	"lumi":"露弥","selene":"塞琳","rian":"莱恩","father":"岑师傅的录音",
@@ -52,7 +52,7 @@ const NAME = {
 }
 const ACTIONS = {
 	"night_board":"翻阅","receiver":"收听","quay_scope":"观测","star_model":"查看",
-	"river_hut":"休息","river_stove":"查看","rain_tank":"接水","steps_garden":"照料",
+	"shore_radio":"播放","river_hut":"休息","river_stove":"查看","rain_tank":"接水","steps_garden":"照料",
 	"intake_book":"查看",
 	"scope_pump":"拍摄","scope_forest":"拍摄","scope_bank":"拍摄",
 	"ledger":"查阅","apartment":"拜访","lake_soda":"光顾","sun_pool":"调整","lobby":"查看","gate_link":"通往",

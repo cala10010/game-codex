@@ -135,6 +135,8 @@ static func points(zone:String, q) -> Dictionary:
 	if zone=="haven" and q.log.done("writ"):list.arrival_book=Vector2(-7.25,-4.54)
 	if zone=="port" and q.log.done("empty_bowl"):list.spare_bowl=Vector2(-7.26,3.71)
 	if zone=="bank" and q.log.answers.get("mandate","")=="open":list.gate_harbor=Vector2(9.36,-5.74)
+	if zone=="pump" and q.shift.tape!="":
+		list.shore_radio=Vector2(-12.46,14.56)
 	if zone=="pump" and q.stage>=2:
 		list["bridge"]=Vector2(7.78,.57)
 		list["roof"]=Vector2(10.28,-2.66)

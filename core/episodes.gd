@@ -3,6 +3,7 @@ extends RefCounted
 ## the result. Closing a page, browsing the log or walking past has no effects.
 const Story = preload("res://core/story.gd")
 const CHOICES = {
+	"airtime":["留给下一班的十秒钟","小夜的剪辑台","留着面摊打烊前那阵响动","把音量拧低，听听窗外","阿禾在锅沿敲了两下。下回去芦湾，有人请你吃夜宵。","雨点落在玻璃房顶。下回去芦湾，苏遥给你留了一只水壶。"],
 	"memory":["露弥的落款","存信人","用露弥的名字署名","请露弥私下寄给每户","留下她的证词，不会公布乘客的名字。","每户各收到一封，星门不保留副本。"],
 	"archive":["把哪一段交给小夜？","知夏","留下何伯的口哨","把口哨留在镇上","广播里能听见水声和人声。","只播雨声，口哨单独寄回家。"],
 	"letter":["替迟星号回信","零号观测站","向全航线公开回信","只寄给旧船呼号","广播会成为全航线的归航信标。","让这一声平安先到达家人耳边。"],
@@ -291,6 +292,12 @@ static func after(g,event:String) -> bool:
 	var q=g.journey
 	var log=q.log
 	var f=q.field
+	if event=="airtime":
+		g.menu.subject="airtime"
+		g.menu.tip=""
+		g.menu.index=0
+		g.panel="choice"
+		return true
 	if event in ["edit","ask_aya","ask_xiaoye","reply_choice"]:
 		g.menu.subject={"edit":"archive","ask_aya":"aya","ask_xiaoye":"xiaoye","reply_choice":"letter"}[event]
 		g.menu.index=1 if g.menu.subject in log.PARTNERS else 0
@@ -336,6 +343,9 @@ static func after(g,event:String) -> bool:
 
 
 static func confirm(g,key:String,index:int) -> void:
+	if key=="airtime":
+		g.gigs.Air.choose(g,index)
+		return
 	var q=g.journey
 	var log=q.log
 	var values: Array={"memory":["signed","sealed"],"letter":["public","family"],"archive":["raw","quiet"]}.get(key,["love","friend"])

@@ -10,7 +10,7 @@
 | 后来确定了哪些设定，哪些尚在规划 | [补充策划与实现对照](design-log.md) |
 | 人物比例、动作、场景氛围、像素采样 | [美术参考、工具与图集](art.md) |
 | 怎么运行、测试、导出和扩展 | [工程结构与验证](development.md) / [跨设备交接](handoff.md) |
-| 现在能玩到哪里 | [v0.3.0 攻略](guide.md) / [v0.2.3 攻略](https://github.com/cala10010/game-codex/blob/v0.2.3/docs/guide.md) / [v0.2.2 攻略](https://github.com/cala10010/game-codex/blob/v0.2.2/docs/guide.md) / [v0.2.1 攻略](https://github.com/cala10010/game-codex/blob/v0.2.1/docs/guide.md) / [v0.2.0 当时的攻略](https://github.com/cala10010/game-codex/blob/v0.2.0/docs/guide.md) |
+| 现在能玩到哪里 | [v0.3.1 攻略](guide.md) / [v0.3.0 攻略](https://github.com/cala10010/game-codex/blob/v0.3.0/docs/guide.md) / [v0.2.3 攻略](https://github.com/cala10010/game-codex/blob/v0.2.3/docs/guide.md) / [v0.2.2 攻略](https://github.com/cala10010/game-codex/blob/v0.2.2/docs/guide.md) / [v0.2.1 攻略](https://github.com/cala10010/game-codex/blob/v0.2.1/docs/guide.md) / [v0.2.0 当时的攻略](https://github.com/cala10010/game-codex/blob/v0.2.0/docs/guide.md) |
 
 ## 初版目录
 

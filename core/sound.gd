@@ -2,6 +2,11 @@ extends Node
 ## Short, cached spot sounds over location-specific beds.
 var buffer: Dictionary = {}
 var bed := AudioStreamPlayer.new()
+var cassette:=AudioStreamPlayer.new()
+const RECORDINGS:={
+	"supper":preload("res://assets/audio/supper.ogg"),
+	"rain":preload("res://assets/audio/rain.ogg")
+}
 var scene := preload("res://core/soundscape.gd").new()
 var planet := false
 var step := 0
@@ -32,6 +37,7 @@ const TUNES = {
 
 func _ready() -> void:
 	add_child(bed)
+	add_child(cassette)
 	silent = get_parent().has_meta("check") or DisplayServer.get_name() == "headless"
 	if silent:
 		return
@@ -57,7 +63,15 @@ func _sample(bytes: PackedByteArray) -> AudioStreamWAV:
 	return s
 
 
+func tape(id:String)->void:
+	if silent:return
+	cassette.stream=RECORDINGS[id]
+	cassette.volume_db=-4.
+	cassette.play()
+
+
 func arrive(wet: bool) -> void:
+	cassette.stop()
 	if silent:
 		return
 	planet = wet
@@ -79,7 +93,9 @@ func set_air(zone:String,rain:float)->void:
 func _process(delta: float) -> void:
 	if silent:
 		return
-	scene.update(get_parent(), delta)
+	var g=get_parent()
+	if cassette.playing and (g.panel!="chat" or g.action!="shore_playback"):cassette.stop()
+	scene.update(g, delta)
 	hush = maxf(0., hush - delta)
 	for idx in range(pending.size() - 1, -1, -1):
 		pending[idx].x -= delta

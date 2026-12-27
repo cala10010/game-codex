@@ -41,7 +41,13 @@ func update(g,dt:float)->void:
 			return
 		delay=.4
 		if q.zone=="port":
-			if q.shift.sighting=="gardens":
+			if q.shift.tape=="supper":
+				offer(g,"pots",[["ahe","我打烊那一声，怎么给剪成了开饭？"]])
+			elif q.shift.tape=="rain":
+				offer(g,"quiet_rain",[["su","她把雨声剪得好短。"],["lin","我又倒回去听了五遍。"]])
+			elif q.shift.stamps==15:
+				offer(g,"four",[["aya","岑野，那边的短波机一直在叫你。"]])
+			if queue.is_empty() and q.shift.sighting=="gardens":
 				offer(g,"garden_ship",[["lin","窗户上那朵花少了一瓣。"],["su","没少。转到船背面去了。"]])
 			if queue.is_empty() and q.shift.work==1 and q.shift.step==1:
 				offer(g,"photo",[["xiaoye","快把那张洗出来，开播前还能赶得上。"]])

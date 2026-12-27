@@ -29,6 +29,9 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **v0.3.1 候选 · 留给下一班的十秒钟**。从 26781fe 接续。四人交单签名、泊位短波剪辑、芦湾长椅录音、分支回访与一次性奖励见 core/radio_play.gd。shift.stamps 只记录四位委托人的签名，tape 留空或取 supper、rain，listened 只在听完最后一句时写入。v0.3.0 没有逐项记录，保留原交班数和手中便条，从新完成的交付收集签名。重放按 R。旧档读入无需手动迁移。
+- Godot 4.6 Linux 下 check、radio、controls、night、storage、intake、directions、waylights、kit、balance、expansion、tidelens、sightlines 与 routes 均通过。新增 radio 85 项，controls 145 项，routes 采样 387313 个位置。取景脚本可运行 `godot --script res://tests/radio.gd -- --shots`，先指定 BEACON_SHOTS 为绝对输出目录。下一步检查暂停菜单、重开和保存异常，完成双平台导出验证。
+
 - **沿路引灯**。main 从 1a633b1 继续。首发两地共用地图 A*，复用地形网格，在跨图和修桥后更新。新增 tests/waylights.gd，80 项通过。check 83、controls 145、directions 954、night 55、intake 33 通过。Linux 实机检查 9 个场景，含临近泄洪时的停步提示。其他 13 区沿用地图路径和目标标记。下一步关注值班簿的回访、旧档导入和支线收束。
 
 - **列表选点**。从 feccde1 接续。地图与日志共用滚动窗口，先点高亮再点确认。连续点靠下条目时不再自动跳行。Linux / Godot 4.6 以 1280×720、1024×768、1600×760 三种窗口注入经窗口缩放的鼠标事件，均选中第 21 个地图点与第 11 项日志。check 83、controls 145、directions 954、night 55 通过。下一步验证跟随路线和出口交互。

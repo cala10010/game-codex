@@ -16,6 +16,10 @@ var last_rain:=334.
 var dry:=0.
 var soak:=0.
 var rotations:=0
+# Four independent stamps, followed by the tape chosen at the shortwave set.
+var stamps:=0
+var tape:=""
+var listened:=false
 var work:=-1
 var step:=0
 var harvests:=0
@@ -34,9 +38,20 @@ var season:=-1
 var message:=0.
 
 
+func stamped(i:int)->bool:
+	return (stamps & (1<<i))!=0
+
+
+func signatures()->int:
+	var count:=0
+	for i in 4:
+		if stamped(i):count+=1
+	return count
+
+
 func facts()->Dictionary:
 	return {"stove":stove,"seed":seed_at,"flask":flask,"tank":tank,"rain":last_rain,
-		"dry":dry,"soak":soak,"rotations":rotations,"work":work,"step":step,
+		"dry":dry,"soak":soak,"rotations":rotations,"stamps":stamps,"tape":tape,"listened":listened,"work":work,"step":step,
 		"harvests":harvests,"meals":meals,"sleeps":sleeps,"frames":frames,"sighting":sighting}
 
 
@@ -47,6 +62,17 @@ func read_facts(data,clock:float)->bool:
 		var val=data.get(k)
 		if not Field.number(val,0.,caps[k]) or int(val)!=val:return false
 		set(k,int(val))
+	# v0.3.0 only counted jobs. A count alone cannot tell us who signed.
+	var bits=data.get("stamps",0)
+	if not Field.number(bits,0.,15.) or int(bits)!=bits:return false
+	stamps=int(bits)
+	if signatures()>rotations:return false
+	if data.get("tape","") not in ["","supper","rain"]:return false
+	tape=data.get("tape","")
+	if tape!="" and stamps!=15:return false
+	if not data.get("listened",false) is bool:return false
+	listened=data.get("listened",false)
+	if listened and tape=="":return false
 	var values:={"tank":CAPACITY,"rain":1.e9,"dry":60.,"soak":100.}
 	for k in values:
 		if not Field.number(data.get(k),0.,values[k]):return false

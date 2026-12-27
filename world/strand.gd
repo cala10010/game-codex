@@ -132,6 +132,11 @@ static func build(h,q)->void:
 		Props.place(h,"willow_rock" if pt.y>16. or pt.x<0. else "iris",Vector3(pt.x,LEVEL+.02,pt.y),1.19,Color("8aa19a"),.35)
 	Props.place(h,"bench",Vector3(-12.52,LEVEL+.023,14.33),1.8,Color("d3cad0"))
 	h.supports.append(Rect2(-13.37,13.98,1.67,.42))
+	if q.shift.tape!="":
+		Props.place(h,"radio",Vector3(-12.46,LEVEL+.47,14.42),.79,Color("ffdcb4"),0.)
+		var hue:=Color("ffd584") if q.shift.tape=="supper" else Color("7fe3d9")
+		h.glow(-12.42,LEVEL+.97,14.48,1.4,hue,.39)
+		if not q.shift.listened:Props.place(h,"logbook",Vector3(-13.1,LEVEL+.47,14.46),.47,Color.WHITE,0.).name="ShoreNote"
 	var plants:=[]
 	for n in [0,1,2]:
 		var loc:=Vector3(6.+float(n)*.76,LEVEL+.19,12.26-.17*(n%2))

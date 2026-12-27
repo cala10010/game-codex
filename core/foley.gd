@@ -2,7 +2,7 @@ extends RefCounted
 ## Short deterministic, mono sound layers. The envelope reaches zero at both ends.
 const LENGTH:={"swing":.244,"clang":.56,"gun":.24,"hit":.22,"fall":.76,"draw":.19,"break":.48,"step":.089,"rock":.41,"build":.28,"splash":.42,
 	"heel":.15, "wade":.24, "plank":.2, "paper":.078, "switch":.11,
-	"radio":.39, "relay":.44, "horn":.75, "surge":1.45, "sweep":2.28, "bowl":.67}
+	"supper":3.7,"rain":4.8,"radio":.39, "relay":.44, "horn":.75, "surge":1.45, "sweep":2.28, "bowl":.67}
 const RATE:=22050
 static func make(id:String)->PackedByteArray:
 	var size:=roundi(LENGTH[id]*RATE)
@@ -51,6 +51,23 @@ static func make(id:String)->PackedByteArray:
 			"sweep":
 				var curve:=sin(progress*PI)
 				v=(low*.96+sin(s*(145.-26.*progress))*.15+sin(s*(275.-58.*progress))*.084)*curve*curve
+			"supper":
+				var h:=sin(PI*progress)
+				v=(low*.13+(band-low)*.085)*h
+				for onset in [.24,.65,2.61,2.73]:
+					var time:float=t-onset
+					if time<=0.:continue
+					var pitch:float=TAU*time*(1. if onset<.7 else 1.57)
+					v+=((.23*sin(pitch*724.)+.17*sin(pitch*1691.)+.089*sin(pitch*2763.))*exp(-time*5.21)+band*.64*exp(-time*45.))*minf(1.,time*880.)
+			"rain":
+				var wash:=.76+.1*sin(4.3*t)+.14*cos(t*5.21)
+				v=(low*.52+band*.18+white*.052)*wash*sin(PI*progress)
+				for n in range(8):
+					var time:float=t-[.23,.34,.79,1.27,2.4,3.18,3.47,4.11][n]
+					if time<0. or time>.57:continue
+					var freq:float=297. if n==4 else 1324.+453.*sin(n*2.78)
+					var ring:=TAU*time*freq
+					v+=(.51 if n==4 else .18)*minf(1.,time*920.)*(sin(ring)+.36*sin(ring*2.19))*exp(-time*(11. if n==4 else 24.))
 			"bowl":
 				v=(.23*sin(s*1340.)+.18*sin(s*1918.)+.094*sin(s*2289.))*exp(-t*8.)+band*.54*exp(-t*46.)
 			"step":v=low*exp(-t*36.)+.33*band*exp(-t*49.)

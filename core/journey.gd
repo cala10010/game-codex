@@ -202,7 +202,7 @@ func read_facts(data: Variant) -> bool:
 	var next_shift:=preload("res://core/night_shift.gd").new()
 	if data.version>=3:
 		if not next_shift.read_facts(data.get("shift"),new_field.seconds):return false
-		if next_shift.work>=0 and s<4:return false
+		if (next_shift.work>=0 or next_shift.stamps>0) and s<4:return false
 	else:
 		next_shift.last_rain=new_field.seconds
 	shift=next_shift

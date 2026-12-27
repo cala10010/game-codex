@@ -21,6 +21,7 @@ const SIGNALS:=["runner","gardens","barge"]
 const SHIPS:=["迟星号的姊妹船","花房运输船","七号引水驳"]
 const LETTERS:=["晚点了九分钟。驾驶舱里还挂着过年的红纸。","水汽蒙住了整排窗。有人在雾里画了一朵花。","拖索收起来了。船尾两盏灯，亮一盏，灭一盏。"]
 const ECHO:=["船上还有一张红纸。绫，说好的下趟来拿。","花苗没冻坏！看见你们了。窗上那朵，送给你。","水管接上了。告诉面摊，今晚不必再省着用。"]
+const Air=preload("res://core/radio_play.gd")
 var index:=0
 var tip:=""
 var returning:=false
@@ -28,7 +29,7 @@ var returning:=false
 
 func target(q)->String:
 	var s=q.shift
-	if s.work<0:return ""
+	if s.work<0:return Air.target(q)
 	if q.zone=="port":return "ship" if s.step==0 else CLIENT[s.work]
 	if q.zone!="pump":return ""
 	if s.step>0:return "ship"
@@ -39,7 +40,8 @@ func target(q)->String:
 func caption(g)->String:
 	var q=g.journey
 	var s=q.shift
-	if s.work<0 or q.zone not in ["port","pump"]:return ""
+	if s.work<0:return Air.caption(q)
+	if q.zone not in ["port","pump"]:return ""
 	if s.step>0:return "回港找"+g.point_name(CLIENT[s.work]) if q.zone=="pump" else "把回执交给"+g.point_name(CLIENT[s.work])
 	if q.zone=="port":return "搭迟星号去弥雨星泵站"
 	if s.work==2:
@@ -52,6 +54,9 @@ func caption(g)->String:
 func use(g,id:String)->bool:
 	var q=g.journey
 	var s=q.shift
+	if id=="shore_radio" and q.zone=="pump" and s.tape!="":
+		Air.play(g)
+		return true
 	if q.zone!="port":return false
 	if id=="night_board":
 		if q.stage<4:
@@ -60,6 +65,8 @@ func use(g,id:String)->bool:
 		g.panel="jobs"
 		returning=false
 		index=s.work if s.work>=0 else s.rotations%4
+		if s.work<0 and s.stamps!=15:
+			while s.stamped(index):index=posmod(index+1,4)
 		tip=""
 		g.audio.foley("relay")
 		return true
@@ -75,10 +82,13 @@ func use(g,id:String)->bool:
 	if id=="receiver":
 		var line:String=ECHO[SIGNALS.find(s.sighting)] if s.sighting!="" else "听见我的请按两下通话键……上面观景廊的望远镜，还能用吗？"
 		g.audio.foley("relay")
-		g._dialog([[id,line],[id,"请转告乔音，面摊给她留着座呢。" if q.lamp!="roof" else "乔音，碗吃完了搁水池边，你别洗，手上还有伤呢。"]],"")
+		if s.stamps==15 and s.tape=="":
+			Air.invite(g,line)
+		else:
+			g._dialog([[id,line],[id,Air.reply(q)]],"")
 		return true
 	if s.work>=0 and s.step>0 and id==CLIENT[s.work]:
-		var lines:Array=REPLY[s.work]
+		var lines:Array=Air.again(s.work,s.rotations) if s.stamped(s.work) else REPLY[s.work]
 		g._dialog([[id,lines[0]],[id,lines[1]]],"night_delivery")
 		return true
 	return false
@@ -146,13 +156,19 @@ func mark(g,which:int)->bool:
 func after(g,event:String)->void:
 	var q=g.journey
 	var s=q.shift
+	if event=="shore_playback":Air.complete(g)
 	if event=="night_rubbing" and mark(g,3):q.save()
 	if event!="night_delivery" or s.work<0 or s.step==0 or q.zone!="port":return
 	var price:int=PRICE[s.work]
 	q.field.give({"coin":price})
+	var collecting:bool=not s.stamped(s.work)
+	s.stamps|=1<<s.work
 	s.rotations+=1
 	s.work=-1
 	s.step=0
 	g.audio.chime("found")
-	g._note("收到 %d 港币。值班簿里还有几张便条。"%price)
+	var follow:="值班簿里还有几张便条。"
+	if collecting and s.stamps==15:follow="四张回执齐了。绫身后的短波机响了。"
+	elif collecting:follow="收好第 %d 个人的签名。"%s.signatures()
+	g._note("收到 %d 港币。"%price+follow)
 	q.save()
