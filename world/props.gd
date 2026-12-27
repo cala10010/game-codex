@@ -14,7 +14,9 @@ static func cutout(s: Sprite3D, sheet: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://world/key.gdshader")
 	mat.set_shader_parameter("page", sheet)
-	mat.set_shader_parameter("tile", 1. / (s.pixel_size * 70.))
+	mat.set_shader_parameter("tile", maxf(1.,1. / (s.pixel_size * 53.)))
+	mat.set_shader_parameter("anchor",s.region_rect.position)
+	mat.set_shader_parameter("extent",s.region_rect.size)
 	s.material_override = mat
 
 

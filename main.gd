@@ -59,7 +59,9 @@ var sky := Sprite3D.new()
 func _ready() -> void:
 	camera.add_child(sky)
 	sky.transparent = false
-	sky.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	sky.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sky.material_override = ShaderMaterial.new()
+	sky.material_override.shader = preload("res://world/horizon.gdshader")
 	sky.region_enabled = true
 	sky.modulate = Color("d1ddef")
 	game_start()
@@ -97,6 +99,7 @@ func _load_site(zone: String) -> void:
 	cat = cast.get("cat")
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
 	sky.region_rect = Atlas.photo(zone)
+	sky.material_override.set_shader_parameter("panorama",sky.texture)
 	fixed_points=Places.points(zone,journey)
 	forage=Places.FORAGE[zone]
 	camp_nodes.clear()
@@ -133,11 +136,18 @@ func _camera(dt: float, snap: bool = false) -> void:
 	cam_target = cam_target.lerp(target, rate)
 	camera.size = lerpf(camera.size, zoom, rate)
 	$Lens/Focus.material.set_shader_parameter("wide_view", smoothstep(5.7, 12.5, camera.size))
-	camera.position = cam_target + camera.basis.z * 30.
+	# Snap the camera on its own projection plane so all static scenery
+	# travels in whole screen pixels. Actor movement and collisions stay smooth.
+	var scale_px := minf(float(get_window().size.y), float(get_window().size.x) * 9. / 16.)
+	var step := camera.size / maxf(1.,scale_px)
+	var frame := camera.basis.inverse() * cam_target
+	frame.x = snappedf(frame.x,step)
+	frame.y = snappedf(frame.y,step)
+	camera.position = camera.basis * (frame + Vector3.BACK * 30.)
 	# The sky sits at fixed angular size and moves more slowly than the deck.
 	var wide := journey.zone in ["port","pump","dam"]
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
-	sky.position = Vector3(-cam_target.x * .004 * camera.size, .206*camera.size, -60.)
+	sky.position = Vector3(snappedf(-cam_target.x * .004 * camera.size,step), .206*camera.size, -60.)
 	if journey.zone=="vault":
 		sky.modulate = Color("332641")
 	elif journey.wet:

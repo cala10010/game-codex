@@ -51,6 +51,17 @@ static func build(h, evening: bool) -> void:
 		h.box(X+(k-14)*.284,HEIGHT-.002,-.4,.279,.005,2.62,timber)
 	h.box(X,HEIGHT+.004,-.60,5.3,.006,2.26,Color("8b4b51"))
 	h.box(X,HEIGHT+.011,-.60,5.21,.006,2.18,Color("53253a"))
+	for z in [-1.49,.28]:
+		h.box(X,HEIGHT+.02,z,5.08,.006,.038,h.BRASS)
+		for i in range(-7,8):
+			var sx:=X+i*.34
+			h.box(sx,HEIGHT+.021,z,.074,.007,.13,h.GOLD)
+	for side in [-1.,1.]:
+		for i in range(10):
+			var tile := .152*(i-4.5)
+			h.box(X+2.41*side,HEIGHT+.021,-.58+tile,.074,.007,.071,h.GOLD if i%2 else h.BRASS)
+	for i in range(-9,10):
+		h.box(X+i*.072,HEIGHT+.022,-.58,.076,.009,.08+.55*pow(1.-absf(i)/9.,2.),h.BRASS)
 	for i in range(-6,7):
 		if i not in [-1,0,1]:
 			h._light(X+.65*i,HEIGHT+.012,.81,h.GOLD,.36)

@@ -113,11 +113,13 @@ func billboard(
 	s.pixel_size = w / region.size.x
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.alpha_scissor_threshold = .66
-	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.rotation_degrees.x = -32
 	s.modulate = tint
 	s.position = Vector3(x, .02, z)
 	s.offset = Vector2(0, region.size.y * .5 - pivot)
+	Props.cutout(s, PORT)
+	s.material_override.set_shader_parameter("clean_alpha",true)
 	add_child(s)
 	return s
 

@@ -279,14 +279,14 @@ func _modal() -> void:
 func _weather() -> void:
 	if game.on_planet:
 		draw_texture_rect(grad, Rect2(0, 0, 1440, 610), false, Color(.12, .33, .38, .24))
-		for i in range(570):
+		for i in range(240):
 			var len_px := 7. + float(i % 5) * 6.
 			var p := Vector2(
 				fposmod(i * 67.72 - t * (130. + i % 9 * 12.), 1440.),
 				fposmod(i * 432.5 + t * (689. + i % 17 * 71.), 835.) - 23.
 			)
 			draw_line(
-				p, p + Vector2(-len_px * .22, len_px), Color(.62, .87, .91, .08 + (i % 5) * .042), 1.
+				p, p + Vector2(-len_px * .22, len_px), Color(.62, .87,.91,.033 + (i % 5)*.024), 1.
 			)
 		for i in range(62):
 			var p := Vector2(fposmod(i * 77.7, 1440.), fposmod(i * 135.9, 301.) + 273.)

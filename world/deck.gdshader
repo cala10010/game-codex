@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform sampler2D plate : repeat_enable,filter_nearest;
+uniform sampler2D plate : repeat_enable,filter_linear_mipmap;
 uniform bool rain;
 uniform int location = 0;
 uniform float sun = 1.;
 uniform float drizzle = 1.;
-uniform float width = 1.0;
+
 varying vec3 world_pos;
 float hash21(vec2 p){
  vec3 r=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -20,13 +20,15 @@ void vertex(){
  world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
- vec2 p=floor(world_pos.xz*44.)/44.;
- vec2 tex=p/vec2(2.,1.45);
- float grain=texture(plate,tex).r;
- float m=hash21(floor(tex))*.23+.87;
- float fleck=hash21(floor(p*vec2(4.,30.)));
- float rough=.19+.81*fleck;
- float shift=(hash21(vec2(p.y,1.))-.5)*.47;
+ vec2 p=world_pos.xz;
+ vec2 tex=p/vec2(2.38,1.69);
+ // Derivatives on the unquantized UVs keep the mip level stable while walking.
+ float grain=texture(plate,tex,.42).r;
+ float m=hash21(floor(tex))*.074+.964;
+ // Coherent ripples instead of independent 1px random strips.
+ float wave=sin(p.y*22. + .6*sin(p.x*5.1))*sin(p.y*7.13+p.x);
+ float rough=.58+.115*wave+.044*sin(p.y*38.+p.x*3.2);
+ float shift=.065*wave;
  vec2 t=p+vec2(shift,0.);
  vec3 color;
  float strip=abs(abs(p.y-1.)-4.6);
@@ -38,7 +40,7 @@ void fragment(){
   float lamp=streak(vec2(abs(t.x)-7.6,t.y+1.3),vec2(.33,4.));
   color+=vec3(.9,.32,.12)*lamp*rough;
   float puddle=sin(.96*p.x+.64*p.y)*cos(.6*p.y-.4*p.x);
-  if (puddle>.08) color+=vec3(.18,.3,.3)*rough*puddle;
+  if (puddle>.00) color+=vec3(.18,.3,.3)*rough*puddle;
   if(strip<.12 || abs(abs(p.y-.85)-1.95)<.08) color=mix(color,vec3(.95,.55,.13),step(.38,fract((p.x+p.y)*1.2))*.84);
  }else{
   color=mix(vec3(.085,.117,.205),vec3(.23,.32,.44),.8*smoothstep(-2.,3.,p.y));
@@ -72,9 +74,10 @@ void fragment(){
  }
  if(location==2){
   float plank=floor(p.y*2.7);
-  float board=hash21(vec2(floor((p.x+mod(plank,2.))/2.6),plank));
-  color=vec3(.22,.19,.175)+vec3(.145,.115,.09)*board+vec3(.11,.19,.19)*rough;
-  if(fract(p.y*2.7)<.066 || fract((p.x+mod(plank,2.))/2.6)<.012)color*=.36;
+  float board=hash21(vec2(floor((p.x+mod(plank,2.))/3.8),plank));
+  color=vec3(.235,.17,.145)+vec3(.087,.079,.065)*board+vec3(.09,.155,.186)*rough;
+  if(fract(p.y*2.7)<.087 || fract((p.x+mod(plank,2.))/3.8)<.008)color*=.70;
+  grain=.43; m=.99;
   color+=vec3(.75,.34,.1)*rough*(streak(t-vec2(-10.,-4.),vec2(.93,4.))+streak(t-vec2(-1.3,-4.),vec2(1.3,3.4))+streak(t-vec2(9.,2.),vec2(.6,4.)));
   if(p.x > -6.85 && p.x<-.01 && p.y>2.45 && p.y<6.41) color=mix(color,vec3(.09,.33,.31),.4);
  }
@@ -95,5 +98,6 @@ void fragment(){
   color+=vec3(.33,.11,.32)*streak(t-vec2(-5.,.42),vec2(2.,3.));
  }
  if(location==1 || location==2 || location==3) { color *= mix(vec3(.65,.77,1.),vec3(1.15,1.11,.99),sun);color+=vec3(.035,.087,.088)*rough*drizzle; }
- ALBEDO=edge*color*mix(.28,1.5,grain)*m+vec3(.032,.06,.08)*rough;
+ float finish = mix(.59,1.29,grain);
+ ALBEDO=edge*color*finish*m+vec3(.022,.042,.056)*rough;
 }
