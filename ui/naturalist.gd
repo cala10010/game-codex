@@ -68,5 +68,5 @@ static func page(h,g)->void:
 	h._txt(Vector2(1243-h.FONT.get_string_size(info[2],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x,465),info[2],18,h.ICE)
 	Maps.paragraph(h,Vector2(602,519),info[3] if observed else "还没有亲自记录过。看看伊芙夹在纸页里的提示。",644,20,h.PEARL)
 	Maps.paragraph(h,Vector2(602,609),info[4],644,20,h.GOLD)
-	h._txt(Vector2(164,719),"方向键    翻页        O    返回        Tab    日志       V    地图",17,h.MUTED)
+	h._txt(Vector2(164,719),"方向键   翻页     F   水下相册     O   返回     Tab   日志     V   地图",17,h.MUTED)
 	h._txt(Vector2(961,719),"野生观察    %d / 4    ·    集齐后找伊芙"%Fauna.total(q,true),17,h.ICE)

@@ -224,6 +224,14 @@ static func open(g, id: String) -> bool:
 				event="sightings"
 				lines=[[id,"我用十年写了一张表，证明它们没法住在同一条河边。你用一把扳手证明那张表错了。"],
 					[id,"我把报告公开了，头一页就贴你的手记。这里，替你把衬里缝紧一点。穿上防雨衣，能多留住些热。"]]
+			elif g.lens.count(q)==3 and not log.done("tidecoat"):
+				event="tidecoat"
+				lines=[[id,"这条焰尾鲤的尾巴缺了一个角。看，水母的伞里也映着它。"],
+					["hero","第三张，那片鳐鱼的影子底下……它游到海里了？"],
+					[id,"嗯。大家都说水闸截断了洄游的路。明年春天，我想带镇上的孩子去接它们。"],
+					[id,"这件内衬给你。仿的是鳐鱼振鳍时的水纹。\n精准格挡能驱散身边的弹幕，还能让你暖和一点。"]]
+			elif log.done("tidecoat") and not log.done("samples") and not log.done("garden_ledge"):
+				lines=[[id,"孩子们给那条小鱼取名叫缺角。船厂的师傅连欢迎它的旗子都做好了。\n你去萤川林的话，记得看看观测箱里的留言。"]]
 			elif log.done("samples") and not log.done("sightings"):
 				lines=[[id,"图鉴还缺几页。去找青苇螈、背晶獭和金翅夜蝶。\n按 O 翻开手记，走近按 E 观察。"]]
 			elif log.done("samples"):
@@ -239,6 +247,7 @@ static func open(g, id: String) -> bool:
 
 
 const REWARDS={
+	"tidecoat":["潮纹内衬已装好    /    精准格挡清弹并回复 18 点体温",{"plate":2,"core":1}],
 	"samples":["蛙声从哪里来    /    收到伊芙赠送的科考物资",{"glass":1,"coin":12}],
 	"baili":["白梨的提示    /    月亮在先，星星在后",{}],
 	"lizi":["栗子的提示    /    翅膀压轴",{}],

@@ -19,8 +19,22 @@ var gun_cool:=0.
 var combo:=0
 var combo_time:=0.
 var overdrive:=0.
+const SURGE_RADIUS:=3.4
+const SURGE_TIME:=.42
+var surge:=0.
+var surge_origin:=Vector3.ZERO
+
+func trigger_surge(g)->void:
+	surge=SURGE_TIME
+	surge_origin=g.hero.position
+	g.journey.field.heat=minf(100.,g.journey.field.heat+18.)
+
+func wave_radius()->float:
+	return SURGE_RADIUS*(1.-pow(surge/SURGE_TIME,2.))
+
 
 func spawn(g)->void:
+	surge=0.
 	mobs.clear()
 	combo=0
 	combo_time=0.
@@ -71,8 +85,15 @@ func update(g,dt:float)->void:
 		for i in range(group.size()-1,-1,-1):
 			group[i].life-=dt
 			if group[i].life<=0: group.remove_at(i)
+	# Defer removal until the shot loop owns its indexes. A shot can itself trigger the wave.
+	var wave_active:=surge>0.
+	surge=maxf(0.,surge-dt)
 	for i in range(shots.size()-1,-1,-1):
 		var shot=shots[i]
+		if wave_active and flat(shot.pos,surge_origin)<=wave_radius():
+			hits.append({"type":"block","pos":shot.pos,"life":.23})
+			shots.remove_at(i)
+			continue
 		shot.pos+=shot.velocity*dt
 		shot.life-=dt
 		if flat(shot.pos,g.hero.position)<.48:

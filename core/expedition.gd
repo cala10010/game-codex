@@ -236,7 +236,7 @@ func handle(g,key:int) -> bool:
 				"shop": count=Field.SHOP.size()
 				"pack": count=Field.GEAR.size()
 				"build","rest","score": count=3
-				"guide":count=6
+				"guide":count=7
 				"choice","sleep","plot": count=2
 			index=posmod(index+dir,maxi(1,count))
 			if g.panel=="map" and not locators.is_empty():path.preview(g,locators[index])

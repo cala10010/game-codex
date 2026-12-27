@@ -1,6 +1,7 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"scope_pump":"西岸水下相机","scope_forest":"林溪水下相机","scope_bank":"南滩水下相机",
 	"lumi":"露弥","selene":"塞琳","rian":"莱恩","father":"岑师傅的录音",
 	"ledger":"未投递档案","apartment":"湖畔三号室","lake_soda":"柑橘摊","sun_pool":"折光池","lobby":"航段牌",
 	"gate_link":"观测廊桥","return_zero":"零号观测站","scope":"深空望远镜","ballot":"星门调度盘","switchboard":"引航台",
@@ -47,6 +48,7 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"scope_pump":"拍摄","scope_forest":"拍摄","scope_bank":"拍摄",
 	"ledger":"查阅","apartment":"拜访","lake_soda":"光顾","sun_pool":"调整","lobby":"查看","gate_link":"通往",
 	"scope":"观测","ballot":"查看","switchboard":"操作","arrival_book":"查看","spare_bowl":"检查","orange":"采摘","gate_harbor":"乘坐",
 	"wild_cache":"打开","derrick":"检修","farm_lab":"育苗","wild_post":"供电","wild_boards":"修复","north_boards":"修复",

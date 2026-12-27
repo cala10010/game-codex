@@ -2,6 +2,7 @@ extends RefCounted
 ## Conversation rewards and story changes only commit on the final page.
 ## Named, independent facts let each side story survive changes to the main route.
 const FLAGS := [
+	"scope_pump","scope_forest","scope_bank","tidecoat",
 	"manifest","awakened","writ","empty_bowl","sunlight","stored","scope","return_beacon",
 	"room","signatures","ring_trust","takeaway","table_for_two","docked","final_post","ring_home",
 	"sign_haven","sign_summer","sign_port","sign_forest","sign_zero","sign_wild","sign_convoy","sign_bank",
@@ -18,6 +19,7 @@ const FLAGS := [
 ]
 const PARTNERS := ["aya","xiaoye"]
 var marked := {}
+var photos := {}
 var answers := {}
 var visits := {}
 
@@ -66,7 +68,7 @@ func choose(who: String, value: String) -> bool:
 
 
 func facts() -> Dictionary:
-	return {"marked":marked.duplicate(),"answers":answers.duplicate(),"visits":visits.duplicate()}
+	return {"photos":photos.duplicate(true),"marked":marked.duplicate(),"answers":answers.duplicate(),"visits":visits.duplicate()}
 
 
 func read_facts(data: Variant) -> bool:
@@ -84,9 +86,23 @@ func read_facts(data: Variant) -> bool:
 			return false
 	for pair in [["reply","letter"],["stored","memory"],["return_beacon","mandate"]]:
 		if done(pair[0])!=answers.has(pair[1]):return false
+	if done("tidecoat") and not (done("scope_pump") and done("scope_forest") and done("scope_bank")):return false
 	if done("air") and not answers.has("archive"):return false
 	if done("dinner") and not answers.has("aya"):return false
 	if done("tea_party") and partner()=="":return false
+	# Rebuild the original shot from its frame time instead of serializing pixel data.
+	var album=data.get("photos",{})
+	if not album is Dictionary:return false
+	for id in album:
+		if id not in ["scope_pump","scope_forest","scope_bank"] or not done(id):return false
+		var frame=album[id]
+		if not frame is Array or frame.size()!=3:return false
+		if not frame[2] is bool:return false
+		for i in [0,1]:
+			if typeof(frame[i]) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(frame[i]):return false
+			if frame[i]<0 or frame[i]>(1.e9 if i==0 else 100.):return false
+		if int(frame[1])!=frame[1]:return false
+		photos[id]=[float(frame[0]),int(frame[1]),frame[2]]
 	for id in data.get("visits",{}):
 		if not id is String or not data.visits[id] is bool:
 			return false

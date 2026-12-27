@@ -7,7 +7,7 @@ const Accord=preload("res://core/accord.gd")
 const IDS=[
 	"lamp","letter","lift","twelfth","botany","theatre","broadcaster","engineer","tea","paper","rabbit","pet",
 	"convoy","recital","pilot","forecast","date","wildlife","oracle","home","bridge","cargo",
-	"custodian","escort","bowls","tenancy","door","envelope"]
+	"custodian","escort","bowls","tenancy","door","envelope","shoal"]
 var waypoint:=""
 var caption:=""
 var flight:=""
@@ -117,6 +117,7 @@ static func goal(g,key:String)->Array:
 	var f=q.field
 	if q.stage==0 and key not in ["theatre","broadcaster","tea","paper","rabbit","cargo"]:return opening(q)
 	match key:
+		"shoal":return g.lens.goal(q)
 		"lamp":return opening(q)
 		"letter":return letter(q)
 		"lift":return lift(q)

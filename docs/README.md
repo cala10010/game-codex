@@ -8,7 +8,7 @@
 | 后来确定了哪些设定，哪些尚在规划 | [补充策划与实现对照](design-log.md) |
 | 人物比例、动作、场景氛围、像素采样 | [美术参考、工具与图集](art.md) |
 | 怎么运行、测试、导出和扩展 | [工程结构与验证](development.md) / [跨设备交接](handoff.md) |
-| 现在能玩到哪里 | [v0.2.1 攻略](guide.md) / [v0.2.0 当时的攻略](https://github.com/cala10010/game-codex/blob/v0.2.0/docs/guide.md) |
+| 现在能玩到哪里 | [v0.2.2 攻略](guide.md) / [v0.2.1 攻略](https://github.com/cala10010/game-codex/blob/v0.2.1/docs/guide.md) / [v0.2.0 当时的攻略](https://github.com/cala10010/game-codex/blob/v0.2.0/docs/guide.md) |
 
 ## 初版目录
 
@@ -23,10 +23,12 @@
 
 ## 实机图档
 
-以下是开发中使用预设进度截取的游戏画面。点开图片可看原图。前两行为 v0.2.1，后三行为 v0.2 开发阶段。
+以下是开发中使用预设进度截取的游戏画面。点开图片可看原图。前两行为 v0.2.2，第三、四行为 v0.2.1，后三行为 v0.2 开发阶段。
 
 | 探索与交互 | 人物与系统 |
 | --- | --- |
+| [![泵站蓝灯](screens/west.png)](screens/west.png) 泵站蓝灯 | [![焰尾鲤](screens/lens-pump.png)](screens/lens-pump.png) 水下相机 |
+| [![星帆鳐](screens/album.png)](screens/album.png) 夜间相册 | [![潮纹反击](screens/surge.png)](screens/surge.png) 潮纹反击 |
 | [![风息原步行路线](screens/route.png)](screens/route.png) 风息原路线 | [![航行日志](screens/itinerary.png)](screens/itinerary.png) 航行日志 |
 | [![南滩蓝图](screens/blueprint.png)](screens/blueprint.png) 施工预览 | [![材料缺口](screens/materials.png)](screens/materials.png) 材料缺口 |
 | [![长夏号湖畔](screens/106-lake.png)](screens/106-lake.png) 长夏号湖畔 | [![人物比例](screens/109-selene.png)](screens/109-selene.png) 人物近景 |

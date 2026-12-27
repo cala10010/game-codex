@@ -162,6 +162,15 @@ static func ellipse(h,where:Vector2,r:float,c:Color,w:=2.)->void:
 static func encounters(h,g)->void:
 	var battle=g.encounters
 	var scale:float=h.camera_scale()
+	if battle.surge>0.:
+		var center:Vector2=h._pos(battle.surge_origin)
+		var radius:float=battle.wave_radius()*scale
+		var a:float=minf(1.,battle.surge*6.)
+		ellipse(h,center,radius,Color(h.ICE,a),3.)
+		ellipse(h,center,radius*.84,Color(h.PEARL,a*.65),1.5)
+		for j in range(21):
+			var v:=Vector2.from_angle(j*TAU/21.+.42-battle.surge)*Vector2(radius,radius*.53)
+			h._diamond(center+v,2.+3.*a,Color(h.GOLD if j%3==0 else h.ICE,a))
 	for mon in battle.mobs:
 		var from:Vector2=h._pos(mon.body.position)
 		if mon.get("chill",0.)>0.:

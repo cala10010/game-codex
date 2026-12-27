@@ -109,7 +109,11 @@ func block(g)->bool:
 		recovery=.0
 		g.strike_cool=0.
 		riposte=1.43
-		g._note("精准格挡    /    反击强化，脉冲回充")
+		if g.journey.log.done("tidecoat"):
+			b.trigger_surge(g)
+			g._note("精准格挡    /    潮纹扩散，回温并驱散弹幕")
+		else:
+			g._note("精准格挡    /    反击强化，脉冲回充")
 	return true
 
 func stagger(g)->void:

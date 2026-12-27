@@ -1,6 +1,7 @@
 extends RefCounted
 ## Coordinates on the walkable XZ plane. Elevation always comes from the active
 ## site, including the stairs in town and stage risers in the station.
+const TideLens=preload("res://core/tidelens.gd")
 const CAST = {
 	"summer":{"selene":Vector2(-2.1,1.09),"lumi":Vector2(4.23,.44),"rian":Vector2(9.21,2.84)},"gate":{},
 	"wild":{},
@@ -114,6 +115,8 @@ static func people(zone: String, q) -> Dictionary:
 
 static func points(zone:String, q) -> Dictionary:
 	var list: Dictionary = GATES[zone].duplicate()
+	var lens:=TideLens.ZONES.find(zone)
+	if lens>=0:list[TideLens.SITES[lens]]=TideLens.SPOTS[lens]
 	if zone in ["bank","wild"]:
 		for k in q.settlement.plots:
 			var kind:String=q.settlement.plots[k].kind

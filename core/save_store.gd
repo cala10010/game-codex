@@ -21,7 +21,17 @@ static func read(path:String)->Dictionary:
 	if sequence<0 or sequence>SERIAL_MAX or int(sequence)!=sequence:return {}
 	return obj
 
-static func load_best(q,path:String)->bool:
+## Older clients reject the new photo flags. Read the previous run once, never
+## rotate its primary or promote its temporary save into the old installation.
+static func load_profile(q,path:String,legacy:String)->bool:
+	for suffix in ["",".bak",".new"]:
+		if FileAccess.file_exists(path+suffix):
+			return load_best(q,path)
+	if not load_best(q,legacy,true):return false
+	q.primary_ok=false
+	return true
+
+static func load_best(q,path:String,read_only:=false)->bool:
 	var options:=[]
 	for suffix in ["",".new",".bak"]:
 		var item:=read(path+suffix)
@@ -37,7 +47,7 @@ static func load_best(q,path:String)->bool:
 		q.serial=entry[0]
 		q.recovered=entry[1]!=""
 		q.primary_ok=not q.recovered
-		if entry[1]==".new":
+		if entry[1]==".new" and not read_only:
 			q.primary_ok=DirAccess.rename_absolute(path+".new",path)==OK
 		return true
 	q.primary_ok=false

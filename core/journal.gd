@@ -89,6 +89,7 @@ static func entries(g)->Array:
 		["两双碗筷",log.done("table_for_two"),"把面送去长夏号" if log.done("takeaway") else ("灯塔七号面摊东南角的旧食盒" if log.done("empty_bowl") else "去长夏号柑橘摊前找莱恩"),"锅里有两个人的份。另一副筷子，从来都没有用过。","spare_bowl" if log.done("empty_bowl") and not log.done("takeaway") else "rian"],
 		["湖畔三号室",log.done("ring_home"),"在房里邀朋友喝汽水" if log.done("room") else "长夏号东侧，租下橘子树旁的房间","可更换摆设、留影、等天亮。露弥的记忆归还后也能和她一起过个下午。","apartment"],
 		["星门的去向",log.done("return_beacon"),guide[2],"存信人交出旧格式后，去零号站东侧上廊桥。帮过的聚落会捎来自己的意见，协议将改变接驳航班或投递方式。",guide[1]],
-		["写给岑野的信",log.done("final_post"),"去长夏号湖畔三号室翻看信箱" if log.done("return_beacon") else "签署星门公约后将有一封回信","每一种公约，都有不同的回执。","apartment"]
+		["写给岑野的信",log.done("final_post"),"去长夏号湖畔三号室翻看信箱" if log.done("return_beacon") else "签署星门公约后将有一封回信","每一种公约，都有不同的回执。","apartment"],
+		g.lens.entry(q)
 	]
 

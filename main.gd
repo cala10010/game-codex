@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var lens:=preload("res://core/tidelens.gd").new()
 var tracker:=preload("res://core/tracker.gd").new()
 var accord:=preload("res://core/accord.gd").new()
 var journal=Journal
@@ -460,6 +461,9 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if id in lens.SITES:
+		lens.begin(self,id)
+		return
 	if accord.open(self,id):return
 	if backcountry.use(self,id):return
 	if ecology.fauna.use(self,id):return
@@ -615,10 +619,14 @@ func _advance() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := 0
+	if panel=="tidelens" and event is InputEventMouseMotion and not lens.developed:
+		lens.aim(event.position)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		key = event.keycode
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			if panel=="tidelens" and not lens.developed:lens.aim(event.position)
 			key = KEY_E if panel != "" or nearby != "" else KEY_J
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			key = KEY_ESCAPE if panel != "" else KEY_SPACE
@@ -639,6 +647,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_M:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
+		return
+	if panel=="species" and key==KEY_F:
+		lens.album_page(journey,0)
+		panel="album"
+		audio.chime("ui")
+		return
+	if panel=="album":
+		lens.browse(self,key)
+		return
+	if panel=="tidelens":
+		lens.handle(self,key)
 		return
 	if key==KEY_F1 and panel=="":
 		menu.open_page(self,"guide")
@@ -823,6 +842,7 @@ func _physics_process(dt: float) -> void:
 	if panel=="down":motion.update(self,dt)
 	if panel != "":
 		hero.moving = false
+		if panel=="tidelens":lens.update(self,dt)
 		if panel=="helm":nav.update(self,dt,_direction().z)
 		if panel == "flight":
 			transit -= dt

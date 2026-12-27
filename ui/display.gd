@@ -96,6 +96,9 @@ func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void
 func _draw() -> void:
 	if not game or not game.hero:
 		return
+	if game.panel in ["tidelens","album"]:
+		preload("res://ui/tidelens.gd").draw(self,game)
+		return
 	Effects.weather(self,game)
 	draw_texture_rect(vignette, Rect2(0, 0, 1440, 810), false)
 	if game.panel in ["flight","helm"]:
@@ -143,6 +146,14 @@ func _draw() -> void:
 	_txt(Vector2(770,773),"I 背包    R 改装    B 建造    V 地图    N 星图    Tab 日志    F1 帮助    Esc 菜单",18,MUTED)
 	if game.target_id != "":
 		_marker(game.target_id)
+	var lens_index:int=game.lens.ZONES.find(game.journey.zone)
+	if lens_index>=0 and not game.watch.active:
+		var lens_id:String=game.lens.SITES[lens_index]
+		if lens_id in game.poi and not game.journey.log.done(lens_id) and game.nearby!=lens_id and game.target_id!=lens_id:
+			var marker:=_pos(game.poi[lens_id]+Vector3.UP*1.93)
+			if Rect2(112,240,1216,397).has_point(marker):
+				draw_rect(Rect2(marker-Vector2(64,23),Vector2(128,32)),INK)
+				_txt(marker,"水下相机",17,ICE,true)
 	if game.journey.zone=="pump" and game.journey.stage == 2:
 		_marker("roof")
 	if game.cat and game.cat.happy > 0:
@@ -335,6 +346,13 @@ func _combat() -> void:
 			draw_line(a, b, Color(1, .17, .06, .4), 31.)
 			draw_line(a, b, Color(1., .73, .39), 3.)
 			draw_circle(b, 26, Color(1, .5, .14), false, 2.)
+			if not game.cinematic:
+				var phase:=clampf(1.-game.sentry.timer/.83,0.,1.)
+				var tag:=a-Vector2(0,camera_scale()*1.86+30)
+				draw_rect(Rect2(tag-Vector2(95,24),Vector2(190,39)),INK)
+				_txt(tag,"冲撞   /   Q 格挡或闪避",16,GOLD,true)
+				draw_rect(Rect2(tag+Vector2(-88,7),Vector2(176*phase,4)),Color("ff9253"))
+				_diamond(a.lerp(b,phase),8.,GOLD)
 		if not game.cinematic and (game.sentry.mode != 0 or game.sentry.hp < 3):
 			draw_rect(Rect2(a.x - 31, a.y - camera_scale()*1.86, 62, 5), INK)
 			draw_rect(Rect2(a.x - 30, a.y - camera_scale()*1.86+1., 20 * game.sentry.hp, 3), Color("ff7853"))

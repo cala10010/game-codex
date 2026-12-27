@@ -54,6 +54,22 @@ func run()->void:
 	put(".new","{\"version\":2,\"stage\":7,\"serial\":30}")
 	current=Quest.new()
 	check(Store.load_best(current,path) and current.serial==5,"malformed new")
+	var modern:=path+".tide"
+	var older:=q.facts()
+	older.journal.erase("photos")
+	older.serial=23
+	var original:=JSON.stringify(older)
+	put(".new",original)
+	var imported:=Quest.new()
+	check(Store.load_profile(imported,modern,path) and imported.serial==23,"load old unswapped save")
+	check(FileAccess.get_file_as_string(path+".new")==original and not imported.primary_ok,"old save untouched")
+	imported.log.mark("scope_pump")
+	imported.log.photos.scope_pump=[1.2,88,true]
+	check(Store.write(imported,modern),"first photo write")
+	var reread:=Quest.new()
+	check(Store.load_profile(reread,modern,path) and reread.log.photos.scope_pump[1]==88,"resume new album")
+	check(FileAccess.get_file_as_string(path+".new")==original,"no legacy rotation")
+	if FileAccess.file_exists(modern):DirAccess.remove_absolute(modern)
 	var early:=Quest.new()
 	check(early.read_facts({"version":1,"stage":1,"wet":true}) and early.zone=="pump","migrate v1 surface")
 	check(early.read_facts({"version":1,"stage":4,"lamp":"bridge"}) and early.kit.owned.is_empty(),"migrate v1 town")

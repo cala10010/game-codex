@@ -1,7 +1,8 @@
 extends RefCounted
 ## Save facts only. All map and inventory consequences are derived from these facts.
 enum Stage { PORT, HIRED, SALVAGED, LIT, HOME }
-const PATH := "user://journey.json"
+const PATH := "user://journey-tide.json"
+const LEGACY_PATH := "user://journey.json"
 var stage := Stage.PORT
 var lamp := ""
 const Atlas = preload("res://core/atlas.gd")
@@ -156,7 +157,7 @@ func save() -> void:
 
 
 func restore() -> bool:
-	return false if test_mode else Store.load_best(self,PATH)
+	return false if test_mode else Store.load_profile(self,PATH,LEGACY_PATH)
 
 
 func read_facts(data: Variant) -> bool:

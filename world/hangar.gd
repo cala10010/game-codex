@@ -56,6 +56,20 @@ func build(location: String, q) -> void:
 		West.build(self,q.log.done("show"))
 	else:
 		District.build(self, q)
+	var lenses=preload("res://core/tidelens.gd")
+	var station:int=lenses.ZONES.find(location)
+	if station>=0:
+		var p:Vector2=lenses.SPOTS[station]
+		var z:float=p.y+(-.62 if location=="forest" else .62)
+		var y:=elevation(p.x,p.y)
+		box(p.x,y,z,.71,.1,.46,DARK)
+		box(p.x,y+.1,z,.13,.85,.18,BRASS)
+		box(p.x,y+.82,z,.62,.47,.35,STEEL)
+		box(p.x,y+.88,z+.18,.49,.32,.06,INK)
+		box(p.x,y+.92,z+.22,.34,.21,.03,TEAL)
+		box(p.x-.26,y+1.29,z,.04,.36,.04,BRASS)
+		_light(p.x-.26,y+1.62,z,TEAL,.45)
+		glow(p.x,y+1.,z+.2,1.46,TEAL,.49)
 	var structure := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
