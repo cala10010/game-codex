@@ -11,6 +11,7 @@ const SHADOW:=Color("061526")
 const PALE:=Color("8be0dc")
 const OUT:=Rect2(126,239,802,326)
 const CALLOUTS={
+ "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
 	"port":"向西经过茶摊是小剧场，东边停着迟星号。",
 	"pump":"北道经过巡检机，南道会泄洪。泵站西北通往树林，东边通往镇上。",
 	"haven":"南岸是开拓营地，北岸有旅店、工坊和水塔。过渠请走两座楼梯。",
@@ -66,7 +67,7 @@ static func chart(h,g)->void:
 	h.draw_rect(Rect2(899,48,476,716),Color("0b1d32eb"))
 	h.draw_line(Vector2(899,48),Vector2(899,763),SEP,1.)
 	h._txt(Vector2(110,108),"迟星号   /   "+("选择航线" if travel else "星图总览"),29)
-	h._txt(Vector2(664,101),"SECTOR  07      /      %02d   OF   10"%(g.route_index+1),15,h.ICE)
+	h._txt(Vector2(664,101),"SECTOR  07      /      %02d   OF   11"%(g.route_index+1),15,h.ICE)
 	for i in range(228):
 		var p:=Vector2(117.+fmod(i*79.442,736.),149.+fmod(i*i*.2682+15051*i,533.))
 		var c:=Color(.53,.82,1.,.33+.27*cos(h.t*.63+2.141*i))
@@ -74,7 +75,7 @@ static func chart(h,g)->void:
 		else: h.draw_circle(p,1.35 if i%5==0 else .87,c)
 	for i in [133,213,296]:
 		h.draw_arc(Vector2(458,408),i,-2.65,2.72,96,Color("3c6d862f"),1.,true)
-	for pair in [["port","pump"],["tower","pump"],["port","tower"],["port","zero"],["tower","zero"]]:
+	for pair in [["port","pump"],["tower","pump"],["port","tower"],["port","zero"],["tower","zero"],["port","ark"]]:
 		var a:Vector2=Atlas.WORLDS[pair[0]][5]
 		var b:Vector2=Atlas.WORLDS[pair[1]][5]
 		h.draw_dashed_line(a,b,Color("638ea776"),1.66,7.,true)
@@ -105,10 +106,10 @@ static func chart(h,g)->void:
 	h.draw_line(Vector2(954,448),Vector2(1319,448),SEP,1.)
 	paragraph(h,Vector2(953,490),info[2],368,20,h.ICE)
 	paragraph(h,Vector2(953,558),info[3],368,20,h.PEARL)
-	var action:String=reason if reason!="" else ("E    启动自动航行" if travel else "航线已开放    /    去泊位登船")
+	var action:String=reason if reason!="" else ("E   自动巡航       F   手动领航" if travel else "航线已开放    /    去泊位登船")
 	h.draw_rect(Rect2(944,650,390,56),Color("294252") if reason!="" else Color("214d54"))
 	h._txt(Vector2(1139,686),action,19,h.GOLD if reason!="" else h.ICE,true)
-	h._txt(Vector2(109,724),"方向键  /  WASD    切换目标          Esc    关闭星图",18,h.MUTED)
+	h._txt(Vector2(109,724),"方向键  /  WASD    切换目标          Esc    关闭星图" if not travel else "E    自动到达       F    亲自驾驶        方向键    切换目标        Esc    离开",18,h.MUTED)
 
 
 static func projected(g,v:Vector2)->Vector2:

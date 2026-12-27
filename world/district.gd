@@ -16,6 +16,7 @@ static func build(h, q) -> void:
 		h.deck(0.,0.,1.12,2.*w,11.12)
 		h.railing(-w,0.,-4.28,int(w),SKY)
 		match h.zone:
+			"ark": preload("res://world/bazaar.gd").build(h,q,load("res://world/district.gd"))
 			"tower": tower(h,q)
 			"zero": observatory(h,q)
 			"dam": dam(h,q)

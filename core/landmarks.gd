@@ -2,6 +2,7 @@ extends RefCounted
 ## Coordinates on the walkable XZ plane. Elevation always comes from the active
 ## site, including the stairs in town and stage risers in the station.
 const CAST = {
+	"ark":{"mia":Vector2(-4.16,3.42),"clock":Vector2(7.71,1.12),"singer":Vector2(2.12,2.11)},
 	"port":{
 		"aya":Vector2(-3.42,1.42),"ahe":Vector2(-7.95,1.37),"cat":Vector2(.25,2.84),
 		"lin":Vector2(1.41,-1.35),"su":Vector2(-.51,-1.63),"tang":Vector2(-2.88,-1.35),
@@ -16,6 +17,8 @@ const CAST = {
 	"zero":{}
 }
 const GATES = {
+	"ark":{"ship":Vector2(-9.71,.75),"fish":Vector2(-1.26,.86),"trader":Vector2(10.61,1.16),
+		"board":Vector2(4.17,-1.4),"lookout":Vector2(11.52,4.89)},
 	"forest":{"forest_pump":Vector2(-16.5,8.88),"forest_town":Vector2(17.28,7.47),
 		"wheel":Vector2(2.9,-5.21),"survey":Vector2(-6.7,6.3),"roost":Vector2(-14.42,-7.17),
 		"to_ridge":Vector2(15.13,-9.72)},
@@ -26,7 +29,7 @@ const GATES = {
 	"haven":{"town_forest":Vector2(-13.85,-4.07),"to_pump":Vector2(-12.5,1.47),"to_dam":Vector2(12.84,3.12),
 		"lift":Vector2(9.18,1.99),"rainwell":Vector2(7.1,-4.65),"supply":Vector2(-11.34,-4.77),
 		"camp":Vector2(-6.74,2.14)},
-	"dam":{"to_town":Vector2(-12.31,1.01),"hatch":Vector2(3.8,5.02),
+	"dam":{"dispatch_panel":Vector2(12.06,.45),"to_town":Vector2(-12.31,1.01),"hatch":Vector2(3.8,5.02),
 		"brake1":Vector2(-5.3,-2.63),"brake2":Vector2(8.7,5.07)},
 	"vault":{"tone_low":Vector2(-4.7,.16),"tone_high":Vector2(5.74,.19),"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
 		"cache_vault":Vector2(10.4,1.)},
@@ -36,6 +39,7 @@ const GATES = {
 }
 # id: resource type, position. The same id remains depleted after a round trip.
 const FORAGE = {
+	"ark":{},
 	"port":{},
 	"forest":{"f1":["reed",Vector2(-12.27,5.42)],"f2":["berry",Vector2(-8.1,2.35)],
 		"f3":["berry",Vector2(8.37,9.42)],"f4":["bloom",Vector2(-16.42,-5.1)],
@@ -81,6 +85,8 @@ static func people(zone: String, q) -> Dictionary:
 			list.cat=Vector2(-4.61,2.65) if q.lamp=="roof" else Vector2(-2.52,1.73)
 		if q.lamp=="roof":
 			list.pilot=Vector2(-5.44,1.57)
+	if zone=="ark" and q.log.done("tea_party") and q.log.partner()!="":
+		list[q.log.partner()]=Vector2(10.14,4.42)
 	if zone=="haven" and not q.lamp:
 		list.eve=Vector2(5.26,-4.2)
 	return list

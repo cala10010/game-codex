@@ -19,6 +19,9 @@ var journal=Journal
 var menu:=Expedition.new()
 var ecology:=Ecology.new()
 var encounters:=Encounters.new()
+const Encore=preload("res://core/encore.gd")
+var trail=preload("res://actors/trail.gd").new()
+var nav=preload("res://core/orbit.gd").new()
 var show_time:=0.
 var autosave_time:=0.
 var fixed_points: Dictionary
@@ -110,6 +113,7 @@ func _load_site(zone: String) -> void:
 	cat = cast.get("cat")
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
 	if zone in ["forest","ridge","vault"]: sky.texture=preload("res://assets/hollows.png")
+	if zone=="ark": sky.texture=preload("res://assets/convoy.png")
 	sky.region_rect = Atlas.photo(zone)
 	sky.material_override.set_shader_parameter("panorama",sky.texture)
 	fixed_points=Places.points(zone,journey)
@@ -144,8 +148,10 @@ func refresh_scenery()->void:
 	_load_site(journey.zone)
 	hero.position=site.ground(spot)
 	hero.face=direction
+	if journey.freight.following and not cat:place_cat()
 	if cat:
 		cat.position=pet_place
+		trail.reset(cat.position)
 		cat_goal=cat.position
 	environment(0.)
 	_update_targets()
@@ -206,7 +212,7 @@ func game_start() -> void:
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits"]:
+		for mode in ["movie","places","exhibits","arkview"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -239,11 +245,53 @@ func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	notice_life = 0.
 	dash = 0.
 	strike_cool = 0.
+	if journey.freight.following:
+		place_cat()
 	if cat:
 		cat_goal = cat.position
+		trail.reset(cat.position)
 	_update_targets()
 	audio.arrive(zone in ["pump","dam","haven","forest","ridge"])
 	environment(0.)
+	journey.save()
+
+
+func place_cat()->void:
+	if not cat:
+		cat=_add_actor("cat",hero.position.x,hero.position.z)
+	cat.position=hero.position
+	for offset in [Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD]:
+		var p:Vector3=hero.position+offset*.87
+		if site.can_stand(p):
+			cat.position=site.ground(p)
+			break
+	cat_goal=cat.position
+	trail.reset(cat.position)
+
+
+func toggle_pet()->void:
+	if not journey.log.done("snack") or not journey.pet:
+		_note("先在灯塔七号摸摸螺帽，再去洄游号领取小鱼干。")
+		return
+	if not journey.freight.following and journey.zone!="port":
+		_note("回灯塔七号邀请螺帽同行。")
+		return
+	journey.freight.following=not journey.freight.following
+	if journey.freight.following:
+		journey.log.mark("cat_trip")
+		place_cat()
+		_note("螺帽加入航程。野外可以帮你发现附近的资源。")
+	else:
+		if journey.zone!="port" and cat:
+			cat.queue_free()
+			cat=null
+			cast.erase("cat")
+		elif cat:
+			cat_goal=cat.position
+			cat.moving=false
+		_note("螺帽回七号泊位休息了。")
+	audio.chime("cat")
+	_update_targets()
 	journey.save()
 
 
@@ -267,6 +315,9 @@ func _update_targets() -> void:
 		"haven":
 			target_id="sana" if not journey.log.done("sana") or (journey.log.done("guardian") and not journey.log.done("beacon")) else ("to_dam" if not journey.log.done("beacon") else "lift")
 		"dam": target_id="hatch" if journey.log.done("guardian") else ""
+		"ark":
+			target_id="fish" if not journey.log.done("snack") else ("singer" if not journey.log.done("recital") else "board")
+			if journey.log.done("tea_party") and not journey.log.done("date"):target_id="lookout"
 		"tower": target_id="ship" if journey.log.done("address") else "post"
 		"zero": target_id="ship" if journey.log.done("reply") else ("console" if journey.log.done("garden") else "green")
 		"vault":
@@ -285,6 +336,8 @@ func _update_targets() -> void:
 	if journey.zone=="port" and hero.position.x < -12.:
 		target_id="stage" if journey.log.done("baili") and journey.log.done("lizi") else ("lizi" if journey.log.done("baili") else "baili")
 		if journey.log.done("show"): target_id="" if journey.log.done("air") else "xiaoye"
+	if journey.zone=="port" and journey.log.done("report") and not journey.log.done("farewell") and hero.position.x> -12.:
+		target_id="captain" if not journey.log.done("convoy") or journey.log.done("defense") else "ship"
 	if menu.focus!="":
 		if menu.focus in poi: target_id=menu.focus
 		else: menu.focus=""
@@ -294,6 +347,9 @@ func _update_targets() -> void:
 		var d: float = hero.position.distance_to(poi[key])
 		var reach := 1.13 if key in forage else 1.48
 		if key.begins_with("plot"): reach=.98
+		if key=="cat" and journey.freight.following:
+			d+=.46
+			reach=1.74
 		if d<reach and d<best:
 			best=d
 			nearby=key
@@ -306,6 +362,7 @@ func point_name(id: String) -> String:
 
 
 func objective() -> String:
+	if menu.focus in poi:return "追踪    /    "+point_name(menu.focus)
 	if journey.zone=="port" and hero.position.x < -12.:
 		return journey.log.theatre_step()
 	return journey.objective()
@@ -320,6 +377,8 @@ func _note(text: String) -> void:
 func _interact(id: String) -> void:
 	hero.moving = false
 	if menu.focus==id: menu.focus=""
+	if journey.freight.deliver(self,id):return
+	if Encore.open(self,id):return
 	if menu.use(self,id): return
 	match id:
 		"cat":
@@ -329,7 +388,7 @@ func _interact(id: String) -> void:
 			journey.pet = true
 			journey.save()
 			audio.chime("cat")
-			_note("螺帽蹭了蹭你的手。")
+			_note("螺帽蹭了蹭你的手。" if not journey.log.done("snack") else ("螺帽终于吃到了鱼肚子。按 P 邀请它同行。" if not journey.freight.following else "小副驾驶在值班。"))
 			return
 		"ship":
 			if journey.stage == Quest.Stage.PORT:
@@ -380,6 +439,7 @@ func _advance() -> void:
 			return
 		if Episodes.after(self,action): return
 		Ecology.after(self,action)
+		Encore.after(self,action)
 		if action == "tang" and journey.rocket == 0:
 			journey.rocket = 1
 			journey.save()
@@ -484,6 +544,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key==KEY_F1 and panel=="":
 		menu.open_page(self,"guide")
 		return
+	if panel=="helm":
+		if key==KEY_SPACE:nav.guard(self)
+		if key==KEY_ESCAPE:
+			panel="travel"
+			_advance()
+		return
+	if panel=="travel" and key==KEY_F:
+		destination=Atlas.CHART[route_index]
+		if Atlas.locked(destination,journey)=="": nav.begin(self)
+		return
 	if menu.handle(self,key): return
 	if panel != "":
 		if panel == "pause" and key == KEY_R:
@@ -499,6 +569,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key:
 		KEY_E, KEY_ENTER:
 			_interact(nearby)
+		KEY_P:toggle_pet()
 		KEY_K:
 			encounters.fire(self)
 		KEY_ESCAPE:
@@ -516,7 +587,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				dash_vector = move.normalized()
 				dash = .18
 				invincible = .3
-				dash_cool = .74
+				dash_cool = .54 if journey.log.done("race") else .74
 				audio.chime("dash")
 		KEY_J, KEY_F:
 			_strike()
@@ -620,6 +691,7 @@ func _hurt() -> void:
 func _physics_process(dt: float) -> void:
 	if panel != "":
 		hero.moving = false
+		if panel=="helm":nav.update(self,dt,_direction().z)
 		if panel == "flight":
 			transit -= dt
 			if transit < 1.1 and not transition_loaded:
@@ -658,6 +730,8 @@ func _physics_process(dt: float) -> void:
 			_hurt()
 			hero.position.x = -2.56 if hero.position.x < 0 else 2.56
 			_note("排水渠泄洪！等水退去，或用空格闪避。")
+	if cat and journey.freight.following:
+		trail.advance(cat,hero,dt)
 	elif cat and cat.happy < 1.35:
 		var before := cat.position
 		cat.position = cat.position.move_toward(cat_goal, dt * 1.03)

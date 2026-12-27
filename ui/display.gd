@@ -1,4 +1,5 @@
 extends Control
+const Fleet=preload("res://ui/fleet.gd")
 const Pages=preload("res://ui/pages.gd")
 const Effects=preload("res://ui/effects.gd")
 const Places=preload("res://core/landmarks.gd")
@@ -43,6 +44,7 @@ func _ready() -> void:
 	portrait.material = ShaderMaterial.new()
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
 	add_child(portrait)
+	add_child(Fleet.new())
 
 
 func _process(dt: float) -> void:
@@ -93,17 +95,8 @@ func _draw() -> void:
 		return
 	Effects.weather(self,game)
 	draw_texture_rect(vignette, Rect2(0, 0, 1440, 810), false)
-	if game.panel == "flight":
-		draw_rect(Rect2(0, 0, 1440, 810), Color("061326"))
-		for i in range(115):
-			var a := Vector2.from_angle(i * 2.4)
-			var n := fmod(826. + i * 17. + (2.3 - game.transit) * 460., 760.)
-			draw_line(
-				Vector2(720, 405) + a * n, Vector2(720, 405) + a * n * 1.22, Color(.38, .78, 1., .32), 1.4
-			)
-		draw_rect(Rect2(0, 343, 1440, 125), Color("041324ec"))
-		_txt(Vector2(720, 394), "迟星号    /    前往 "+game.Atlas.PLACES[game.destination][0], 31, PEARL, true)
-		_txt(Vector2(720, 437), "E    跳过", 18, ICE, true)
+	if game.panel in ["flight","helm"]:
+		Fleet.background(self,game)
 		return
 	if game.panel == "chat":
 		_chat()
@@ -128,7 +121,7 @@ func _draw() -> void:
 		Effects.status(self,game)
 	else:
 		_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",18)
-	_txt(Vector2(770,773),"I   背包      B   建造      V   地图      N   星图      Tab   日志      Esc   菜单",18,MUTED)
+	_txt(Vector2(770,773),"I  背包    B  建造    V  地图    N  星图    Tab  日志    F1  帮助    Esc  菜单",18,MUTED)
 	if game.target_id != "":
 		_marker(game.target_id)
 	if game.journey.zone=="pump" and game.journey.stage == 2:
@@ -232,7 +225,7 @@ func _modal() -> void:
 		"pause":
 			heading = "暂歇"
 			subtitle = "星海拓荒     /     灯塔七号"
-			msg = "F1  船员手册      E  互动      C  切换镜头      N  星图\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度会自动保存，继续时从当前区域入口出发。"
+			msg = "F1  船员手册    P  宠物    L  货运    C  镜头    N  星图\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度会自动保存，继续时从当前区域入口出发。"
 			tip = "Esc   继续          R   重新开始          Q   退出游戏"
 		"reset":
 			heading = "从头开始？"

@@ -57,6 +57,13 @@ static func weather(h,g)->void:
 			h.draw_rect(Rect2(p.round(),Vector2.ONE*(1+i%3)),Color(tint,a))
 	if g.show_time>0. or (zone=="port" and g.journey.log.done("show")):
 		constellation(h,g)
+	if zone=="ark":
+		steam(h,h._pos(Vector3(-1.19,1.08,.19)),16,t)
+		if g.journey.log.done("recital"):
+			for i in range(17):
+				var w:=fposmod(t*.29+i*.351,1.)
+				var p:Vector2=h._pos(Vector3(2.11+sin(i*91.2+w*2.)*(.6+w),1.06+w*3.1,1.89))
+				Maps.star(h,p,3.4,Color(GOLD,sin(w*PI)))
 	# A subdued halo makes wild pickups distinguishable from scenery.
 	if g.panel=="" and not g.cinematic: activity(h,g)
 
@@ -106,6 +113,12 @@ static func activity(h,g)->void:
 			var distance:float=g.hero.position.distance_to(g.poi[id])
 			if distance<4.1 or gate:
 				h._txt(p+Vector2(0,-16),g.point_name(id),15,tint,true)
+	if g.cat and g.journey.freight.following and g.cat.happy<.2:
+		for key in g.forage:
+			if key in g.poi and g.cat.position.distance_to(g.poi[key])<2.5:
+				var p:Vector2=h._pos(g.cat.position+Vector3.UP*.94)
+				h._txt(p,g.point_name(key)+"！",15,h.GOLD,true)
+				break
 	if zone=="vault" and (f.gear.has("lantern") or g.journey.log.done("tide")):
 		for id in ["tone_high","tone_low","basin"]:
 			h._txt(h._pos(g.poi[id])+Vector2(0,25),{"tone_high":"I    高","tone_low":"II    低","basin":"III    中"}[id],17,MOON,true)
@@ -173,6 +186,8 @@ static func status(h,g)->void:
 		h._txt(p,list[i][0],15,h.MUTED)
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89,5)),Color("193046dc"))
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
+	if q.log.done("watch") and q.zone!="vault":
+		h._txt(Vector2(310,123),"下一阵  %s  ·  %d 秒"%[f.WEATHER[(f.weather()+1)%4],ceili(68.-fposmod(f.seconds,68.))],16,h.GOLD)
 	if q.zone=="dam":
 		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)
 	h._txt(Vector2(46,773),"J   刀击     K   脉冲     空格   闪避     H   进食",18)

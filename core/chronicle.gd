@@ -2,6 +2,7 @@ extends RefCounted
 ## Conversation rewards and story changes only commit on the final page.
 ## Named, independent facts let each side story survive changes to the main route.
 const FLAGS := [
+	"snack","lead","race","songbook","recital","repair_watch","watch","date","convoy","farewell","tea_party","defense","courier_run","cat_trip",
 	"brake1","brake2","survey","wheel","roost","ruin","garden_ledge","samples","canopy","return_mail","encore",
 	"baili","lizi","show","tea","radio","record","microphone","rain_song","sound","air",
 	"tide","note","town","sana","guardian","bypass","beacon","lift","address","seed",

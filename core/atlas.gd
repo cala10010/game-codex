@@ -2,10 +2,11 @@ extends RefCounted
 ## A chart entry can exist before its landing scene. Only entries with a matching
 ## arrival in ARRIVALS and a satisfied clearance check can start a flight.
 const CHART = [
-	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss"
+	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss","ark"
 ]
 const SURFACE = ["pump","haven","dam","vault","forest","ridge"]
 const PLACES = {
+ "ark":["洄游号","鲸背夜市","FLOTILLA   /   12"],
 	"forest":["弥雨星","萤川林","MIYU   /   06"],
 	"ridge":["弥雨星","云轨断崖","MIYU   /   08"],
 	"vault":["弥雨星","潮下秘库","MIYU   /   13"],
@@ -17,6 +18,7 @@ const PLACES = {
 	"zero":["零号观测站","失温花园","ECHO   /   00"]
 }
 const ARRIVALS = {
+ "ark":Vector2(-8.84,2.79),
 	"forest":Vector2(-15.4,8.45),"ridge":Vector2(-11.,3.26),
 	"vault":Vector2(-9.8,2.5),
 	"port":Vector2(-.95,2.85), "pump":Vector2(-11.,2.1),
@@ -24,6 +26,7 @@ const ARRIVALS = {
 	"tower":Vector2(-8.5,2.4), "zero":Vector2(-9.,2.45)
 }
 const EDGES = {
+ "ark":Vector2(-14.,14.),
 	"forest":Vector2(-20.,20.),"ridge":Vector2(-15.,15.),
 	"vault":Vector2(-14.,14.),
 	"port":Vector2(-32.,14.), "pump":Vector2(-20.,20.),
@@ -32,6 +35,7 @@ const EDGES = {
 }
 # Name, settlement, terrain rule, local hook, map tint, coordinates.
 const WORLDS = {
+ "ark":["洄游号","迁徙母舰 · 鲸背夜市","巡回商船、货运和飞行挑战","一个移动的家。集市里的窗口能望见十二条船的灯。","f4bb9c",Vector2(468,357)],
 	"port":["灯塔七号","边港空间站","生活区安全，补给免费","往西穿过面摊，是剧场和夜间电台。","ffbc70",Vector2(290,345)],
 	"pump":["弥雨星","开拓聚落 · 滴水镇","雨天失温，水闸定时泄洪","穿过泵站东闸可到镇上。备好干粮和暖炉。","51dfcc",Vector2(541,492)],
 	"tower":["白塔中央站","高轨枢纽 · 轨道电梯","邮务中转，合金交易","邮路恢复后，电梯能直达弥雨星地表。","c1e8ff",Vector2(607,334)],
@@ -52,7 +56,7 @@ static func locked(id: String, q) -> String:
 		return "当前停靠"
 	if id == "pump" and q.stage == 0:
 		return "先去面摊旁找绫"
-	if id == "tower" and q.stage < 4:
+	if id in ["tower","ark"] and q.stage < 4:
 		return "向绫交付旧信后通航"
 	if id == "zero" and not q.log.done("address"):
 		return "在白塔查出失效邮戳"
@@ -73,6 +77,7 @@ static func default_route(q) -> String:
 
 static func photo(id: String) -> Rect2:
 	match id:
+		"ark": return Rect2(2,2,1532,334)
 		"forest": return Rect2(1,2,1534,335)
 		"vault": return Rect2(1,346,1534,331)
 		"ridge": return Rect2(1,687,1534,334)

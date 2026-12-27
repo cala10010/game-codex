@@ -18,7 +18,7 @@ const GROUPS={
 	"guide":["船员手册","迟星号  /  随身终端","移动与界面","野外与战斗","生存与建造"]
 }
 const HELP=[
-	[["WASD  /  方向键","移动或切换菜单选项"],["E  /  回车","交谈、采集、确认"],["C","切换远、中、近三档镜头"],["Tab   V   N","查看委托、本区地图、星图"],["F2   F3   F11","隐藏提示、景深、全屏"],["M   Esc","静音、暂停或返回"]],
+	[["WASD  /  方向键","移动或切换菜单选项"],["E  /  回车","交谈、采集、确认"],["C","切换远、中、近三档镜头"],["Tab   V   N","查看委托、本区地图、星图"],["F2   F3   F11","隐藏提示、景深、全屏"],["L   P   F","货运、宠物、在航线页手动驾驶"]],
 	[["J  /  左键","近距离挥刀，自动朝向敌人"],["K","脉冲射击，停火后回充"],["空格","沿移动方向冲刺，短暂无敌"],["预警","避开红线和闸蟹身边的橙圈"],["南渠","地面开始闪烁就撤出泄洪口"],["救援","回到本区入口，保留已获物品"]],
 	[["I   H","制作装备和热饭、直接进食"],["B","在滴水镇南岸选地建造"],["取暖","旅店、炉边、树下和飞船旁"],["夜晚","夜光蕨开放，可在帐篷等入夜"],["雷暴","失温更快，雨苇产量提高"],["驻地","靠近建筑按 E 使用或回收"]]
 ]
@@ -27,6 +27,7 @@ static func draw(h,g)->bool:
 	if g.panel not in Expedition.PAGES: return false
 	h.draw_rect(Rect2(0,0,1440,810),Color("02071786"))
 	match g.panel:
+		"freight":freight(h,g)
 		"chart","travel": Maps.chart(h,g)
 		"map": Maps.local(h,g)
 		"log": logbook(h,g)
@@ -87,9 +88,9 @@ static func logbook(h,g)->void:
 	Maps.paragraph(h,Vector2(617,437),active[3],614,21,h.PEARL)
 	h.draw_line(Vector2(617,555),Vector2(1263,555),LINE)
 	var who:String=q.log.partner()
-	h._txt(Vector2(617,597),"关系    /    "+("尚未确认恋爱关系" if who=="" else Story.NAME[who]+"   ·   恋人"),18,h.MUTED)
+	h._txt(Vector2(617,597),"关系    /    "+("尚未确认恋爱关系" if who=="" else Story.NAME[who]+"   ·   恋人")+("    ·    夜市合照" if q.log.done("date") else ""),18,h.MUTED)
 	h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
-	footer(h,g,158,723,"方向键    选择委托       E    追踪本区目标       Tab    返回       V    地图")
+	h._txt(Vector2(158,723),"方向键    选择委托       E    追踪本区目标       Tab    返回       V    地图       L    货运",17,h.MUTED)
 	if g.menu.tip!="":
 		h.draw_rect(Rect2(127,653,1180,40),NIGHT)
 		h._txt(Vector2(616,681),g.menu.tip,18,h.GOLD)
@@ -233,3 +234,23 @@ static func common(h,g)->void:
 	h._txt(Vector2(323,526),explanation,20,h.ICE)
 	footer(h,g,305,624,"方向键    选择        E    确认        Esc    返回")
 
+
+static func freight(h,g)->void:
+	var q=g.journey
+	var box=q.freight
+	var m=g.menu
+	var job:Array=box.LIST[m.index]
+	frame(h,Rect2(123,75,1194,662),"EXPRESS    /    迟星号货运台","沿途捎件")
+	h._txt(Vector2(935,164),"完成 %d 单      穿环纪录  %d / 7"%[box.total,box.best],20,h.ICE)
+	for i in range(box.LIST.size()):
+		var sub:String=box.available(i,q)
+		row(h,Vector2(163,221+i*61),box.LIST[i][0],"可接单" if sub=="" else sub,425,m.index==i,56,"%02d"%(i+1))
+	h.draw_line(Vector2(619,234),Vector2(619,616),LINE)
+	h._txt(Vector2(668,262),Atlas.PLACES[job[2]][1]+"    /    "+Story.NAME[job[3]],27,h.GOLD)
+	Maps.paragraph(h,Vector2(668,324),job[1],553,20,h.PEARL)
+	h._txt(Vector2(668,421),"交付     "+q.field.describe(job[4]),20,h.ICE)
+	var what:String=job[4].keys()[0]
+	h._txt(Vector2(668,466),"现有     "+str(q.field.bag[what])+"   "+Field.MATERIALS[what],18,h.PEARL)
+	h._txt(Vector2(668,528),"酬劳     "+q.field.describe(job[5]),20,h.GOLD)
+	h._txt(Vector2(668,590),"一次只接一单。交货前可取消，次日清晨补单。",18,h.MUTED)
+	footer(h,g,175,692,"方向键    切换委托       E    接单 / 取消当前单       L    返回")

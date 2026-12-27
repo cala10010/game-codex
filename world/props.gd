@@ -42,6 +42,7 @@ const FIXTURES = preload("res://assets/fixtures.png")
 const THEATRE = preload("res://assets/theatre.png")
 # Texture cutout and the last visible row. Store both to keep soles on the floor.
 const PIECES = {
+	"fish":[Rect2(20,669,728,347),993],"trader":[Rect2(780,666,738,347),992],
 	"fig_tree":[Rect2(1,7,506,501),486],
 	"wheel":[Rect2(522,14,488,489),482],
 	"cliff":[Rect2(1040,7,475,492),482],
@@ -102,6 +103,7 @@ static func place(
 
 
 static func sheet_for(id: String) -> Texture2D:
+	if id in ["fish","trader"]: return preload("res://assets/flotilla.png")
 	if id in ["fig_tree","wheel","cliff","reed","berry","bloom"]:
 		return preload("res://assets/forest.png")
 	if id in ["spire","resonator","gate","scrap","cache","crystal"]:

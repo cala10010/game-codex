@@ -5,9 +5,9 @@ const Atlas = preload("res://core/atlas.gd")
 const Places = preload("res://core/landmarks.gd")
 const Episodes = preload("res://core/episodes.gd")
 const Field = preload("res://core/field.gd")
-const COMMANDS={KEY_I:"pack", KEY_B:"build", KEY_TAB:"log", KEY_N:"chart", KEY_V:"map"}
+const COMMANDS={KEY_L:"freight",KEY_I:"pack", KEY_B:"build", KEY_TAB:"log", KEY_N:"chart", KEY_V:"map"}
 const CONFIRM=[KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_E]
-const PAGES=["pack","build","slot","shop","choice","score","sleep","rest","plot","map","log","chart","travel","pass","lift","guide"]
+const PAGES=["freight","pack","build","slot","shop","choice","score","sleep","rest","plot","map","log","chart","travel","pass","lift","guide"]
 var subject := ""
 var index := 0
 var slot := 0
@@ -146,6 +146,7 @@ func open_page(g,mode:String) -> void:
 	g.panel=mode
 	if mode=="log": index=clampi(journal,0,g.journal.entries(g).size()-1)
 	if mode=="map": prepare_map(g)
+	if mode=="freight": index=maxi(0,g.journey.freight.current)
 	if mode=="chart": g.route_index=maxi(0,Atlas.CHART.find(g.journey.zone))
 	if mode=="build" and g.journey.zone!="haven": tip="定居点位于滴水镇南岸，当前可查看图纸。"
 	g.audio.chime("ui")
@@ -177,13 +178,13 @@ func handle(g,key:int) -> bool:
 		if g.panel=="slot":
 			g.panel="build"
 			index=Field.STRUCTURES.find(subject)
-		elif g.panel=="guide":
+		elif g.panel=="guide" and g.menu.subject=="pause":
 			g.panel="pause"
 		else:
 			g.panel=""
 		tip=""
 		return true
-	if key in COMMANDS and g.panel in ["log","map","chart","pack","build"]:
+	if key in COMMANDS and g.panel in ["log","map","chart","pack","build","freight"]:
 		open_page(g,COMMANDS[key])
 		return true
 	var dir:=0
@@ -213,6 +214,7 @@ func handle(g,key:int) -> bool:
 			match g.panel:
 				"log": count=g.journal.entries(g).size()
 				"map": count=locators.size()
+				"freight":count=g.journey.freight.LIST.size()
 				"shop": count=Field.SHOP.size()
 				"pack": count=Field.GEAR.size()
 				"build","rest","score","guide": count=3
@@ -234,6 +236,7 @@ func confirm(g) -> void:
 	var f=q.field
 	tip=""
 	match g.panel:
+		"freight": q.freight.select(g,index)
 		"choice": Episodes.confirm(g,subject,index)
 		"score": play_note(g)
 		"pass","lift":

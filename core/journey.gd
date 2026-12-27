@@ -7,6 +7,9 @@ var lamp := ""
 const Atlas = preload("res://core/atlas.gd")
 const Field = preload("res://core/field.gd")
 const Chronicle = preload("res://core/chronicle.gd")
+const Freight=preload("res://core/freight.gd")
+const Encore=preload("res://core/encore.gd")
+var freight:=Freight.new()
 var log := Chronicle.new()
 var field := Field.new()
 var zone := "port"
@@ -63,6 +66,10 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone=="ark":
+		if log.done("tea_party") and not log.done("date"): return "去东侧观景座赴约"
+		if not log.done("snack"):return "到烤鱼铺给螺帽带份礼物"
+		return "听黛拉的新曲子，找米娅试飞" if not log.done("recital") else "出港前可接货运委托"
 	if zone=="forest":
 		if not log.done("survey"): return "到南岸打开观测箱"
 		if not log.done("wheel"): return "过木桥，检修北岸的水车"
@@ -93,12 +100,12 @@ func objective() -> String:
 		Stage.LIT:
 			return "告诉绫你在泵站的发现"
 		_:
-			return log.next_step()
+			return Encore.chapter(self) if log.done("report") else log.next_step()
 
 
 func facts() -> Dictionary:
 	return {
-		"version": 2,
+		"version": 2, "freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -156,12 +163,16 @@ func read_facts(data: Variant) -> bool:
 		return false
 	var new_field := Field.new()
 	var journal := Chronicle.new()
+	var new_freight:=Freight.new()
+	if not new_freight.read_facts(data.get("freight",{})): return false
 	var area = data.get("zone","pump" if data.get("wet", false) and s>0 else "port")
 	if not area is String or area not in Atlas.ARRIVALS: return false
 	if s == 0 and area != "port": return false
 	if not new_field.read_facts(data.get("field",{})) or not journal.read_facts(data.get("journal",{})): return false
 	if area == "zero" and not journal.done("address"): return false
-	if area == "tower" and s<4: return false
+	if area in ["tower","ark"] and s<4:return false
+	if new_freight.following and not journal.done("cat_trip"):return false
+	freight=new_freight
 	log = journal
 	field = new_field
 	zone = area

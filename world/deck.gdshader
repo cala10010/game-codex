@@ -88,6 +88,13 @@ void fragment(){
   if(abs(abs(p.y-2.5)-2.3)<.075 || abs(length((p-vec2(1.,1.))/vec2(1.,.9))-3.85)<.06) color=vec3(.96,.73,.40);
   color+=(vec3(.4,.45,.55)*streak(t-vec2(2.,2.),vec2(.56,5.))+vec3(.1,.56,.71)*streak(t-vec2(8.,.6),vec2(1.3,4.)))*rough;
  }
+ if(location==7) {
+  color=vec3(.142,.112,.221)+.084*rough;
+  color+=vec3(.82,.31,.13)*rough*streak(t-vec2(-1.,.6),vec2(2.7,6.));
+  color+=vec3(.85,.41,.12)*rough*streak(t-vec2(9.1,.3),vec2(2.2,6.));
+  color+=vec3(.14,.55,.84)*rough*streak(t-vec2(-8.4,1.3),vec2(1.6,3.));
+  if(abs(p.y-5.41)<.05||abs(p.y-5.69)<.03)color=vec3(.94,.68,.36);
+ }
  if(location==5 || location==6){
   vec2 s=t-vec2(2.,.45);
   float d=length(s);

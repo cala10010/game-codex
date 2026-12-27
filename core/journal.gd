@@ -5,6 +5,7 @@ const Atlas=preload("res://core/atlas.gd")
 static func entries(g)->Array:
 	var q=g.journey
 	var log=q.log
+	var encore=g.Encore
 	var signal_target:String="aya"
 	if q.zone=="port" and q.stage in [1,2]: signal_target="ship"
 	if q.zone=="pump": signal_target=["","wreck","bridge","ship","ship"][q.stage]
@@ -71,6 +72,12 @@ static func entries(g)->Array:
 		["夜色泡的茶",log.done("kettle"),tea,"入夜后，到泵站北栈道、林间河岸或滴水镇北部采摘。白天只剩下闭合的花苞。","yun"],
 		["纸船也能航行",q.boat==3,["去找灯塔七号舷窗边的小铃","请戴星星帽子的苏遥画张图","把星图带回给小铃","你得到了一颗纸星星"][q.boat],"小铃要做一艘不怕迷路的纸船。","su" if q.boat==1 else "lin"],
 		["兔子船长",q.rocket==3,["去找灯塔七号舷窗边的阿棠","向飞船旁的棉棉借一位船长","把画像交给阿棠","你得到了一枚玩具火箭徽章"][q.rocket],"阿棠的玩具火箭缺一位宇航员。","mian" if q.rocket==1 else "tang"],
-		["螺帽",q.pet,"在七号泊位摸摸猫" if not q.pet else "螺帽已经认得你的脚步声了","喜欢在温暖的地方打盹，有时会从泊位一路跟到面摊。","cat"]
+		["螺帽的宇航包",log.done("cat_trip"),"洄游号的烤鱼铺给螺帽留了小鱼干" if not log.done("snack") else "回到灯塔七号，摸过螺帽后按 P 邀请同行","同行时按 P 可以让螺帽回港。它会提醒你留意附近的资源。","cat" if q.zone=="port" else "fish"],
+		["十二盏灯",log.done("farewell"),encore.chapter(q),"第二章。交回旧信后，程岚站长想在沉钟水闸为一队船开路。守住调度灯，接船回港。","captain" if q.zone=="port" else "dispatch_panel"],
+		["空白歌词本",log.done("recital"),"去洄游号找黛拉" if not log.done("songbook") else ("回港曲已唱响" if log.done("recital") else "问何伯船笛的调子，帮小夜完成广播，再找黛拉"),"洄游号是一艘会移动的夜市。首航结束后在航线图里选它。","singer" if q.zone=="ark" else ("ferryman" if q.zone=="haven" else "xiaoye")],
+		["米娅的赌约",log.done("race"),"洄游号上找米娅领取喷口" if log.done("courier_run") else "亲自驾驶，在单次航行穿过至少四个金环","飞船前按 E，选择目的地后按 F。W 和 S 调整高度，空格打开护盾。","mia" if q.zone=="ark" else "ship"],
+		["慢了三百年",log.done("watch"),"到洄游号找时枝，带上潮下秘库的三声音纹","钟表匠时枝正调查一块能预测天气的船钟。她出港后就去了洄游号。","clock" if q.zone!="vault" else "basin"],
+		["夜市合照",log.done("date"),"到鲸背夜市的东侧观景座赴约" if log.done("tea_party") else "确认恋爱关系后，再去茶摊找云笙","绫需要完成两碗夜宵。小夜需要播完节目。只有恋人可以参加这段可选插曲。","lookout" if q.zone=="ark" else "yun"],
+		["沿途捎件",q.freight.total>0,"货运台已完成 %d 单"%q.freight.total,"按 L 选择要捎带的货物。带齐物资再去指定区域找收件人。明晨可以再接同一单。","board"]
 	]
 
