@@ -1,6 +1,7 @@
 extends RefCounted
 ## Short, telegraphed encounters. Coordinates are metres on the XZ plane,
 ## so dodging and projectiles have identical timing at every zoom.
+const Abilities=preload("res://actors/fieldcraft.gd")
 const Props=preload("res://world/props.gd")
 const Puppet=preload("res://actors/puppet.gd")
 const DAMAGE_RADIUS=2.43
@@ -85,7 +86,12 @@ func update(g,dt:float)->void:
 			g.watch.hp=maxi(0,g.watch.hp-1)
 			shots.remove_at(i)
 		elif shot.life<=0.: shots.remove_at(i)
+	var world_step:=dt
 	for mon in mobs:
+		dt=world_step
+		if mon.get("chill",0.)>0.:
+			mon.chill=maxf(0.,mon.chill-dt)
+			dt*=.42
 		var body:Node3D=mon.body
 		var distance:=flat(body.position,g.hero.position)
 		mon.hit=maxf(0.,mon.hit-dt)
@@ -177,12 +183,21 @@ func closest(g, radius:float)->Dictionary:
 	return target
 
 func slash(g)->void:
+	var kit=g.journey.kit
+	if kit.has("wave") and Abilities.deflect(g,2.8)>0:g.audio.foley("clang",1.29)
 	var enemy:=closest(g,2.34)
 	if enemy.is_empty():return
 	combo=combo%3+1
 	combo_time=.92
 	energy=minf(100.,energy+7.)
 	var strength:=2 if combo==3 or overdrive>0. else 1
+	if kit.has("ember") and energy>=8.:
+		energy-=8.
+		strength+=1
+	if kit.timers.tonic>0.:strength+=1
+	if combo==3:
+		if kit.has("wave"):strength+=1
+		if kit.has("leech"):kit.heal(g,1)
 	if g.motion.riposte>0.:
 		strength+=1
 		g.motion.riposte=0.
@@ -191,7 +206,7 @@ func slash(g)->void:
 		hits.append({"pos":g.hero.position,"life":.32,"type":"combo"})
 		for extra in mobs.duplicate():
 			if extra!=enemy and flat(extra.body.position,g.hero.position)<2.64:
-				hit(g,extra,1,false)
+				hit(g,extra,2 if kit.has("wave") else 1,false)
 
 func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	var p:Vector3=mon.body.position
@@ -209,9 +224,9 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 			g.drone.queue_free()
 			g.drone=null
 			g.journey.won=true
-			g.journey.field.give({"cell":1,"alloy":2})
+			g.journey.field.give({"cell":1,"alloy":2,"motor":1})
 			g.journey.save()
-			g._note("巡检机停止运转    /    电池 × 1    废合金 × 2")
+			g._note("巡检机停机    /    回收电机 × 1    电池 × 1    废合金 × 2    R 改装")
 			g.audio.chime("found")
 		return
 	mon.hit=.17
@@ -221,6 +236,7 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	if mon.has("nest"):
 		hunt.defeated(g,mon)
 	elif mon.id in ["ram","jelly"]:
+		g.journey.field.give({"ore":1} if mon.id=="ram" else {"fiber":1})
 		mon.body.queue_free()
 		mobs.erase(mon)
 		energy=minf(100.,energy+13.)
@@ -230,31 +246,57 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 		stop_guardian(g,false)
 	else:
 		g.journey.log.mark(mon.id)
-		g.journey.field.give({"cell":1,"fiber":2})
+		g.journey.field.give({"cell":1,"fiber":2,"motor":1})
 		mon.body.queue_free()
 		mobs.erase(mon)
 		shots.clear()
 		g.journey.save()
-		g._note("织电蛾坠落    /    电池 × 1    苇纤维 × 2")
+		g._note("织电蛾坠落    /    电机 × 1    电池 × 1    苇纤维 × 2")
 		g.audio.chime("found")
 
 func fire(g)->void:
 	g.motion.request(g,"pulse")
 
+func price(g)->float:
+	return 49. if g.journey.kit.has("rail") else COST
+
+func reach(g)->float:
+	return 10. if g.journey.kit.has("rail") else RANGE
+
 func discharge_gun(g)->void:
-	var target:=closest(g,RANGE)
+	var kit=g.journey.kit
+	var target:=closest(g,reach(g))
 	if target.is_empty():
 		g._note("射程内没有敌意目标。")
 		return
-	if energy<COST:
+	if energy<price(g):
 		g._note("脉冲枪充能中。")
 		return
-	energy-=COST
+	energy-=price(g)
 	g.audio.foley("gun")
 	var start:Vector3=g.hero.position+Vector3.UP*1.02
 	var end:Vector3=target.body.position+Vector3.UP*1.23
-	beams.append({"start":start,"end":end,"life":.18})
-	hit(g,target,2 if g.journey.field.gear.has("coil") else 1)
+	var tint:Color={"arc":Color("ffce62"),"frost":Color("99b6ff"),"rail":Color("ff704e")}.get(kit.slots.gun,Color("48efff"))
+	beams.append({"start":start,"end":end,"life":.18,"tint":tint,"rail":kit.has("rail")})
+	var strength:=2 if g.journey.field.gear.has("coil") else 1
+	if kit.has("rail"):strength+=3
+	if kit.timers.tonic>0.:strength+=1
+	if kit.has("frost"):Abilities.slow(g,target,1.7)
+	if kit.has("arc"):
+		var next:={}
+		var nearest:=4.5
+		for m in mobs:
+			if m==target:continue
+			var distance:=flat(end,m.body.position)
+			if distance<=nearest:
+				nearest=distance
+				next=m
+		if is_instance_valid(g.drone) and target.id!="drone" and flat(end,g.drone.position)<nearest:
+			next={"id":"drone","body":g.drone}
+		if not next.is_empty():
+			beams.append({"start":end,"end":next.body.position+Vector3.UP*.99,"life":.18,"tint":tint})
+			hit(g,next,strength,false)
+	if target.id=="drone" or target in mobs:hit(g,target,strength)
 
 func stop_guardian(g,peaceful:bool)->void:
 	var q=g.journey
@@ -263,7 +305,7 @@ func stop_guardian(g,peaceful:bool)->void:
 		q.log.mark("bypass")
 		for mon in mobs:
 			if mon.id=="guardian":g.remains.end_pose(g,mon.sprite,mon.body.position,true)
-	q.field.give({"cell":2,"alloy":4,"glass":1})
+	q.field.give({"cell":2,"alloy":4,"glass":1,"motor":1})
 	q.save()
 	g.refresh_scenery()
 	g._note(("闸蟹进入休眠" if peaceful else "闸蟹的外壳破裂了")+"    /    获得稳压器与一箱材料")

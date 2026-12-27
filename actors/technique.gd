@@ -6,6 +6,7 @@ var delay:=0.
 var recovery:=0.
 var buffered:=""
 var expiry:=0.
+var step_window:=0.
 var guard:=0.
 var guard_cool:=0.
 var counter:=0.
@@ -17,6 +18,7 @@ var aim:=Vector2.RIGHT
 var blade:=0
 
 func clear()->void:
+	step_window=0.
 	pending=""
 	recovery=0.
 	buffered=""
@@ -47,12 +49,12 @@ func request(g,method:String,allow_buffer:=true)->void:
 			expiry=.16
 			buffered=method
 		return
-	var enemy:Dictionary=battle.closest(g,2.67 if melee else battle.RANGE)
+	var enemy:Dictionary=battle.closest(g,2.67 if melee else battle.reach(g))
 	if not melee:
 		if enemy.is_empty():
 			g._note("射程内没有敌意目标。")
 			return
-		if battle.energy<battle.COST:
+		if battle.energy<battle.price(g):
 			g._note("脉冲枪充能中。")
 			return
 	buffered=""
@@ -70,7 +72,7 @@ func request(g,method:String,allow_buffer:=true)->void:
 	else:
 		g.hero.play_pose(3,aim)
 		delay=.073
-		battle.gun_cool=.43
+		battle.gun_cool=.86 if g.journey.kit.has("rail") else .43
 		recovery=.23
 
 func raise_guard(g)->void:
@@ -79,7 +81,7 @@ func raise_guard(g)->void:
 	buffered=""
 	aim=target_direction(g,g.encounters.closest(g,6.6))
 	guard=.34
-	counter=.148
+	counter=.24 if g.journey.kit.has("guard") else .148
 	guard_cool=.79
 	g.hero.play_pose(5,aim)
 	g.audio.foley("draw")
@@ -95,10 +97,11 @@ func block(g)->bool:
 	if guard<=0.:return false
 	var b=g.encounters
 	var perfect:bool=counter>0.
-	if not perfect and b.energy<22.:return false
+	var drain:=10. if g.journey.kit.has("guard") else 22.
+	if not perfect and b.energy<drain:return false
 	guard=0.
 	g.invincible=.4
-	b.energy=clampf(b.energy+(32. if perfect else -22.),0.,100.)
+	b.energy=clampf(b.energy+(32. if perfect else -drain),0.,100.)
 	b.hits.append({"type":"block","pos":g.hero.position+Vector3.UP*.82,"life":.38})
 	g.audio.foley("clang",1.13 if perfect else .82)
 	if perfect:
@@ -125,6 +128,7 @@ func update(g,dt:float)->void:
 	hurt=maxf(0.,hurt-dt)
 	g.hero.pose_tick(dt)
 	if g.panel!="":return
+	step_window=maxf(0.,step_window-dt)
 	trail=maxf(0.,trail-dt)
 	recovery=maxf(0.,recovery-dt)
 	guard=maxf(0.,guard-dt)

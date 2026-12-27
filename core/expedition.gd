@@ -222,7 +222,8 @@ func handle(g,key:int) -> bool:
 				"freight":count=g.journey.freight.LIST.size()
 				"shop": count=Field.SHOP.size()
 				"pack": count=Field.GEAR.size()
-				"build","rest","score","guide": count=3
+				"build","rest","score": count=3
+				"guide":count=6
 				"choice","sleep","plot": count=2
 			index=posmod(index+dir,maxi(1,count))
 			if g.panel=="log": journal=index

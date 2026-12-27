@@ -33,7 +33,7 @@ func mine(g,id:String)->void:
 	chips+=1
 	g.audio.foley("rock",1.+chips*.057)
 	g.encounters.hits.append({"type":"hit","pos":p+Vector3.UP*.6,"life":.34})
-	if chips>=3 or q.field.gear.has("drill"):
+	if chips>=3 or q.kit.has("drill"):
 		var reward:Dictionary=q.field.gather(id,"ore")
 		if reward.is_empty():return
 		ore_id=""
@@ -124,7 +124,7 @@ func use(g,id:String)->bool:
 			if log.done("dig"):
 				g._note("旧冰柜里还亮着一盏小灯。")
 				return true
-			if not f.gear.has("lens"):
+			if not q.kit.has("lens"):
 				g._note("这儿有一根埋进地下的电缆。需要调查透镜。")
 				return true
 			tag="dig"

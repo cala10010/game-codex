@@ -20,6 +20,8 @@ var menu:=Expedition.new()
 var ecology:=Ecology.new()
 var encounters:=Encounters.new()
 var remains:=preload("res://actors/remains.gd").new()
+var fieldcraft:=preload("res://actors/fieldcraft.gd").new()
+var workbench:=preload("res://core/workbench.gd").new()
 var motion:=preload("res://actors/technique.gd").new()
 var footfall:=0.
 const Encore=preload("res://core/encore.gd")
@@ -246,7 +248,7 @@ func game_start() -> void:
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo","wildview"]:
+		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo","wildview","rackview"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -263,6 +265,8 @@ func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	watch.clear()
 	backcountry.reset()
 	motion.clear()
+	fieldcraft.echo=false
+	dash_cool=0.
 	remains.clear()
 	menu.series=""
 	show_time=0.
@@ -356,7 +360,7 @@ func _update_targets() -> void:
 		"dam": target_id="hatch" if journey.log.done("guardian") else ""
 		"wild":
 			target_id=Site.Frontier.start(self)
-			if not journey.field.gear.has("lens"):poi.erase("buried")
+			if not journey.kit.has("lens"):poi.erase("buried")
 		"bank":target_id="kit" if not journey.base.first_kit else ""
 		"ark":
 			target_id="fish" if not journey.log.done("snack") else ("singer" if not journey.log.done("recital") else "board")
@@ -612,13 +616,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if watch.active and panel=="pause" and key==KEY_Y:
 		watch.end(self,false)
 		return
-	if watch.active and panel=="" and key in [KEY_B,KEY_P]:
+	if panel=="rack":
+		workbench.handle(self,key)
+		return
+	if key==KEY_R and panel in ["","pack","log","species","chart","map","freight","build","shop"]:
+		workbench.open(self)
+		return
+	var field_menu:bool=panel in ["","pack","log","species","chart","map","freight","build"]
+	if watch.active and field_menu and key in [KEY_B,KEY_P]:
 		_note("值守中无法施工或切换同行状态。")
 		return
 	if panel=="plan":
 		builder.edit(self,key)
 		return
-	if panel=="" and key==KEY_B and journey.zone in ["bank","wild"]:
+	if field_menu and key==KEY_B and journey.zone in ["bank","wild"]:
 		builder.enter(self)
 		return
 	if panel=="" and key==KEY_T:
@@ -650,6 +661,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_E, KEY_ENTER:
 			_interact(nearby)
 		KEY_P:toggle_pet()
+		KEY_Z:fieldcraft.use_quick(self)
+		KEY_X:fieldcraft.support(self)
 		KEY_G:encounters.keeper.burst(self)
 		KEY_Q:motion.raise_guard(self)
 		KEY_K:
@@ -662,7 +675,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			view_mode = (view_mode + 1) % 3
 			zoom = [12.5, 8.8, 5.7][view_mode]
 		KEY_SPACE, KEY_SHIFT:
-			if dash_cool <= 0:
+			var second:bool=journey.kit.has("boots") and motion.step_window>0. and dash<=0.
+			if dash_cool <= 0 or second:
 				var move := _direction()
 				if move == Vector3.ZERO:
 					move = Vector3(hero.face.x, 0, hero.face.y)
@@ -670,6 +684,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				dash = .18
 				invincible = .3
 				dash_cool = .54 if journey.log.done("race") else .74
+				if second:
+					dash_cool=.96
+					motion.step_window=0.
+				elif journey.kit.has("boots"):motion.step_window=.67
 				motion.dodge(self)
 		KEY_J, KEY_F:
 			_strike()
@@ -758,6 +776,7 @@ func _move(distance: Vector3) -> void:
 func _hurt(blockable:=true) -> void:
 	if invincible > 0 or health<=0 or (blockable and motion.block(self)):
 		return
+	if blockable and fieldcraft.shield(self):return
 	health -= 1
 	invincible = 1.22
 	hero.flash = .28
@@ -782,6 +801,7 @@ func _physics_process(dt: float) -> void:
 				panel = ""
 				_note("已抵达    /    "+Atlas.PLACES[journey.zone][0])
 		return
+	fieldcraft.update(self,dt)
 	anim_time += dt
 	backcountry.swing=maxf(0.,backcountry.swing-dt)
 	show_time=maxf(0.,show_time-dt)
@@ -801,6 +821,7 @@ func _physics_process(dt: float) -> void:
 	if hero.moving:
 		hero.face = Vector2(move.x, move.z)
 		var speed:float=journey.settlement.speed(hero.position) if journey.zone in ["bank","wild"] else 1.
+		if journey.kit.timers.speed>0.:speed*=1.45
 		_move(move * dt * (12. if dash > 0 else 2.22*speed))
 	var walked:=prev.distance_to(hero.position)
 	hero.advance_step(walked)

@@ -45,6 +45,7 @@ func _ready() -> void:
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
 	add_child(portrait)
 	add_child(Fleet.new())
+	add_child(preload("res://ui/workshop.gd").new())
 	add_child(preload("res://ui/naturalist.gd").new())
 
 
@@ -99,6 +100,9 @@ func _draw() -> void:
 	if game.panel in ["flight","helm"]:
 		Fleet.background(self,game)
 		return
+	if game.panel=="rack":
+		preload("res://ui/workshop.gd").page(self,game)
+		return
 	if game.panel=="plan":
 		preload("res://ui/layout.gd").grid(self,game)
 		return
@@ -132,7 +136,7 @@ func _draw() -> void:
 		Effects.status(self,game)
 	else:
 		_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",18)
-	_txt(Vector2(770,773),"I  背包    B  建造    V  地图    N  星图    Tab  日志    F1  帮助    Esc  菜单",18,MUTED)
+	_txt(Vector2(770,773),"I 背包    R 改装    B 建造    V 地图    N 星图    Tab 日志    F1 帮助    Esc 菜单",18,MUTED)
 	if game.target_id != "":
 		_marker(game.target_id)
 	if game.journey.zone=="pump" and game.journey.stage == 2:
@@ -281,6 +285,10 @@ func _combat() -> void:
 	var m=game.motion
 	if m.hurt>0.:
 		draw_texture_rect(vignette,Rect2(0,0,1440,810),false,Color(2.,.04,.02,m.hurt*2.1))
+	if game.journey.kit.timers.shield>0.:
+		var center:=p-Vector2(0,camera_scale()*.8)
+		draw_arc(center,camera_scale()*1.06,t*1.5,t*1.5+5.8,36,Color(GOLD,.81),2.,true)
+		_diamond(center+Vector2.from_angle(t*1.5)*camera_scale()*1.06,6.,GOLD)
 	if m.guard>0.:
 		var mid:=p-Vector2(0,camera_scale()*.72)
 		draw_circle(mid,camera_scale()*.96,Color(.24,.78,1.,.15))
@@ -288,6 +296,7 @@ func _combat() -> void:
 		for j in range(6):
 			_diamond(mid+Vector2.from_angle(t*3.+j*TAU/6.)*camera_scale()*.96,4.,ICE)
 	if m.trail>0.:
+		var shade:Color={"ember":Color("ff974b"),"leech":Color("95ec92"),"wave":Color("55b6ff")}.get(game.journey.kit.slots.blade,ICE)
 		var f:float=1.-m.trail/.225
 		var angle:float=atan2(m.aim.y*.61,m.aim.x)+(f*2.16-.99)*(1. if m.blade!=1 else -1.)
 		for i in range(4):
@@ -297,7 +306,7 @@ func _combat() -> void:
 				angle - 1.1,
 				angle + .41,
 				26,
-				Color(.51, 1., 1., (1. - f) * .81),
+				Color(shade, (1. - f) * .81),
 				4.,
 				true
 			)

@@ -139,6 +139,9 @@ static func encounters(h,g)->void:
 	var scale:float=h.camera_scale()
 	for mon in battle.mobs:
 		var from:Vector2=h._pos(mon.body.position)
+		if mon.get("chill",0.)>0.:
+			ellipse(h,from,scale*.87,Color("91d3ff"),2.)
+			for j in range(5):h._diamond(from+Vector2.from_angle(j*1.256+g.anim_time)*Vector2(scale*.89,scale*.44)-Vector2.UP*(-scale*.21),3.,Color("c3f5ff"))
 		if mon.windup>0.:
 			var phase:float=1.-mon.windup/mon.period
 			if mon.attack==4 or mon.attack==5:
@@ -187,11 +190,21 @@ static func encounters(h,g)->void:
 	for beam in battle.beams:
 		var a:Vector2=h._pos(beam.start)
 		var b:Vector2=h._pos(beam.end)
-		h.draw_line(a,b,Color(.3,.95,1.,beam.life*2.8),10.,true)
+		h.draw_line(a,b,Color(beam.get("tint",MOON),beam.life*3.8),18. if beam.get("rail",false) else 10.,true)
 		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
 	for impact in battle.hits:
 		var p:Vector2=h._pos(impact.pos)
-		if impact.type=="block":
+		if impact.type=="heal":
+			var rise:float=.66-impact.life
+			h._txt(p-Vector2(0,42.+rise*76.),"+%d"%impact.amount,23,Color(Color("adffab"),minf(1.,impact.life*3.)),true)
+		elif impact.type=="emp":
+			var radius:float=impact.radius*scale*(1.-impact.life/.46)
+			ellipse(h,p,radius,Color(impact.tint,impact.life*2.1),4.)
+			ellipse(h,p,radius*.82,Color(h.PEARL,impact.life*1.8),2.)
+		elif impact.type=="radio":
+			for j in range(3):
+				ellipse(h,p-Vector2.UP*(-scale*(.8-impact.life)*2.8+j*scale*.23),scale*.75,Color(MOON,impact.life),2.)
+		elif impact.type=="block":
 			h.draw_arc(p,scale*1.48*(1.-impact.life/.38),0.,TAU,48,Color(GOLD,impact.life*2.5),3.,true)
 		elif impact.type=="burst":
 			var r:float=scale*battle.keeper.BURST_RANGE*(1.-impact.life/.52)
@@ -235,7 +248,32 @@ static func status(h,g)->void:
 		h.draw_rect(Rect2(574,76,289,7),Color("283644"))
 		h.draw_rect(Rect2(574,76,289.*w.hp/maxf(1.,w.cap),7),h.ICE)
 	if g.encounters.combo>0 or g.encounters.overdrive>0:
-		h._txt(Vector2(52,215),"闪避充能" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
+		h._txt(Vector2(52,215),"强化反击" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
+	var kit=q.kit
+	var timers:Dictionary=kit.timers
+	var badges:=[]
+	if kit.stock[kit.quick]>0:badges.append("Z  "+kit.DATA[kit.quick][0]+" × %d"%kit.stock[kit.quick])
+	if kit.ally!="":badges.append("X  "+g.Story.NAME[kit.ally]+("  %d 秒"%ceili(timers.support) if timers.support>0 else ""))
+	for item in ["shield","tonic","speed"]:
+		if timers[item]>0.:badges.append({"shield":"日环","tonic":"赤焰","speed":"风叶"}[item]+" %d 秒"%ceili(timers[item]))
+	if g.motion.step_window>0. and kit.has("boots"):badges.append("燕返")
+	if not badges.is_empty():h._txt(Vector2(46,728),"     ".join(badges),17,h.ICE)
+	if q.zone=="wild" and kit.has("lens"):
+		var distance:=INF
+		var bearing:=Vector2.ZERO
+		for k in g.poi:
+			if not k.begins_with("field_ore"):continue
+			var delta:Vector3=g.poi[k]-g.hero.position
+			var dir:=Vector2(delta.x,delta.z)
+			if dir.length()<distance:
+				distance=dir.length()
+				bearing=dir.normalized()
+		if distance<INF:
+			h._txt(Vector2(1195,143),"铜矿  %.1f 米"%distance,17,h.ICE)
+			var origin:=Vector2(1162,136)
+			h.draw_circle(origin,16,Color("123047cc"))
+			h.draw_line(origin,origin+bearing*11,h.ICE,3.,true)
+			h._diamond(origin+bearing*11,3.,h.GOLD)
 	if q.zone=="wild":h._txt(Vector2(1194,106),g.Site.Frontier.subregion(g.hero.position),18,h.ICE)
 	if q.zone=="dam":
 		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)

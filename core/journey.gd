@@ -9,6 +9,8 @@ const Field = preload("res://core/field.gd")
 const Chronicle = preload("res://core/chronicle.gd")
 const Freight=preload("res://core/freight.gd")
 const Encore=preload("res://core/encore.gd")
+const Loadout=preload("res://core/loadout.gd")
+var kit:=Loadout.new()
 const Habitat=preload("res://core/habitat.gd")
 var base:=Habitat.new()
 var wilderness:=Habitat.new(true)
@@ -120,7 +122,7 @@ func objective() -> String:
 
 func facts() -> Dictionary:
 	return {
-		"version":2, "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
+		"version":2,"kit":kit.facts(), "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -187,10 +189,13 @@ func read_facts(data: Variant) -> bool:
 	if area == "zero" and not journal.done("address"): return false
 	if area in ["tower","ark"] and s<4:return false
 	if new_freight.following and not journal.done("cat_trip"):return false
+	var gear:=Loadout.new()
+	if not gear.read_facts(data.get("kit",{}),journal):return false
 	var new_base:=Habitat.new()
 	if not new_base.read_facts(data.get("habitat",{}),new_field):return false
 	var land:=Habitat.new(true)
 	if not land.read_facts(data.get("wild",{}),new_field):return false
+	kit=gear
 	wilderness=land
 	base=new_base
 	freight=new_freight

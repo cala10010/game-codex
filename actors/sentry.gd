@@ -8,10 +8,14 @@ var aim := Vector3.ZERO
 var from := Vector3.ZERO
 var patrol := 1.
 var hit := false
+var chill:=0.
 var cooldown := 0.
 
 
 func update(dt: float, enemy: Node3D, player: Node3D) -> bool:
+	if chill>0.:
+		chill=maxf(0.,chill-dt)
+		dt*=.42
 	timer -= dt
 	cooldown -= dt
 	var p := enemy.position

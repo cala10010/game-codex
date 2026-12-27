@@ -112,7 +112,7 @@ func resolve(g,peace:bool)->void:
 	g.encounters.mobs.clear()
 	g.encounters.shots.clear()
 	g.encounters.energy=100.
-	q.field.give({"glass":3,"cell":2,"coin":16})
+	q.field.give({"glass":3,"cell":2,"coin":16,"core":1})
 	g.audio.chime("found")
 	g.refresh_scenery()
 	g._note(("日月星归位" if peace else "潮汐守望者已停机")+"    /    习得 G 回潮，靠近钟心听取录音")

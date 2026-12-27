@@ -10,6 +10,7 @@ var silent := false
 var location:=""
 var air:=0.
 const TUNES = {
+	"build":[196.,523.25,783.99],
 	"tone1":[392.],"tone2":[523.25],"tone3":[659.25],
 	"leaf":[523.25,783.99],"tick":[469.],
 	"slam":[56.,69.],"dart":[294.,194.],"gun":[349.,118.],"alert":[196.,196.],
