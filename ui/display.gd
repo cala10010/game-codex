@@ -199,7 +199,7 @@ func _marker(id: String) -> void:
 	p.y = clampf(p.y, 225. if game.on_planet and p.x<503. else 142., 708.) + sin(t * 3.) * 4.
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
-	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus:
+	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus or id==game.tracker.waypoint:
 		_txt(p + Vector2(-52 if p.x > 1250 else 52, 6), game.point_name(id), 16, GOLD, true)
 
 

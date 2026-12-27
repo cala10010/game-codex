@@ -26,6 +26,8 @@ var wet: bool:
 var pet := false
 var memory := false
 var patio:=0
+var track:=""
+const Tracker=preload("res://core/tracker.gd")
 const Accord=preload("res://core/accord.gd")
 var boat := 0
 var rocket := 0
@@ -134,7 +136,7 @@ func objective() -> String:
 
 func facts() -> Dictionary:
 	return {
-		"version":2,"kit":kit.facts(), "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
+		"version":2,"tracking":track,"kit":kit.facts(), "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -192,6 +194,9 @@ func read_facts(data: Variant) -> bool:
 	if not new_base.read_facts(data.get("habitat",{}),new_field):return false
 	var land:=Habitat.new(true)
 	if not land.read_facts(data.get("wild",{}),new_field):return false
+	var task=data.get("tracking","")
+	if not task is String or (task!="" and task not in Tracker.IDS):return false
+	track=task
 	kit=gear
 	wilderness=land
 	base=new_base

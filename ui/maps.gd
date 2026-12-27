@@ -244,6 +244,17 @@ static func local(h,g)->void:
 	h._txt(Vector2(118,166),Atlas.PLACES[q.zone][0]+"   ·   "+Atlas.PLACES[q.zone][1],33)
 	h._txt(Vector2(843,210),"↑   北",17,h.MUTED)
 	mask(h,g)
+	var walk=m.path
+	if not walk.points.is_empty():
+		var path:=PackedVector2Array()
+		for point in walk.points:path.append(projected(g,point))
+		if path.size()>=2:
+			h.draw_polyline(path,Color("081324ee"),6.,true)
+			h.draw_polyline(path,Color("ffd88a"),2.6,true)
+			var frames:int=walk.points.size()
+			for i in range(posmod(int(h.t*6),10),frames,10):
+				h.draw_circle(path[i],3.2,h.PEARL)
+	if walk.message!="":h._txt(Vector2(124,211),walk.message,17,h.ICE)
 	for id in items:
 		var loc:Vector3=g.poi[id]
 		var p:=projected(g,Vector2(loc.x,loc.z))

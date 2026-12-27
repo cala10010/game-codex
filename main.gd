@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var tracker:=preload("res://core/tracker.gd").new()
 var accord:=preload("res://core/accord.gd").new()
 var journal=Journal
 var menu:=Expedition.new()
@@ -271,6 +272,7 @@ func _enter(wet: bool) -> void:
 
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	menu.focus=""
+	tracker.clear()
 	watch.clear()
 	backcountry.reset()
 	motion.clear()
@@ -404,13 +406,19 @@ func _update_targets() -> void:
 	if journey.zone=="tower" and journey.log.done("report") and not journey.log.done("manifest"):target_id="ledger"
 	if journey.zone=="zero" and journey.log.done("stored"):target_id="gate_link"
 	if journey.zone=="port" and journey.log.done("farewell") and hero.position.x>=-12. and not journey.log.done("return_beacon"):target_id="ship"
+	tracker.refresh(self)
+	if tracker.waypoint in poi and not watch.active:target_id=tracker.waypoint
 	if menu.focus!="":
 		if menu.focus in poi: target_id=menu.focus
 		else: menu.focus=""
-	var best := INF
-	nearby = ""
+	nearby=nearest_target(hero.position)
+
+
+func nearest_target(pos:Vector3)->String:
+	var best:=INF
+	var found:=""
 	for key in poi:
-		var d: float = hero.position.distance_to(poi[key])
+		var d:float=pos.distance_to(poi[key])
 		var reach := 1.13 if key in forage else 1.48
 		if key.begins_with("plot"): reach=.98
 		if key=="cat" and journey.freight.following:
@@ -418,7 +426,8 @@ func _update_targets() -> void:
 			reach=1.74
 		if d<reach and d<best:
 			best=d
-			nearby=key
+			found=key
+	return found
 
 
 func point_name(id: String) -> String:
@@ -430,8 +439,9 @@ func point_name(id: String) -> String:
 
 func objective() -> String:
 	if watch.active:return "守住信标，靠近后按 E 用合金修补"
-	if journey.zone=="dam" and target_id=="dispatch_panel":return "在东侧调度台点亮归航灯"
 	if menu.focus in poi:return "追踪    /    "+point_name(menu.focus)
+	if tracker.caption!="":return tracker.caption
+	if journey.zone=="dam" and target_id=="dispatch_panel":return "在东侧调度台点亮归航灯"
 	if journey.zone=="port" and hero.position.x < -12.:
 		return journey.log.theatre_step()
 	return journey.objective()
@@ -472,7 +482,8 @@ func _interact(id: String) -> void:
 			if journey.stage == Quest.Stage.PORT:
 				_note("出发前，先去左边找绫。")
 				return
-			route_index = Atlas.CHART.find(Atlas.default_route(journey))
+			tracker.refresh(self)
+			route_index=Atlas.CHART.find(tracker.flight if tracker.flight!="" else Atlas.default_route(journey))
 			destination = Atlas.CHART[route_index]
 			panel = "travel"
 		"wreck":

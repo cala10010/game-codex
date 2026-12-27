@@ -56,3 +56,9 @@ godot --headless --path . --export-release Linux build/BeaconSeven.x86_64
 新增 NPC 时需要稳定编号、立绘及其取样网格、出生点、交互范围和对白。新道具尽量将静态定义放入 Resource，存档仅记录编号与可变数量。存档格式有变更时先写迁移和旧版本测试。新增关卡优先拆出独立的地点脚本，复用现有角色和交互逻辑。
 
 assets/NotoSansSC.otf 为简体中文字体子集。新增台词前可用本机 Noto Sans CJK SC 完整字体替换，或用 FontTools 重新生成子集。
+
+## 0.2.0 补充
+
+core/tracker.gd 和 core/footpath.gd 分别处理跨区路线和区域内寻路。战斗时序在 actors/technique.gd，遭遇在 actors/encounters.gd、hunt.gd、tidekeeper.gd、watch.gd。core/field.gd 管理资源，habitat.gd 存储营地，construction.gd 管理输入。loadout.gd 保存装备和通信，actors/fieldcraft.gd 应用技能。core/accord.gd 管理长夏号与星门公约，save_store.gd 负责写入和备用档恢复。
+
+以 Godot 4.6 在工程根目录执行 godot --headless --import，随后执行 godot --headless --script res://tests/check.gd。将 check 依次换成 storage、kit、balance、routes、directions、expansion 可复核其他系统。剧情联测通过真实菜单与交互推进，省去走路。独立场景截图使用预设进度。复现序章按键回放使用 godot --headless --fixed-fps 30 --quit-after 3000 -- --demo --movie --full。测试不使用正常玩家档。

@@ -345,7 +345,7 @@ func elevation(x:float,z:float) -> float:
 	return 0.
 
 
-func can_stand(p: Vector3) -> bool:
+func on_ground(p: Vector3) -> bool:
 	var limits := Atlas.bounds(zone)
 	var v := Vector2(p.x,p.z)
 	if zone=="wild":
@@ -364,6 +364,12 @@ func can_stand(p: Vector3) -> bool:
 	if zone=="haven" and p.z<-.84 and p.z > -3.12:
 		if minf(absf(p.x+7.2),absf(p.x-3.2)) > 1.58:
 			return false
+	return true
+
+
+func can_stand(p:Vector3)->bool:
+	if not on_ground(p):return false
+	var v:=Vector2(p.x,p.z)
 	for r in supports:
 		if r.grow(.12).has_point(v):
 			return false

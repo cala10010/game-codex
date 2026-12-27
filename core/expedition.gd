@@ -18,6 +18,7 @@ var journal := 0
 var focus := ""
 var locators := []
 var lab_notes := 0
+var path:=preload("res://core/footpath.gd").new()
 
 func use(g, id: String) -> bool:
 	var q=g.journey
@@ -154,7 +155,7 @@ func open_page(g,mode:String) -> void:
 	if mode=="map": prepare_map(g)
 	if mode=="species":index=lab_notes
 	if mode=="freight": index=maxi(0,g.journey.freight.current)
-	if mode=="chart": g.route_index=maxi(0,Atlas.CHART.find(g.journey.zone))
+	if mode=="chart": g.route_index=maxi(0,Atlas.CHART.find(g.tracker.flight if g.tracker.flight!="" else ("pump" if g.journey.wet else ("zero" if g.journey.zone=="gate" else g.journey.zone))))
 	if mode=="build" and g.journey.zone!="haven": tip="定居点位于滴水镇南岸，当前可查看图纸。"
 	g.audio.chime("ui")
 
@@ -165,7 +166,10 @@ func prepare_map(g) -> void:
 		locators.append(key)
 	locators.sort_custom(func(a,b):return g.poi[a].x < g.poi[b].x)
 	var initial:String=g.nearby if g.nearby!="" else g.target_id
+	if g.journey.track!="" or focus!="":initial=g.target_id
 	index=maxi(0,locators.find(initial))
+	path.rebuild(g)
+	if not locators.is_empty():path.preview(g,locators[index])
 
 
 func handle(g,key:int) -> bool:
@@ -229,6 +233,7 @@ func handle(g,key:int) -> bool:
 				"guide":count=6
 				"choice","sleep","plot": count=2
 			index=posmod(index+dir,maxi(1,count))
+			if g.panel=="map" and not locators.is_empty():path.preview(g,locators[index])
 			if g.panel=="log": journal=index
 			if g.panel=="species":lab_notes=index
 		tip=""
@@ -322,18 +327,17 @@ func confirm(g) -> void:
 				g._note("距离灯果成熟还有 %d 秒。"%f.ready_in("plot"+str(slot)))
 		"map":
 			if locators.is_empty(): return
-			focus="" if focus==locators[index] else locators[index]
+			if locators[index]==g.tracker.waypoint and g.journey.track!="":
+				g.journey.track=""
+				g.tracker.clear()
+				focus=""
+				g.journey.save()
+			else:focus="" if focus==locators[index] else locators[index]
 			g._note("已结束追踪" if focus=="" else "正在追踪    /    "+g.point_name(focus))
 			g.panel=""
 			return
 		"log":
-			var row:Array=g.journal.entries(g)[index]
-			if row.size()>4 and row[4] in g.poi:
-				focus=row[4]
-				g._note("正在追踪    /    "+g.point_name(focus))
-				g.panel=""
-			else:
-				tip="目标在其他区域。按 N 查看星图，按 V 查看本区。"
+			g.tracker.toggle(g,index)
 			return
 		_:
 			g.panel=""

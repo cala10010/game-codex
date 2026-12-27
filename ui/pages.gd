@@ -83,7 +83,7 @@ static func logbook(h,g)->void:
 	var top:=clampi(m.index-5,0,maxi(0,logs.size()-11))
 	for i in range(top,mini(top+11,logs.size())):
 		var item:Array=logs[i]
-		row(h,Vector2(153,184+(i-top)*44),item[0],"完成" if item[1] else ("主线" if i<2 else "委托"),379,m.index==i,42,"%02d"%(i+1))
+		row(h,Vector2(153,184+(i-top)*44),item[0],"完成" if item[1] else ("追踪中" if g.tracker.IDS[i]==q.track else ("主线" if i in [0,1,22,26] else "委托")),379,m.index==i,42,"%02d"%(i+1))
 	h.draw_line(Vector2(567,188),Vector2(567,663),LINE,1.)
 	h._txt(Vector2(617,221),"CHAPTER     /     %02d"%(m.index+1),16,h.ICE)
 	h._txt(Vector2(615,282),active[0],35)
@@ -94,7 +94,9 @@ static func logbook(h,g)->void:
 	var who:String=q.log.partner()
 	h._txt(Vector2(617,597),"关系    /    "+("尚未确认恋爱关系" if who=="" else Story.NAME[who]+"   ·   恋人")+("    ·    夜市合照" if q.log.done("date") else ""),18,h.MUTED)
 	h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
-	h._txt(Vector2(158,723),"方向键    选择委托       E    追踪本区目标       Tab    返回       V    地图       L    货运",17,h.MUTED)
+	if not active[1] and m.tip=="":
+		h._txt(Vector2(617,679),g.tracker.preview(g,m.index),17,h.ICE)
+	h._txt(Vector2(158,723),"方向键    选择委托       E    跨区追踪或取消       Tab    返回       V    步行路线       L    货运",17,h.MUTED)
 	if g.menu.tip!="":
 		h.draw_rect(Rect2(127,653,1180,40),NIGHT)
 		h._txt(Vector2(616,681),g.menu.tip,18,h.GOLD)

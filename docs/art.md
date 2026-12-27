@@ -30,3 +30,7 @@ Godot 4.6 负责渲染和图集生成，GDToolkit 负责整理 GDScript 格式�
 在夜班泊位按两次 C 进入近景。主角、绫和后排的居民应有清晰的像素边缘。用 F3 开关景深，检查远景亮点和前景货箱的变化。亮灯的辉光独立保留。按 F2 可以隐藏任务栏。
 
 地图居民的眼睛位置记录在 actors/actor.gd 的 IRIS 表里，坐标使用原始图集的像素。更换素材时，先确定两个瞳孔的中心，再看最近镜头下是否对齐。actors/pixel.gdshader 把眼睛、衣料和单格描边放在同一采样网格上。ui/portrait.gdshader 单独控制对话立绘的网格。主角的动作图集由 tools/rig.gd 生成，修改居民坐标不会改变主角的动作帧。
+
+## 0.2.0 补充
+
+本版增加了原创植被与设施图集 uplands、solstice，远景 ring，居民 voyagers，装备 modules。素材通过图像生成辅助制作，使用工程中的图集区域与着色器显示。角色动作、怪物骨架轨迹和帧序在 tools 目录，运行时由 actors 目录调度。游戏风格参考未直接作为游戏素材使用。开发参考 Godot 官方示例 https://github.com/godotengine/godot-demo-projects 和官方文档 https://docs.godotengine.org/en/4.6/tutorials/io/saving_games.html 。
