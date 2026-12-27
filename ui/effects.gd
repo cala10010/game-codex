@@ -191,7 +191,9 @@ static func encounters(h,g)->void:
 		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
 	for impact in battle.hits:
 		var p:Vector2=h._pos(impact.pos)
-		if impact.type=="burst":
+		if impact.type=="block":
+			h.draw_arc(p,scale*1.48*(1.-impact.life/.38),0.,TAU,48,Color(GOLD,impact.life*2.5),3.,true)
+		elif impact.type=="burst":
 			var r:float=scale*battle.keeper.BURST_RANGE*(1.-impact.life/.52)
 			ellipse(h,p,r,Color(MOON,impact.life*1.84),5.)
 			ellipse(h,p,r*.93,Color(h.PEARL,impact.life*1.57),2.)
@@ -200,10 +202,13 @@ static func encounters(h,g)->void:
 		elif impact.type=="wave":
 			ellipse(h,p,scale*battle.DAMAGE_RADIUS*(1.-impact.life),Color(ORANGE,impact.life*2.),6.)
 		else:
+			var tone:=ORANGE if impact.type=="injury" else GOLD
+			if not g.cinematic and impact.has("amount"):
+				h._txt(p-Vector2(-18.,27.+(.34-impact.life)*89.),str(impact.amount),25 if impact.amount>=2 else 20,Color(h.PEARL,minf(1.,impact.life*6.)),true)
 			for i in range(11):
 				var u:=Vector2.from_angle(TAU*i/11.+.41)
 				var r:float=(.34-impact.life)*scale*2.37
-				h.draw_line(p+u*r,p+u*(r+6.+i%3),Color(GOLD,impact.life*2.9),2.3,true)
+				h.draw_line(p+u*r,p+u*(r+6.+i%3),Color(tone,impact.life*2.9),2.3,true)
 
 static func status(h,g)->void:
 	var q=g.journey
@@ -238,5 +243,5 @@ static func status(h,g)->void:
 	if q.log.done("oracle"):
 		var rest:float=g.encounters.keeper.cooldown
 		h._txt(Vector2(457,773),"G    回潮"+("   %.1f 秒"%rest if rest>0. else ""),18,h.ICE)
-	h._txt(Vector2(46,773),"J   刀击     K   脉冲     空格   闪避     H   进食",18)
+	h._txt(Vector2(46,773),"J 刀击   K 脉冲   Q 格挡   空格 闪避   H 进食",18)
 

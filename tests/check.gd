@@ -116,7 +116,9 @@ func test_all() -> void:
 		game.hero.position = game.drone.position
 		for i in range(3):
 			game.strike_cool = 0
+			game.motion.recovery=0.
 			game._strike()
+			game.motion.update(game,.15)
 		check(game.journey.won and game.drone == null, "Sentry disabled")
 		game._enter(true)
 		check(game.drone == null, "Sentry stays offline")

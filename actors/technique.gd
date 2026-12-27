@@ -1,0 +1,147 @@
+extends RefCounted
+## Resolve on the blade/beam contact frame. A single buffered tap covers the
+## end of recovery. A dodge or a hit cancels an unreleased weapon.
+var pending:=""
+var delay:=0.
+var recovery:=0.
+var buffered:=""
+var expiry:=0.
+var guard:=0.
+var guard_cool:=0.
+var counter:=0.
+var riposte:=0.
+var down:=0.
+var hurt:=0.
+var trail:=0.
+var aim:=Vector2.RIGHT
+var blade:=0
+
+func clear()->void:
+	pending=""
+	recovery=0.
+	buffered=""
+	guard=0.
+	guard_cool=0.
+	down=0.
+	counter=0.
+	riposte=0.
+	hurt=0.
+	trail=0.
+
+static func target_direction(g,enemy:Dictionary)->Vector2:
+	if not enemy.is_empty():
+		var d:Vector3=enemy.body.position-g.hero.position
+		var v:=Vector2(d.x,d.z)
+		if v.length_squared()>.0001:return v.normalized()
+	if g.hero.face.is_zero_approx():return Vector2.RIGHT
+	return g.hero.face
+
+func request(g,method:String,allow_buffer:=true)->void:
+	if g.panel!="" or g.health<1:return
+	var battle=g.encounters
+	var melee:bool=method=="slash"
+	var cooldown:float=g.strike_cool if melee else battle.gun_cool
+	var locked:float=maxf(maxf(recovery,cooldown),maxf(g.dash,guard))
+	if locked>0. or pending!="":
+		if allow_buffer and locked<.16:
+			expiry=.16
+			buffered=method
+		return
+	var enemy:Dictionary=battle.closest(g,2.67 if melee else battle.RANGE)
+	if not melee:
+		if enemy.is_empty():
+			g._note("射程内没有敌意目标。")
+			return
+		if battle.energy<battle.COST:
+			g._note("脉冲枪充能中。")
+			return
+	buffered=""
+	pending=method
+	aim=target_direction(g,enemy)
+	g.hero.face=aim
+	g.strike_dir=signf(aim.x) if absf(aim.x)>.001 else 1.
+	if melee:
+		blade=battle.combo%3
+		g.hero.play_pose(blade,aim)
+		g.strike_cool=.40 if blade==2 else .37
+		delay=.145 if blade==2 else .128
+		recovery=.263
+		g.audio.foley("swing",.94+blade*.084)
+	else:
+		g.hero.play_pose(3,aim)
+		delay=.073
+		battle.gun_cool=.43
+		recovery=.23
+
+func raise_guard(g)->void:
+	if guard_cool>0. or g.dash>0. or g.health<=0:return
+	pending=""
+	buffered=""
+	aim=target_direction(g,g.encounters.closest(g,6.6))
+	guard=.34
+	counter=.148
+	guard_cool=.79
+	g.hero.play_pose(5,aim)
+	g.audio.foley("draw")
+
+func dodge(g)->void:
+	guard=0.
+	pending=""
+	buffered=""
+	g.hero.play_pose(4,Vector2(g.dash_vector.x,g.dash_vector.z))
+	g.audio.foley("swing",1.37)
+
+func block(g)->bool:
+	if guard<=0.:return false
+	var b=g.encounters
+	var perfect:bool=counter>0.
+	if not perfect and b.energy<22.:return false
+	guard=0.
+	g.invincible=.4
+	b.energy=clampf(b.energy+(32. if perfect else -22.),0.,100.)
+	b.hits.append({"type":"block","pos":g.hero.position+Vector3.UP*.82,"life":.38})
+	g.audio.foley("clang",1.13 if perfect else .82)
+	if perfect:
+		b.overdrive=2.83
+		recovery=.0
+		g.strike_cool=0.
+		riposte=1.43
+		g._note("精准格挡    /    反击强化，脉冲回充")
+	return true
+
+func stagger(g)->void:
+	pending=""
+	buffered=""
+	guard=0.
+	aim=g.hero.face
+	hurt=.29
+	down=1.01 if g.health<=0 else 0.
+	g.hero.play_pose(7 if g.health<=0 else 6,aim)
+	g.audio.foley("fall" if down>0. else "hit")
+	g.encounters.hits.append({"type":"injury","pos":g.hero.position+Vector3.UP*.87,"life":.34})
+
+func update(g,dt:float)->void:
+	down=maxf(0.,down-dt)
+	hurt=maxf(0.,hurt-dt)
+	g.hero.pose_tick(dt)
+	if g.panel!="":return
+	trail=maxf(0.,trail-dt)
+	recovery=maxf(0.,recovery-dt)
+	guard=maxf(0.,guard-dt)
+	guard_cool=maxf(0.,guard_cool-dt)
+	counter=maxf(0.,counter-dt)
+	riposte=maxf(0.,riposte-dt)
+	if pending!="":
+		delay-=dt
+		if delay<=0.:
+			var skill:=pending
+			pending=""
+			if skill=="slash":
+				trail=.225
+				g.encounters.slash(g)
+			else:g.encounters.discharge_gun(g)
+	if buffered!="":
+		expiry-=dt
+		if expiry<=0.:buffered=""
+		else:request(g,buffered,false)
+

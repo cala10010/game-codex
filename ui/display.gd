@@ -105,10 +105,17 @@ func _draw() -> void:
 	if game.panel == "chat":
 		_chat()
 		return
+	if game.panel=="down" and game.motion.down>0.:
+		var dark:float=clampf(1.13-game.motion.down,0.,1.)
+		draw_rect(Rect2(0,0,1440,810),Color(.14,.02,.08,dark*.38))
+		if not game.cinematic:
+			_txt(Vector2(720,674),"救援信号已发出",21,Color(PEARL,dark),true)
+		return
 	if game.panel != "":
 		if not Pages.draw(self,game): _modal()
 		return
 	Effects.encounters(self,game)
+	game.remains.draw(self)
 	_combat()
 	if game.cinematic:
 		return
@@ -271,13 +278,22 @@ func _modal() -> void:
 
 func _combat() -> void:
 	var p := _pos(game.hero.position)
-	if game.strike_cool > .10:
-		var f: float = (.37 - game.strike_cool) / .27
-		var angle: float = (PI if game.strike_dir < 0 else 0.) + f * 2.4 - 1.2
+	var m=game.motion
+	if m.hurt>0.:
+		draw_texture_rect(vignette,Rect2(0,0,1440,810),false,Color(2.,.04,.02,m.hurt*2.1))
+	if m.guard>0.:
+		var mid:=p-Vector2(0,camera_scale()*.72)
+		draw_circle(mid,camera_scale()*.96,Color(.24,.78,1.,.15))
+		draw_arc(mid,camera_scale()*.96,0.,TAU,48,GOLD if m.counter>0. else ICE,3.,true)
+		for j in range(6):
+			_diamond(mid+Vector2.from_angle(t*3.+j*TAU/6.)*camera_scale()*.96,4.,ICE)
+	if m.trail>0.:
+		var f:float=1.-m.trail/.225
+		var angle:float=atan2(m.aim.y*.61,m.aim.x)+(f*2.16-.99)*(1. if m.blade!=1 else -1.)
 		for i in range(4):
 			draw_arc(
 				p - Vector2(0, camera_scale()*.67),
-				camera_scale() * (1.37 + i * .064),
+				camera_scale() * ((1.13 if m.blade!=2 else 1.61) + i * .051),
 				angle - 1.1,
 				angle + .41,
 				26,

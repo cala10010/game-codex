@@ -103,6 +103,7 @@ func update(g,dt:float)->void:
 	var battle=g.encounters
 	if battle.mobs.is_empty():
 		if wave>=WAVES.size():
+			if not g.remains.items.is_empty():return
 			end(g,true)
 			return
 		if wave>salvaged_wave:

@@ -109,6 +109,17 @@ func _process(delta: float) -> void:
 		time_left = 2.81 if location in ["zero","vault"] else (2.1 if planet else 1.22)
 
 
+func foley(id:String,pitch:=1.,db:=-10.)->void:
+	if silent:return
+	if not buffer.has(id):buffer[id]=_sample(preload("res://core/foley.gd").make(id))
+	var voice:=AudioStreamPlayer.new()
+	voice.stream=buffer[id]
+	voice.pitch_scale=pitch
+	voice.volume_db=db
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
 func chime(id: String) -> void:
 	if silent:
 		return

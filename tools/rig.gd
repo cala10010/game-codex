@@ -61,7 +61,7 @@ func pose(idx: int) -> void:
 	var walking := idx != 0
 	var sway := sin(TAU * u) if walking else 0.
 	var bob := 19. * cos(2. * TAU * u) if walking else -8.
-	var center3 := Vector3(13. * sway, 494. - bob, 0.)
+	var center3 := stance(Vector3(13. * sway, 494. - bob, 0.))
 	if strike >= 0:
 		center3.y -= 36. * sin(strike * PI)
 		center3.z += 48. * sin(strike * PI)
@@ -70,7 +70,7 @@ func pose(idx: int) -> void:
 	leg(far_side, u, walking, center3, false)
 	leg(-far_side, u, walking, center3, true)
 	arm(far_side, u, walking, center3, false)
-	var lean := (-.037 * lateral + .018 * sway) if walking else 0.
+	var lean := lean_angle() + ((-.037 * lateral + .018 * sway) if walking else 0.)
 	if strike >= 0:
 		lean -= .15 * sin(strike * PI)
 	if front > .2:
@@ -172,12 +172,12 @@ func leg(s: float, u: float, walk: bool, base: Vector3, near: bool) -> void:
 	var forward := 174. * (1. - 2. * phase if phase <= 1. else -cos(PI * swing)) if walk else 0.
 	var rise := 94. * pow(maxf(0., sin(PI * swing)), 1.35) if walk else 0.
 	var hip := base + Vector3(54. * s, 0, forward * .09)
-	var ankle := Vector3((66. if walk else 80.) * s, 88. + rise, forward)
+	var ankle := foot(s, Vector3((66. if walk else 80.) * s, 88. + rise, forward))
 	var span := ankle - hip
 	var lng := span.length()
 	var along: float = clampf((lng * lng + 207. * 207. - 229. * 229.) / (2. * lng), 0., 207.)
 	var bend := sqrt(maxf(0., 207. * 207. - along * along))
-	if not walk:
+	if not walk and not keyed_pose:
 		bend = 14.
 	var knee := hip + span.normalized() * along + Vector3(0, span.z, -span.y).normalized() * bend
 	var a := project(hip)
@@ -281,9 +281,15 @@ func arm(s: float, u: float, walk: bool, base: Vector3, near: bool) -> void:
 		else:
 			wrist.z -= 115. * arc
 			elbow.z -= 62. * arc
+	if keyed_pose:
+		var points:=reach(s,near,shoulder,elbow,wrist)
+		shoulder=points[0]
+		elbow=points[1]
+		wrist=points[2]
 	var x := project(shoulder)
 	var e := project(elbow)
 	var w := project(wrist)
+	if keyed_pose:equipment(near,w)
 	var shade := 1. if near else .8
 	var flip: float = 1. if s * front <= 0 else -1.
 	if lateral > .9:
@@ -294,7 +300,7 @@ func arm(s: float, u: float, walk: bool, base: Vector3, near: bool) -> void:
 		Vector2(146, 434),
 		[104, 416, 180, 424, 152, 516, 172, 528, 168, 598, 146, 628, 96, 610, 88, 509],
 		shade,
-		1.,
+		maxf(.51,e.distance_to(w)/158.) if keyed_pose else 1.,
 		flip
 	)
 	piece(
@@ -303,6 +309,15 @@ func arm(s: float, u: float, walk: bool, base: Vector3, near: bool) -> void:
 		Vector2(177, 302),
 		[137, 269, 199, 261, 222, 304, 197, 385, 186, 434, 167, 461, 96, 445, 96, 390],
 		shade,
-		1.,
+		maxf(.52,x.distance_to(e)/139.) if keyed_pose else 1.,
 		flip
 	)
+
+# Additional poses may override the anatomical landmarks. Walking stays
+# independent from equipment and all action clips retain the old face.
+var keyed_pose:=false
+func stance(base:Vector3)->Vector3:return base
+func foot(_side:float,p:Vector3)->Vector3:return p
+func lean_angle()->float:return 0.
+func reach(_side:float,_near:bool,a:Vector3,b:Vector3,c:Vector3)->Array:return [a,b,c]
+func equipment(_near:bool,_wrist:Vector2)->void:pass

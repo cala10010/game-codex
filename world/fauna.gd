@@ -2,6 +2,7 @@ extends RefCounted
 ## Species and their restored habitats. All sightings use persistent clock
 ## time. Leaving an area or opening the map cannot reroll an observation.
 const Props=preload("res://world/props.gd")
+const Puppet=preload("res://actors/puppet.gd")
 const HOME={
 	"axolotl":["forest",Vector2(.1,2.46),1.12],
 	"otter":["dam",Vector2(-1.87,4.67),1.39],
@@ -28,7 +29,8 @@ func load_area(g)->void:
 		var root:=Node3D.new()
 		g.site.add_child(root)
 		root.position=g.at(data[1])
-		var sprite:=Props.place(root,species,Vector3.ZERO,data[2],Color.WHITE,.33)
+		var sprite:=Puppet.make(root,species,data[2])
+		Props.shade(root,Vector3.ZERO,data[2],.33)
 		residents[species]={"node":root,"sprite":sprite,"home":root.position}
 	update(g)
 
@@ -47,6 +49,8 @@ func update(g)->void:
 		var t:float=f.seconds
 		var base:Vector3=entry.home
 		var close:bool=animal.position.distance_to(g.hero.position)<1.48
+		var phase:float=t*{"axolotl":1.38,"otter":1.62,"goldwing":3.01}[species]
+		Puppet.set_frame(sprite,0,fposmod(phase,1.))
 		match species:
 			"goldwing":
 				animal.position=g.site.ground(base+Vector3(.76*cos(t*.9),0.,sin(t*.67)*.44))

@@ -19,6 +19,9 @@ var journal=Journal
 var menu:=Expedition.new()
 var ecology:=Ecology.new()
 var encounters:=Encounters.new()
+var remains:=preload("res://actors/remains.gd").new()
+var motion:=preload("res://actors/technique.gd").new()
+var footfall:=0.
 const Encore=preload("res://core/encore.gd")
 const Yard=preload("res://world/outpost.gd")
 var builder=preload("res://core/construction.gd").new()
@@ -232,7 +235,7 @@ func game_start() -> void:
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature"]:
+		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -247,6 +250,8 @@ func _enter(wet: bool) -> void:
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	menu.focus=""
 	watch.clear()
+	motion.clear()
+	remains.clear()
 	menu.series=""
 	show_time=0.
 	journey.zone = zone
@@ -568,6 +573,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			key = KEY_ESCAPE if panel != "" else KEY_SPACE
 	else:
 		return
+	if panel=="down" and motion.down>0.:return
 	if key == KEY_F3:
 		use_focus = not use_focus
 		$Lens/Focus.material.set_shader_parameter("use_focus", use_focus)
@@ -628,6 +634,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_interact(nearby)
 		KEY_P:toggle_pet()
 		KEY_G:encounters.keeper.burst(self)
+		KEY_Q:motion.raise_guard(self)
 		KEY_K:
 			encounters.fire(self)
 		KEY_ESCAPE:
@@ -646,19 +653,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				dash = .18
 				invincible = .3
 				dash_cool = .54 if journey.log.done("race") else .74
-				audio.chime("dash")
+				motion.dodge(self)
 		KEY_J, KEY_F:
 			_strike()
 
 
 func _strike() -> void:
-	if strike_cool > 0:
-		return
-	strike_cool = .37
-	hero.attack = .32
-	strike_dir = 1. if hero.face.x >= 0 else -1.
-	audio.chime("swing")
-	encounters.slash(self)
+	motion.request(self,"slash")
 
 
 func _sheltered() -> bool:
@@ -681,7 +682,7 @@ func environment(dt:float)->void:
 	var f=journey.field
 	f.insulated=journey.log.done("sightings")
 	if f.climate(dt,journey.zone,_sheltered()):
-		_hurt()
+		_hurt(false)
 		_note("饥饿或失温    /    H 吃热饭，去树下、旅店或暖炉边保温")
 	var underground:=journey.zone in ["vault","sanctum"]
 	var outdoors:bool=on_planet and not underground
@@ -736,18 +737,20 @@ func _move(distance: Vector3) -> void:
 				hero.position = site.ground(p)
 
 
-func _hurt() -> void:
-	if invincible > 0:
+func _hurt(blockable:=true) -> void:
+	if invincible > 0 or health<=0 or (blockable and motion.block(self)):
 		return
 	health -= 1
 	invincible = 1.22
 	hero.flash = .28
-	audio.chime("hit")
+	motion.stagger(self)
 	if health <= 0:
 		panel = "down"
 
 
 func _physics_process(dt: float) -> void:
+	if panel in ["","down"]:remains.update(dt)
+	if panel=="down":motion.update(self,dt)
 	if panel != "":
 		hero.moving = false
 		if panel=="helm":nav.update(self,dt,_direction().z)
@@ -780,7 +783,13 @@ func _physics_process(dt: float) -> void:
 		hero.face = Vector2(move.x, move.z)
 		var speed:float=journey.base.speed(hero.position) if journey.zone=="bank" else 1.
 		_move(move * dt * (12. if dash > 0 else 2.22*speed))
-	hero.advance_step(prev.distance_to(hero.position))
+	var walked:=prev.distance_to(hero.position)
+	hero.advance_step(walked)
+	footfall+=walked
+	if footfall>=.55 and dash<=0.:
+		footfall=0.
+		if is_instance_valid(audio):audio.foley("step",.83 if on_planet else 1.25,-24.)
+	motion.update(self,dt)
 	encounters.update(self,dt)
 	watch.update(self,dt)
 	if panel!="":return
@@ -789,7 +798,7 @@ func _physics_process(dt: float) -> void:
 			_hurt()
 		flood = fmod(anim_time, 7.)
 		if flood > 6. and absf(hero.position.x) < 2.35 and hero.position.z > 2.55 and invincible <= 0:
-			_hurt()
+			_hurt(false)
 			hero.position.x = -2.56 if hero.position.x < 0 else 2.56
 			_note("排水渠泄洪！等水退去，或用空格闪避。")
 	if cat and journey.freight.following:

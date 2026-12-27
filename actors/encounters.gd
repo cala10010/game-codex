@@ -2,6 +2,7 @@ extends RefCounted
 ## Short, telegraphed encounters. Coordinates are metres on the XZ plane,
 ## so dodging and projectiles have identical timing at every zoom.
 const Props=preload("res://world/props.gd")
+const Puppet=preload("res://actors/puppet.gd")
 const DAMAGE_RADIUS=2.43
 const RANGE=7.8
 const WARDEN_HP=11
@@ -45,12 +46,12 @@ func add(g,id:String,where:Vector2)->void:
 	root.position=g.at(where)
 	var kind:String={"guardian":"warden","ram":"ram","jelly":"jelly","oracle":"oracle"}.get(id,"moth")
 	var size:float={"warden":3.14,"ram":1.69,"jelly":1.23,"oracle":3.98}.get(kind,1.33)
-	var mon:=Props.place(root,kind,Vector3.ZERO,size,Color.WHITE,0.)
+	var mon:=Puppet.make(root,kind,size)
 	Props.shade(root,Vector3.ZERO,size*1.07,.84 if boss else .43)
 	var hp:int={"warden":WARDEN_HP,"jelly":3,"ram":4,"oracle":23}.get(kind,4)
 	mobs.append({"body":root,"sprite":mon,"id":id,"home":root.position,"hp":hp,"max":hp,
 		"boss":boss,"rush":0.,"origin":root.position,"windup":0.,"hit":0.,"timer":1.4,"target":root.position,"phase":0,
-		"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
+		"release":0.,"primed":false,"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
 
 func update(g,dt:float)->void:
 	keeper.cooldown=maxf(0.,keeper.cooldown-dt)
@@ -125,6 +126,10 @@ func update(g,dt:float)->void:
 			mon.target=body.position if mon.attack==1 else g.hero.position
 			g.audio.chime("alert")
 
+	for mon in mobs:
+		Puppet.enemy(mon,dt)
+	if g.drone:Puppet.sentry(g.drone,g.sentry)
+
 static func flat(a:Vector3,b:Vector3)->float:
 	return Vector2(a.x-b.x,a.z-b.z).length()
 
@@ -169,6 +174,9 @@ func slash(g)->void:
 	combo_time=.92
 	energy=minf(100.,energy+7.)
 	var strength:=2 if combo==3 or overdrive>0. else 1
+	if g.motion.riposte>0.:
+		strength+=1
+		g.motion.riposte=0.
 	hit(g,enemy,strength)
 	if combo==3:
 		hits.append({"pos":g.hero.position,"life":.32,"type":"combo"})
@@ -182,11 +190,13 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	if turn:
 		if absf(dx)>.01:g.strike_dir=signf(dx)
 		g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
-	hits.append({"pos":p+Vector3.UP*1.22,"life":.34,"type":"hit"})
+	hits.append({"pos":p+Vector3.UP*1.22,"life":.34,"type":"hit","amount":amount})
+	g.audio.foley("hit",1.41 if amount==1 else .93,-13.)
 	if mon.id=="drone":
 		g.drone.flash=.17
 		g.sentry.hp-=amount
 		if g.sentry.hp<=0:
+			g.remains.end_pose(g,g.drone.sprite,p)
 			g.drone.queue_free()
 			g.drone=null
 			g.journey.won=true
@@ -195,9 +205,10 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 			g._note("巡检机停止运转    /    电池 × 1    废合金 × 2")
 			g.audio.chime("found")
 		return
-	mon.hit=.13
+	mon.hit=.17
 	mon.hp-=amount
 	if mon.hp>0: return
+	g.remains.end_pose(g,mon.sprite,p)
 	if mon.id in ["ram","jelly"]:
 		mon.body.queue_free()
 		mobs.erase(mon)
@@ -217,7 +228,9 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 		g.audio.chime("found")
 
 func fire(g)->void:
-	if gun_cool>0.: return
+	g.motion.request(g,"pulse")
+
+func discharge_gun(g)->void:
 	var target:=closest(g,RANGE)
 	if target.is_empty():
 		g._note("射程内没有敌意目标。")
@@ -226,9 +239,7 @@ func fire(g)->void:
 		g._note("脉冲枪充能中。")
 		return
 	energy-=COST
-	gun_cool=.43
-	g.hero.attack=.16
-	g.audio.chime("gun")
+	g.audio.foley("gun")
 	var start:Vector3=g.hero.position+Vector3.UP*1.02
 	var end:Vector3=target.body.position+Vector3.UP*1.23
 	beams.append({"start":start,"end":end,"life":.18})
@@ -237,7 +248,10 @@ func fire(g)->void:
 func stop_guardian(g,peaceful:bool)->void:
 	var q=g.journey
 	if not q.log.mark("guardian"): return
-	if peaceful: q.log.mark("bypass")
+	if peaceful:
+		q.log.mark("bypass")
+		for mon in mobs:
+			if mon.id=="guardian":g.remains.end_pose(g,mon.sprite,mon.body.position,true)
 	q.field.give({"cell":2,"alloy":4,"glass":1})
 	q.save()
 	g.refresh_scenery()

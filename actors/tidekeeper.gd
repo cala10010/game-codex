@@ -107,6 +107,7 @@ func resolve(g,peace:bool)->void:
 	if not q.log.mark("oracle"):return
 	if peace:q.log.mark("chorus")
 	for mon in g.encounters.mobs:
+		if peace:g.remains.end_pose(g,mon.sprite,mon.body.position,true)
 		mon.body.queue_free()
 	g.encounters.mobs.clear()
 	g.encounters.shots.clear()

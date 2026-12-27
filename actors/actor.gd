@@ -3,6 +3,11 @@ extends Node3D
 const PILOT = preload("res://assets/pilot.png")
 const CREW = preload("res://assets/friends.png")
 const Props = preload("res://world/props.gd")
+const Poses=preload("res://actors/poses.gd")
+const ACTIONS=[preload("res://assets/pilot_weapons.png"),preload("res://assets/pilot_states.png")]
+var clip_index:=-1
+var clip_age:=0.
+var clip_facing:=0
 const WALK = preload("res://assets/pilot_steps.png")
 # Feet travel 34.8 atlas pixels in half a cycle. The world-space stride matches that travel.
 const CELL := Vector2(104., 128.)
@@ -143,11 +148,7 @@ func setup(who: String, spot: Vector3) -> void:
 		sprite.offset.y = 25
 		_cat_pose()
 	else:
-		sprite.texture = Props.ATLAS
-		sprite.region_rect = Props.FRAMES[kind]
-		sprite.offset.y = 190.
-		sprite.pixel_size = height / 398.
-		Props.cutout(sprite, Props.ATLAS)
+		preload("res://actors/puppet.gd").bind(sprite,kind,1.36)
 	_shadow()
 
 
@@ -205,7 +206,38 @@ func _cat_pose() -> void:
 	sprite.region_rect = Rect2(frame * 72, cat_clip * 60, 72, 60)
 
 
+func play_pose(index:int,direction:Vector2)->void:
+	if clip_index==7 and index!=7:return
+	if clip_index==6 and clip_age<.084 and index<4:return
+	clip_index=index
+	clip_age=0.
+	clip_facing=posmod(roundi(atan2(direction.x,direction.y)*4./PI),8)
+	attack=Poses.TIMING[index] if index<4 else 0.
+	_pose(0)
+
+func pose_tick(dt:float)->void:
+	if clip_index<0:return
+	clip_age+=dt
+	if clip_age>=Poses.TIMING[clip_index] and clip_index!=7:
+		clip_index=-1
+		attack=0.
+	_pose(1+int(step_phase*16.) if moving else 0)
+
 func _pose(idx: int) -> void:
+	if clip_index>=0:
+		var sheet:Texture2D=ACTIONS[int(clip_index/4)]
+		if sprite.texture!=sheet:
+			sprite.texture=sheet
+			sprite.material_override.set_shader_parameter("sheet_tex",sheet)
+			sprite.material_override.set_shader_parameter("lift",0.)
+			sprite.offset.y=Poses.SOLE.y-Poses.TILE.y*.5
+		var i:=floori(clip_age*Poses.FRAMES/Poses.TIMING[clip_index])
+		sprite.region_rect=Poses.tile(clip_index,clip_facing,i)
+		return
+	if sprite.texture!=WALK:
+		sprite.texture=WALK
+		sprite.material_override.set_shader_parameter("sheet_tex",WALK)
+		sprite.offset.y=50
 	var row := posmod(roundi(atan2(face.x, face.y) * 4. / PI), 8)
 	if attack > 0:
 		idx = 17 + clampi(int((.32 - attack) * 25.), 0, 7)
@@ -239,7 +271,7 @@ func _process(dt: float) -> void:
 	breath = snappedf(pulse * (1.32 if height < 1.14 else 1.86), .25)
 	if kind == "hero":
 		_pose(1 + int(step_phase * 16.) if moving else 0)
-		if attack > 0. or moving:
+		if attack > 0. or moving or clip_index>=0:
 			breath = 0.
 		sprite.material_override.set_shader_parameter("lift", breath)
 		return
