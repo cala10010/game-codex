@@ -60,6 +60,7 @@ static func entries(g)->Array:
 	var aya_target:String="aya"
 	if log.done("gift") and not log.done("model"): aya_target="note"
 	if log.answers.has("aya") and not log.done("dinner"): aya_target="ahe"
+	var guide:Array=g.accord.step(q)
 	return [
 		["灯塔七号",q.stage==4,current,clues,signal_target],
 		["三百年的回信",log.done("report"),log.next_step() if q.stage==4 else "交付旧信后，白塔的邮路会开放","白塔中央站的邮务员能辨认旧邮戳。零号站空无一人，长椅下还存着最后一班撤离船留下的口粮。",second],
@@ -82,6 +83,12 @@ static func entries(g)->Array:
 		["窗台以下的乘客",log.done("ticket"),"从潮下秘库东北门进入停摆天穹" if not log.done("oracle") else ("把旧船票交给滴水镇的何伯" if log.done("second_hand") else "查看守望者身下的钟心"),"守望者会预判你的落脚点。可以击败它，也可以按月、日、星的顺序拨动钟盘。回潮可清除身边的飞弹。","ferryman" if log.done("second_hand") else ("inner" if q.zone!="sanctum" else g.encounters.keeper.target(g))],
 		["营火的方向",log.done("homeland"),g.Site.Frontier.objective(q),"从南滩东南角或云轨断崖进入风息原。西桥常开。井架边能开采辉铜矿，北岸夜里可收获更多孢子。",g.Site.Frontier.start(g)],
 		["新桥，旧河",log.done("planks"),"在风息原东桥任一端安装三块合金和两份树脂","两岸的树脂能加固旧索，带上材料走到桥头就能开始修复。","wild_boards"],
-		["沿途捎件",q.freight.total>0,"货运台已完成 %d 单"%q.freight.total,"按 L 选择要捎带的货物。带齐物资再去指定区域找收件人。明晨可以再接同一单。","board"]
+		["沿途捎件",q.freight.total>0,"货运台已完成 %d 单"%q.freight.total,"按 L 选择要捎带的货物。带齐物资再去指定区域找收件人。明晨可以再接同一单。","board"],
+		["存信人",log.done("stored"),"露弥已经自己写了落款" if log.done("stored") else guide[2],"把回信交给绫，回到白塔邮务大厅。东南长椅上压着一叠未投递档案，其中一份写着你家的呼号。",guide[1]],
+		["第十七艘船",log.done("ring_trust"),"把拓印给塞琳" if log.done("signatures") else ("查看滴水镇北岸的寄宿簿" if log.done("writ") else "在长夏号拜访露弥、塞琳"),"她知道第十七艘船是怎样离开的。她想知道的，是那些人怎样到达。","arrival_book" if log.done("writ") and not log.done("signatures") else "selene"],
+		["两双碗筷",log.done("table_for_two"),"把面送去长夏号" if log.done("takeaway") else ("灯塔七号面摊东南角的旧食盒" if log.done("empty_bowl") else "去长夏号柑橘摊前找莱恩"),"锅里有两个人的份。另一副筷子，从来都没有用过。","spare_bowl" if log.done("empty_bowl") and not log.done("takeaway") else "rian"],
+		["湖畔三号室",log.done("ring_home"),"在房里邀朋友喝汽水" if log.done("room") else "长夏号东侧，租下橘子树旁的房间","可更换摆设、留影、等天亮。露弥的记忆归还后也能和她一起过个下午。","apartment"],
+		["星门的去向",log.done("return_beacon"),guide[2],"存信人交出旧格式后，去零号站东侧上廊桥。帮过的聚落会捎来自己的意见，协议将改变接驳航班或投递方式。",guide[1]],
+		["写给岑野的信",log.done("final_post"),"去长夏号湖畔三号室翻看信箱" if log.done("return_beacon") else "签署星门公约后将有一封回信","每一种公约，都有不同的回执。","apartment"]
 	]
 

@@ -42,6 +42,9 @@ const FIXTURES = preload("res://assets/fixtures.png")
 const THEATRE = preload("res://assets/theatre.png")
 # Texture cutout and the last visible row. Store both to keep soles on the floor.
 const PIECES = {
+	"villa":[Rect2(22,6,457,494),485],"citrus":[Rect2(546,10,438,488),486],
+	"parlor":[Rect2(1025,3,505,496),485],"fountain":[Rect2(19,516,471,493),993],
+	"telescope":[Rect2(564,513,416,496),993],"orrery":[Rect2(1077,525,406,481),989],
 	"maple":[Rect2(2,17,496,456),450],"fungus":[Rect2(531,19,469,456),447],
 	"derrick":[Rect2(1030,20,504,451),449],"ore":[Rect2(22,596,467,372),926],
 	"glasshouse":[Rect2(519,516,498,456),950],"dish":[Rect2(1137,525,305,465),963],
@@ -114,6 +117,7 @@ static func place(
 
 
 static func sheet_for(id: String) -> Texture2D:
+	if id in ["villa","citrus","parlor","fountain","telescope","orrery"]:return preload("res://assets/solstice.png")
 	if id in ["maple","fungus","derrick","ore","glasshouse","dish"]:return preload("res://assets/uplands.png")
 	if id in ["turret","catcher","solar","hut","benchkit","nursery"]: return preload("res://assets/works.png")
 	if id in ["ram","jelly","oracle","axolotl","otter","goldwing"]: return preload("res://assets/wildlife.png")

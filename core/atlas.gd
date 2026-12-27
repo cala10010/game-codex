@@ -2,10 +2,12 @@ extends RefCounted
 ## A chart entry can exist before its landing scene. Only entries with a matching
 ## arrival in ARRIVALS and a satisfied clearance check can start a flight.
 const CHART = [
-	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss","ark"
+	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss","ark","summer"
 ]
 const SURFACE = ["wild","pump","haven","dam","vault","forest","ridge","bank","sanctum"]
 const PLACES = {
+	"summer":["长夏号","湖畔鹊桥","SOLSTICE   /   17"],
+	"gate":["零号观测站","回声廊桥","RETURN   /   00"],
 	"wild":["弥雨星","风息原","MIYU   /   16"],
 	"sanctum":["弥雨星","停摆天穹","MIYU   /   14"],
 	"bank":["弥雨星","南滩营地","MIYU   /   15"],
@@ -21,6 +23,7 @@ const PLACES = {
 	"zero":["零号观测站","失温花园","ECHO   /   00"]
 }
 const ARRIVALS = {
+	"summer":Vector2(-12.84,2.17),"gate":Vector2(-11.04,2.45),
 	"wild":Vector2(-50.26,22.48),
 	"sanctum":Vector2(-11.31,2.34),
 	"bank":Vector2(-13.11,4.41),
@@ -32,6 +35,7 @@ const ARRIVALS = {
 	"tower":Vector2(-8.5,2.4), "zero":Vector2(-9.,2.45)
 }
 const EDGES = {
+	"summer":Vector2(-18.,18.),"gate":Vector2(-15.,15.),
 	"wild":Vector2(-54.,54.),
 	"sanctum":Vector2(-15.,15.),
 	"bank":Vector2(-17.,17.),
@@ -44,6 +48,7 @@ const EDGES = {
 }
 # Name, settlement, terrain rule, local hook, map tint, coordinates.
 const WORLDS = {
+	"summer":["长夏号","移动殖民城 · 人工湖","季节轮换，湖畔公寓可租住","从船尾望去，下一个清晨就挂在湖水对面。","ffd166",Vector2(704,398)],
  "ark":["洄游号","迁徙母舰 · 鲸背夜市","巡回商船、货运和飞行挑战","一个移动的家。集市里的窗口能望见十二条船的灯。","f4bb9c",Vector2(468,357)],
 	"port":["灯塔七号","边港空间站","生活区安全，补给免费","往西穿过面摊，是剧场和夜间电台。","ffbc70",Vector2(290,345)],
 	"pump":["弥雨星","开拓聚落 · 滴水镇","雨天失温，水闸定时泄洪","穿过泵站东闸可到镇上。备好干粮和暖炉。","51dfcc",Vector2(541,492)],
@@ -67,12 +72,16 @@ static func locked(id: String, q) -> String:
 		return "先去面摊旁找绫"
 	if id in ["tower","ark"] and q.stage < 4:
 		return "向绫交付旧信后通航"
+	if id=="summer" and not q.log.done("manifest"):return "回信后去白塔核查未投递档案"
 	if id == "zero" and not q.log.done("address"):
 		return "在白塔查出失效邮戳"
 	return ""
 
 
 static func default_route(q) -> String:
+	if q.zone=="summer" and q.log.done("stored"):return "zero"
+	if q.zone=="tower" and q.log.done("manifest"):return "summer"
+	if q.zone=="port" and q.log.done("report") and not q.log.done("manifest"):return "tower"
 	if q.zone == "pump":
 		return "port"
 	if q.zone == "tower" and q.log.done("address") and not q.log.done("reply"):
@@ -86,6 +95,8 @@ static func default_route(q) -> String:
 
 static func photo(id: String) -> Rect2:
 	match id:
+		"summer":return Rect2(2,3,1532,331)
+		"gate":return Rect2(2,346,1532,329)
 		"wild":return Rect2(2,685,1532,337)
 		"sanctum":return Rect2(2,346,1532,331)
 		"bank":return Rect2(2,2,1532,333)

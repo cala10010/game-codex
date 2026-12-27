@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var accord:=preload("res://core/accord.gd").new()
 var journal=Journal
 var menu:=Expedition.new()
 var ecology:=Ecology.new()
@@ -195,6 +196,8 @@ func _camera(dt: float, snap: bool = false) -> void:
 	elif journey.zone=="wild":
 		target.z=clampf(p.z-1.53,-29.,27.) if zoom>=10. else p.z-1.21
 		target.y=p.y*.77
+	elif journey.zone=="summer":
+		target.z=clampf(-1.98+(.43*(p.z-1.35)),-3.86,-.25) if zoom>=10. else p.z-1.44
 	elif journey.zone=="bank" and zoom>=10.:
 		target.z=clampf(p.z-1.46,-4.,5.69)
 	elif journey.zone=="forest" and zoom>=10.:
@@ -225,10 +228,15 @@ func _camera(dt: float, snap: bool = false) -> void:
 	var wide := journey.zone in ["port","pump","dam"]
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
 	sky.position = Vector3(snappedf(-cam_target.x * .004 * camera.size,step), .206*camera.size, -60.)
+	if journey.zone=="summer":
+		sky.pixel_size=camera.size/810.*1.093
+		sky.position.y=.285*camera.size
 	if journey.zone=="bank" and journey.log.done("farewell"):
 		var crop:=Rect2(2,687,1532,332) if journey.field.night() else Atlas.photo("bank")
 		if sky.region_rect!=crop:sky.region_rect=crop
-	if journey.zone=="sanctum":
+	if journey.zone=="summer":
+		sky.modulate=Color("fff1d6")
+	elif journey.zone=="sanctum":
 		sky.modulate=Color("fff0dc")
 	elif journey.zone=="vault":
 		sky.modulate = Color("9ba5cd")
@@ -246,9 +254,10 @@ func game_start() -> void:
 	hud.game = self
 	add_child(audio)
 	_visit(journey.zone,Vector2.INF,true)
+	if journey.recovered:_note("已从备用档恢复进度。")
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo","wildview","rackview"]:
+		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature","dojo","wildview","rackview","lakeview","accordview"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -391,6 +400,10 @@ func _update_targets() -> void:
 		if journey.log.done("show"): target_id="" if journey.log.done("air") else "xiaoye"
 	if journey.zone=="port" and journey.log.done("report") and not journey.log.done("farewell") and hero.position.x> -12.:
 		target_id="captain" if not journey.log.done("convoy") or journey.log.done("defense") else "ship"
+	if journey.zone in ["summer","gate"]:target_id=accord.suggested(journey)
+	if journey.zone=="tower" and journey.log.done("report") and not journey.log.done("manifest"):target_id="ledger"
+	if journey.zone=="zero" and journey.log.done("stored"):target_id="gate_link"
+	if journey.zone=="port" and journey.log.done("farewell") and hero.position.x>=-12. and not journey.log.done("return_beacon"):target_id="ship"
 	if menu.focus!="":
 		if menu.focus in poi: target_id=menu.focus
 		else: menu.focus=""
@@ -437,6 +450,7 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if accord.open(self,id):return
 	if backcountry.use(self,id):return
 	if ecology.fauna.use(self,id):return
 	if encounters.keeper.use(self,id):return
@@ -504,6 +518,7 @@ func _advance() -> void:
 		if not pages.is_empty():
 			nod_speaker()
 			return
+		if accord.after(self,action):return
 		if Episodes.after(self,action): return
 		Ecology.after(self,action)
 		backcountry.after(self,action)
@@ -568,8 +583,12 @@ func _advance() -> void:
 			audio.chime("found")
 	elif panel == "reset":
 		var test_mode := journey.test_mode
+		var last_save:=journey.serial
 		journey = Quest.new()
+		journey.serial=last_save
 		menu=Expedition.new()
+		accord=preload("res://core/accord.gd").new()
+		workbench=preload("res://core/workbench.gd").new()
 		encounters=Encounters.new()
 		journey.test_mode = test_mode
 		view_mode = 0
@@ -615,6 +634,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if watch.active and panel=="pause" and key==KEY_Y:
 		watch.end(self,false)
+		return
+	if panel in accord.PANELS:
+		accord.steer(self,key)
 		return
 	if panel=="rack":
 		workbench.handle(self,key)

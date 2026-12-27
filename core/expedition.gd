@@ -42,6 +42,9 @@ func use(g, id: String) -> bool:
 		g._update_targets()
 		return true
 	if id in Places.LINKS:
+		if id=="gate_link" and not log.done("stored"):
+			g._note("廊桥缺少存信人的许可。回信后到白塔东侧查档案。")
+			return true
 		if id=="inner" and not log.done("seed"):
 			g._note("石门锁住了。打开秘库东侧的古种箱，看看有没有钥匙。")
 			return true

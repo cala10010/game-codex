@@ -7,6 +7,13 @@ var echo:=false
 
 func shield(g)->bool:
 	var t:Dictionary=g.journey.kit.timers
+	if t.lesson>0.:
+		t.lesson=0.
+		g.motion.guard=.2
+		g.motion.counter=.17
+		g.motion.block(g)
+		echo=true
+		return true
 	if t.shield<=0.:return false
 	t.shield=0.
 	echo=true
@@ -100,6 +107,9 @@ func support(g)->void:
 		"aya":
 			g.invincible=maxf(2.,g.invincible)
 			Kit.heal(g,2)
+			for mon in b.mobs:
+				if b.flat(mon.body.position,g.hero.position)<=4.8:slow(g,mon,1.8)
+			if is_instance_valid(g.drone) and b.flat(g.drone.position,g.hero.position)<=4.8:g.sentry.chill=1.8
 		"xiaoye":
 			deflect(g,1000.)
 			for mon in b.mobs:
@@ -120,6 +130,8 @@ func support(g)->void:
 				b.overdrive=6.
 				g.motion.riposte=6.
 		"selene":t.shield=15.
+		"rian":t.lesson=4.
+		"lumi":b.energy=minf(100.,b.energy+maxi(35,12*deflect(g,1000.)))
 	t.support=Kit.CREW[id][4]
 	g.audio.chime("studio")
 	b.hits.append({"type":"radio","pos":g.hero.position,"life":.8})

@@ -100,6 +100,9 @@ func _draw() -> void:
 	if game.panel in ["flight","helm"]:
 		Fleet.background(self,game)
 		return
+	if game.panel in game.accord.PANELS:
+		preload("res://ui/accord.gd").draw(self,game)
+		return
 	if game.panel=="rack":
 		preload("res://ui/workshop.gd").page(self,game)
 		return
@@ -158,6 +161,7 @@ func _draw() -> void:
 		draw_rect(Rect2(p.x - w / 2 + 8, p.y - 21, 28, 28), GOLD)
 		draw_string(FONT, Vector2(p.x - w / 2 + 16, p.y - 1), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
 		_txt(Vector2(p.x - w / 2 + 47, p.y), text, 19)
+	if game.journey.write_failed:_txt(Vector2(720,732),"存档未写入，请检查存储空间。",17,GOLD,true)
 	if game.notice_life > 0:
 		var w := FONT.get_string_size(game.notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		draw_rect(Rect2(720 - w / 2 - 26, 667, w + 52, 48), INK)
@@ -206,17 +210,15 @@ func _chat() -> void:
 	draw_rect(Rect2(0, 569, 1440, 241), Color("071326ef"))
 	draw_line(Vector2(0, 569), Vector2(1440, 569), Color("daae70"), 2.)
 	_txt(Vector2(x, 623), Story.NAME.get(s, s), 28, GOLD)
-	var row := 0
-	for paragraph in game.pages[0][1].split("\n"):
-		var line := ""
-		for ch in paragraph:
-			if FONT.get_string_size(line + ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > 1360 - x:
-				_txt(Vector2(x, 677 + row * 37), line, 24)
-				line = ""
-				row += 1
-			line += ch
-		_txt(Vector2(x, 677 + row * 37), line, 24)
-		row += 1
+	var typeset:=preload("res://ui/typeset.gd")
+	var font_size:=24
+	var lines:=typeset.lines(game.pages[0][1],int(1360-x),font_size)
+	while lines.size()>3 and font_size>20:
+		font_size-=1
+		lines=typeset.lines(game.pages[0][1],int(1360-x),font_size)
+	var dy:=mini(37,floori(111./maxi(1,lines.size()-1)))
+	for i in range(lines.size()):
+		_txt(Vector2(x,674+i*dy),lines[i],font_size)
 	_txt(Vector2(1190, 778), "E   继续" if game.pages.size() > 1 else "E   收起", 18, MUTED)
 	_diamond(Vector2(1298, 771 + sin(t * 3) * 3), 6, GOLD)
 

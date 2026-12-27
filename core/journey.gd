@@ -25,10 +25,17 @@ var wet: bool:
 	set(value): zone = "pump" if value else "port"
 var pet := false
 var memory := false
+var patio:=0
+const Accord=preload("res://core/accord.gd")
 var boat := 0
 var rocket := 0
 var won := false
 var test_mode := false
+var serial:=0
+var primary_ok:=false
+var recovered:=false
+var write_failed:=false
+const Store=preload("res://core/save_store.gd")
 
 
 func accept() -> void:
@@ -73,6 +80,11 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone=="gate" or (zone=="summer" and not log.done("stored")):return Accord.step(self)[2]
+	if zone=="summer":return "湖畔公寓可租住    /    下站 "+Accord.segment(self,true) if log.done("return_beacon") else "从西侧泊位登船，前往零号站"
+	if zone=="tower" and log.done("report"):return "去东南长椅查阅未投递档案" if not log.done("manifest") else "已找到存信人，西侧可登船"
+	if zone=="zero" and log.done("stored"):return "东侧引航台通往回声廊桥"
+	if zone=="port" and log.done("farewell"):return Accord.step(self)[2]
 	if zone=="wild":return preload("res://core/frontier.gd").objective(self)
 	if zone=="bank":
 		if not base.first_kit:return "领取西侧补给箱里的建材"
@@ -130,39 +142,23 @@ func facts() -> Dictionary:
 		"lamp": lamp,
 		"wet": wet,
 		"pet": pet,
-		"memory": memory,
+		"memory": memory, "patio":patio,
 		"won": won
 	}
 
 
 func save() -> void:
-	if test_mode:
-		return
-	var out := FileAccess.open(PATH + ".new", FileAccess.WRITE)
-	if not out:
-		return
-	out.store_string(JSON.stringify(facts()))
-	out.close()
-	if FileAccess.file_exists(PATH):
-		DirAccess.rename_absolute(PATH, PATH + ".bak")
-	if DirAccess.rename_absolute(PATH + ".new", PATH) != OK:
-		push_warning("写入存档失败")
+	if test_mode:return
+	write_failed=not Store.write(self,PATH)
+	if write_failed:push_warning("写入存档失败")
 
 
 func restore() -> bool:
-	if test_mode:
-		return false
-	for p in [PATH, PATH + ".bak"]:
-		if not FileAccess.file_exists(p):
-			continue
-		var obj = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if read_facts(obj):
-			return true
-	return false
+	return false if test_mode else Store.load_best(self,PATH)
 
 
 func read_facts(data: Variant) -> bool:
-	if not data is Dictionary or (data.get("version", 0) != 1 and data.get("version", 0) != 2):
+	if not data is Dictionary or not Field.number(data.get("version"),1.,2.) or floor(data.version)!=data.version:
 		return false
 	if typeof(data.get("stage")) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
@@ -174,10 +170,9 @@ func read_facts(data: Variant) -> bool:
 	for k in ["wet", "pet", "memory", "won"]:
 		if not data.get(k, false) is bool:
 			return false
-	if typeof(data.get("boat", 0)) not in [TYPE_INT, TYPE_FLOAT]:
-		return false
-	if typeof(data.get("rocket", 0)) not in [TYPE_INT, TYPE_FLOAT]:
-		return false
+	for part in ["boat","rocket","patio"]:
+		var value=data.get(part,0)
+		if not Field.number(value,0.,3.) or int(value)!=value:return false
 	var new_field := Field.new()
 	var journal := Chronicle.new()
 	var new_freight:=Freight.new()
@@ -186,8 +181,10 @@ func read_facts(data: Variant) -> bool:
 	if not area is String or area not in Atlas.ARRIVALS: return false
 	if s == 0 and area != "port": return false
 	if not new_field.read_facts(data.get("field",{})) or not journal.read_facts(data.get("journal",{})): return false
-	if area == "zero" and not journal.done("address"): return false
-	if area in ["tower","ark"] and s<4:return false
+	if area in ["zero","gate"] and not journal.done("address"): return false
+	if area=="gate" and not journal.done("stored"):return false
+	if area=="summer" and not journal.done("manifest"):return false
+	if area in ["tower","ark","zero","summer","gate"] and s<4:return false
 	if new_freight.following and not journal.done("cat_trip"):return false
 	var gear:=Loadout.new()
 	if not gear.read_facts(data.get("kit",{}),journal):return false
@@ -206,6 +203,7 @@ func read_facts(data: Variant) -> bool:
 	boat = clampi(int(data.get("boat", 0)), 0, 3)
 	stage = s
 	lamp = l
+	patio=int(data.get("patio",0))
 	pet = data.get("pet", false)
 	memory = data.get("memory", false)
 	won = data.get("won", false)

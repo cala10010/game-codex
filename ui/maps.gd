@@ -11,6 +11,8 @@ const SHADOW:=Color("061526")
 const PALE:=Color("8be0dc")
 const OUT:=Rect2(126,239,802,326)
 const CALLOUTS={
+	"summer":"向东过桥到折光池。再往东是柑橘摊和湖畔公寓。西侧可登船。",
+	"gate":"西侧回到零号温室。先看望远镜里的记录，再去中央调度盘。",
 	"wild":"西桥常通，修东桥需 3 合金、2 树脂。北岸有井架、营火、灯菌和气象塔。",
 	"bank":"西边回镇，物资箱旁按 B 建造。东侧可值守，东南角前往风息原。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
@@ -34,6 +36,15 @@ static func star(h,p:Vector2,s:float,c:Color)->void:
 static func planet(h,p:Vector2,r:float,id:String,c:Color)->void:
 	h.draw_circle(p,r*1.51,Color(c,.055))
 	h.draw_circle(p,r*1.21,Color(c,.099))
+	if id=="summer":
+		for i in [-1.,.0,1.]:
+			var mark:=p+Vector2(r*i*.61,0.)
+			h.draw_rect(Rect2(mark-Vector2(.16,.68)*r,Vector2(.32,1.36)*r),c)
+			h.draw_line(mark-Vector2(.1,.43)*r,mark+Vector2(.1,.43)*r,Color("9c553c"),r*.076)
+		h.draw_line(p-Vector2(r,0),p+Vector2(r,0),c,r*.32,true)
+		h.draw_circle(p,r*.47,Color("e68035"))
+		h.draw_circle(p,r*.31,h.PEARL)
+		return
 	if id=="ark":
 		var hull:=PackedVector2Array()
 		for v in [Vector2(-1.18,-.13),Vector2(-.47,-.27),Vector2(-.11,-.59),Vector2(.42,-.52),Vector2(.55,-.29),Vector2(1.17,-.12),Vector2(.88,.3),Vector2(-.61,.37)]:
@@ -79,7 +90,7 @@ static func chart(h,g)->void:
 	h.draw_rect(Rect2(899,48,476,716),Color("0b1d32eb"))
 	h.draw_line(Vector2(899,48),Vector2(899,763),SEP,1.)
 	h._txt(Vector2(110,108),"迟星号   /   "+("选择航线" if travel else "星图总览"),29)
-	h._txt(Vector2(664,101),"SECTOR  07      /      %02d   OF   11"%(g.route_index+1),15,h.ICE)
+	h._txt(Vector2(664,101),"SECTOR  07      /      %02d   OF   %02d"%[g.route_index+1,Atlas.CHART.size()],15,h.ICE)
 	for i in range(228):
 		var p:=Vector2(117.+fmod(i*79.442,736.),149.+fmod(i*i*.2682+15051*i,533.))
 		var c:=Color(.53,.82,1.,.33+.27*cos(h.t*.63+2.141*i))
@@ -87,11 +98,12 @@ static func chart(h,g)->void:
 		else: h.draw_circle(p,1.35 if i%5==0 else .87,c)
 	for i in [133,213,296]:
 		h.draw_arc(Vector2(458,408),i,-2.65,2.72,96,Color("3c6d862f"),1.,true)
-	for pair in [["port","pump"],["tower","pump"],["port","tower"],["port","zero"],["tower","zero"],["port","ark"]]:
+	for pair in [["port","pump"],["tower","pump"],["port","tower"],["port","zero"],["tower","zero"],["port","ark"],["tower","summer"]]:
 		var a:Vector2=Atlas.WORLDS[pair[0]][5]
 		var b:Vector2=Atlas.WORLDS[pair[1]][5]
 		h.draw_dashed_line(a,b,Color("638ea776"),1.66,7.,true)
 	var base:String="pump" if q.zone in Atlas.SURFACE else q.zone
+	if base=="gate":base="zero"
 	var start:Vector2=Atlas.WORLDS[base][5]
 	var end:Vector2=info[5]
 	if id in Atlas.ARRIVALS and start!=end:
@@ -116,7 +128,7 @@ static func chart(h,g)->void:
 	h._txt(Vector2(1135,367),info[0],38,h.PEARL,true)
 	h._txt(Vector2(1135,411),info[1],20,h.MUTED,true)
 	h.draw_line(Vector2(954,448),Vector2(1319,448),SEP,1.)
-	paragraph(h,Vector2(953,490),info[2],368,20,h.ICE)
+	paragraph(h,Vector2(953,490),"当前航段    /    "+g.accord.segment(q) if id=="summer" else info[2],368,20,h.ICE)
 	paragraph(h,Vector2(953,558),info[3],368,20,h.PEARL)
 	var action:String=reason if reason!="" else ("E   自动巡航       F   手动领航" if travel else "航线已开放    /    去泊位登船")
 	h.draw_rect(Rect2(944,650,390,56),Color("294252") if reason!="" else Color("214d54"))
@@ -157,6 +169,10 @@ static func mask(h,g)->void:
 			var p:Vector3=m.body.position
 			var loc:=projected(g,Vector2(p.x,p.z))
 			h.draw_arc(loc,9.,0.,TAU,24,Color("fd816a"),1.6,true)
+	if zone=="summer":
+		h.draw_rect(rect(g,-7.,-4.35,-4.,6.56),Color("157589"))
+		for track in [-1.74,2.49]:
+			h.draw_rect(rect(g,-7.,track-1.,-4.,track+1.),Color("e5c788"))
 	if zone=="bank":
 		h.draw_rect(rect(g,-11.76,-5.,11.76,8.57),Color("416758"))
 	if zone=="forest":
@@ -205,18 +221,9 @@ static func rect(g,a:float,b:float,c:float,d:float)->Rect2:
 
 
 static func paragraph(h,where:Vector2,s:String,width:int,size:int,c:Color)->int:
-	var line:=""
-	var row:=0
-	for ch in s:
-		if ch=="\n" or h.FONT.get_string_size(line+ch,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
-			h._txt(where+Vector2(0,row*(size+10)),line,size,c)
-			row+=1
-			line=""
-		if ch!="\n": line+=ch
-	if line!="":
-		h._txt(where+Vector2(0,row*(size+10)),line,size,c)
-		row+=1
-	return row
+	var parts:=preload("res://ui/typeset.gd").lines(s,width,size)
+	for i in range(parts.size()):h._txt(where+Vector2(0,i*(size+10)),parts[i],size,c)
+	return parts.size()
 
 
 static func type_color(h,g,id:String)->Color:

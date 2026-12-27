@@ -43,6 +43,10 @@ func run()->void:
 	for k in Kit.NOTES:q.log.mark(k)
 	for k in Kit.CREW.values():
 		if k[1] in q.log.FLAGS:q.log.mark(k[1])
+	q.log.mark("rain_song")
+	q.log.mark("sunlight")
+	q.log.choose("archive","quiet")
+	q.log.choose("memory","signed")
 	for page in range(3):
 		for i in range(Kit.PAGES[page].size()):
 			var id:String=Kit.PAGES[page][i]
@@ -155,7 +159,7 @@ func run()->void:
 	kit.quick="speed"
 	key(KEY_Z)
 	check(kit.timers.speed==40.,"speed")
-	for crew in ["xiaoye","mia","sana","eve","selene"]:
+	for crew in ["xiaoye","mia","sana","eve","rian","lumi","selene"]:
 		if not kit.unlocked(crew,q.log):continue
 		kit.timers.support=0.
 		kit.equip(crew,q)
@@ -166,6 +170,13 @@ func run()->void:
 			"mia":check(b.energy==100.,crew+" recharge")
 			"sana":check(b.overdrive>0.,crew+" burst")
 			"eve":check(g.health==4,crew+" cure")
+			"rian":
+				g.invincible=0.
+				g._hurt()
+				check(g.fieldcraft.echo and g.motion.riposte>0. and kit.timers.lesson==0.,crew+" auto counter")
+				g.fieldcraft.echo=false
+				b.energy=0.
+			"lumi":check(b.energy==35.,crew+" minimum recharge")
 			"selene":
 				g.invincible=0.
 				g._hurt()

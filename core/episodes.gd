@@ -3,6 +3,7 @@ extends RefCounted
 ## the result. Closing a page, browsing the log or walking past has no effects.
 const Story = preload("res://core/story.gd")
 const CHOICES = {
+	"memory":["露弥的落款","存信人","用露弥的名字署名","请露弥私下寄给每户","留下她的证词，不会公布乘客的名字。","每户各收到一封，星门不保留副本。"],
 	"archive":["把哪一段交给小夜？","知夏","留下何伯的口哨","把口哨留在镇上","广播里能听见水声和人声。","只播雨声，口哨单独寄回家。"],
 	"letter":["替迟星号回信","零号观测站","向全航线公开回信","只寄给旧船呼号","广播会成为全航线的归航信标。","让这一声平安先到达家人耳边。"],
 	"aya":["和绫一起收工","星野绫","我想跟你约会","做一辈子的搭档","成为恋人。只可与一人确认恋爱关系。","成为挚友，保留两个人的夜宵约定。"],
@@ -48,7 +49,7 @@ static func open(g, id: String) -> bool:
 			else:
 				event="air"
 				lines=[[id,"三、二、一。各位，在声波走完这一段路之前，不用急着回话。\n让我们先听一小会儿弥雨星。"],
-				["speaker","雨滴打在空罐上。过了一会儿，有人顺着雨点吹起走调的口哨。" if log.answers.archive=="raw" else "雨声在旧水塔里绕了一圈，像极了一列很慢的夜班车。"],
+				["speaker","雨滴打在空罐上。过了一会儿，有人顺着雨点吹起走调的口哨。" if log.answers.get("archive","quiet")=="raw" else "雨声在旧水塔里绕了一圈，像极了一列很慢的夜班车。"],
 				[id,"屏幕上有人打字。‘收到了。今天终于睡得着了。’\n岑野，陪我坐到这首曲子放完好不好？"]]
 		"zhixia":
 			if not log.done("radio"):
@@ -146,7 +147,7 @@ static func open(g, id: String) -> bool:
 				lines=[[id,"休眠模式。植入古种或两枚灯果，回收温室的剩余电力。\n访客请到西边的长椅下领取口粮。"]]
 		"console":
 			if log.done("reply"):
-				lines=[[id,"信标向所有过往飞船重复一句话。‘我们还在等你。’" if log.answers.letter=="public" else "收件状态已更新。\n迟星号旧呼号    /    已读。"]]
+				lines=[[id,"信标向所有过往飞船重复一句话。‘我们还在等你。’" if log.answers.get("letter","family")=="public" else "收件状态已更新。\n迟星号旧呼号    /    已读。"]]
 			elif not log.done("garden"):
 				lines=[[id,"电力不足。备用电源接在玻璃温室里。"]]
 			else:
@@ -165,7 +166,7 @@ static func open(g, id: String) -> bool:
 			if q.stage!=4: return false
 			if log.done("reply") and not log.done("report"):
 				event="report"
-				lines=[[id,"你把迟星号的频道开到最大了吗？我刚才听见一整条航线的人在答‘收到’。" if log.answers.letter=="public" else "只有我们这艘船接到了。那段旧呼号里，竟然还有你以前总吹错的那个音。"],
+				lines=[[id,"你把迟星号的频道开到最大了吗？我刚才听见一整条航线的人在答‘收到’。" if log.answers.get("letter","family")=="public" else "只有我们这艘船接到了。那段旧呼号里，竟然还有你以前总吹错的那个音。"],
 				["radio","“晚饭在锅里。记得替我留盏灯。”"],
 				[id,"这是他每晚离港前录的回执。原来我们都带在身边，绕了这么远才把它听完。\n走吧，今天轮到我们等船了。"]]
 			elif not log.done("gift"):
@@ -312,12 +313,17 @@ static func after(g,event:String) -> bool:
 static func confirm(g,key:String,index:int) -> void:
 	var q=g.journey
 	var log=q.log
-	var values: Array={"letter":["public","family"],"archive":["raw","quiet"]}.get(key,["love","friend"])
+	var values: Array={"memory":["signed","sealed"],"letter":["public","family"],"archive":["raw","quiet"]}.get(key,["love","friend"])
 	if not log.choose(key,values[index]):
 		g.menu.tip="已经有恋人了。可以选择成为搭档。"
 		return
 	var lines := []
 	match key:
+		"memory":
+			log.mark("stored")
+			q.field.give({"cell":3,"glass":1})
+			lines=[["lumi","这是我第一次用自己的名字签字。那个叫露弥的人，今天决定留下。" if index==0 else "我会一户一户地寄。原来投递的路，也可以这么长。"],
+				["lumi","请你去零号站东侧，打开观测廊桥。你养父来过。我的频道也接通了，以后你可以按 R 找我。"]]
 		"aya":
 			lines=[["aya","那就说定了。今晚的第一站，我想和你去吃碗面。" if index==0 else "好。搭档的第一条规矩，谁晚到谁请客。快走，去阿禾那儿！"]]
 		"xiaoye":

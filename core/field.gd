@@ -164,7 +164,7 @@ func trade(id: String) -> bool:
 		if bag[sell] <= 0:
 			return false
 		bag[sell] -= 1
-		bag.coin += 1 if sell == "alloy" else 10
+		give({"coin":1 if sell == "alloy" else 10})
 		return true
 	if id not in PRICES or bag.coin < PRICES[id] or bag[id] >= 99:
 		return false
@@ -213,7 +213,7 @@ static func number(value, floor_value := 0., cap := 1.e9) -> bool:
 func read_facts(data: Variant) -> bool:
 	if not data is Dictionary:
 		return false
-	if not number(data.get("hunted",0),0.,1.e8):return false
+	if not number(data.get("hunted",0),0.,1.e8) or int(data.get("hunted",0))!=data.get("hunted",0):return false
 	hunted=int(data.get("hunted",0))
 	for key in ["bag","gear","builds","next"]:
 		if not data.get(key,{}) is Dictionary:
@@ -222,11 +222,11 @@ func read_facts(data: Variant) -> bool:
 		if not number(data.get(k,0),0.,1.e9 if k=="clock" else 100.):
 			return false
 	for id in data.get("bag",{}):
-		if not MATERIALS.has(id) or not number(data.bag[id],0.,99999.):
+		if not MATERIALS.has(id) or not number(data.bag[id],0.,99999.) or data.bag[id]!=floor(data.bag[id]):
 			return false
 		bag[id] = int(data.bag[id])
 	for id in data.get("gear",{}):
-		if id not in GEAR or id == "meal" or data.gear[id] != true:
+		if id not in GEAR or id == "meal" or not data.gear[id] is bool or not data.gear[id]:
 			return false
 		gear[id] = true
 	for key in data.get("builds",{}):

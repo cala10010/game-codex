@@ -11,6 +11,7 @@ const CAFE_WIDTH := 3.38
 const WEST_WALL := -32.
 const THEATRE_X := -21.
 const STATURE := {
+	"lumi":1.61,"selene":1.74,"rian":1.85,
 	"ferryman":1.76, "sana":1.73, "post":1.25,
 	"hero": 1.71,
 	"aya": 1.67,

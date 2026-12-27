@@ -10,12 +10,16 @@ const LILAC := Color("d796ff")
 
 static func build(h, q) -> void:
 	var w: float = Atlas.EDGES[h.zone].y
+	if h.zone=="summer":
+		preload("res://world/solstice.gd").build(h,q,load("res://world/district.gd"))
+		return
 	if h.zone == "haven":
 		village(h,q)
 	else:
 		h.deck(0.,0.,1.12,2.*w,11.12)
 		h.railing(-w,0.,-4.28,int(w),SKY)
 		match h.zone:
+			"gate":preload("res://world/solstice.gd").door(h,q,load("res://world/district.gd"))
 			"ark": preload("res://world/bazaar.gd").build(h,q,load("res://world/district.gd"))
 			"tower": tower(h,q)
 			"zero": observatory(h,q)
@@ -147,6 +151,8 @@ static func observatory(h,q) -> void:
 	h.cable(-12.4,5.7,5.5,6.3,-3.9,3.25,h.DARK,.081)
 	h.cable(-5.12,12.1,5.6,4.74,-3.81,1.52,h.DARK,.05)
 	fixture(h,"greenhouse",.80,.05,5.26,4.31, Color.WHITE if q.log.done("garden") else Color("707eac"))
+	fixture(h,"orrery",11.88,1.92,1.49,.66,Color.WHITE if q.log.done("stored") else Color("61729e"))
+	if q.log.done("stored"):h.glow(11.88,1.18,1.92,2.73,SKY,.49)
 	fixture(h,"relay",9.36,-.56,2.67,3.)
 	fixture(h,"bench",-3.85,-.56,1.6,.66,Color("97839e"))
 	for x in [-4.62,4.51,6.14,11.18]:

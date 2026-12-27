@@ -121,6 +121,38 @@ void fragment(){
   color+=vec3(.33,.11,.32)*streak(t-vec2(-5.,.42),vec2(2.,3.));
  }
  if(location==1 || location==2 || location==3) { color *= mix(vec3(.65,.77,1.),vec3(1.15,1.11,.99),sun);color+=vec3(.035,.087,.088)*rough*drizzle; }
+ if(location==9){
+  grain=.45; m=1.;
+  vec2 b=vec2(p.x*1.23,p.y*1.52);
+  b.x+=.5*mod(floor(b.y),2.);
+  vec2 seam=abs(fract(b)-.5);
+  float tile=hash21(floor(b));
+  color=mix(vec3(.55,.40,.31),vec3(.72,.56,.4),tile);
+  if(max(seam.x,seam.y)>.473) color*=.8;
+  if(abs(p.y-2.4)<.15 || abs(p.y-2.4)>3.17&&abs(p.y-2.4)<3.33)color=mix(color,vec3(.066,.31,.37),.68);
+  float plaza=length(p-vec2(1.18,-.42));
+  if(abs(plaza-2.85)<.10||abs(plaza-3.09)<.038)color=vec3(.19,.38,.39);
+  if(plaza<2.73)color*=vec3(.92,.94,.9);
+  float glow=.43*smoothstep(-1.8,4.,sin(p.x*.83+p.y*.73)+sin(p.x*1.25-p.y*.29));
+  color*=.83+glow;
+  color+=vec3(.28,.19,.073)*streak(p-vec2(-.87,-2.),vec2(5.3,4.7));
+  if(world_pos.y<-.1){
+   float ripple=sin(p.y*20.+2.9*sin(p.x*6.+TIME*.55)-TIME*1.73)*sin(p.y*12.+p.x*2.+TIME*.33);
+   color=vec3(.04,.29,.35)+vec3(.03,.27,.25)*(.55+.45*ripple);
+   if (ripple>.65)color+=vec3(.41,.32,.15);
+  }
+ }
+ if(location==10){
+  grain=.50; m=1.;
+  vec2 rect=abs(fract(p/vec2(2.9,1.8))-.5);
+  color=vec3(.06,.127,.23)+vec3(.05,.11,.15)*streak(p-vec2(-1.,1.),vec2(12.,5.));
+  if(max(rect.x,rect.y)>.491)color*=.59;
+  float radial=length(p-vec2(2.,-.28));
+  color+=vec3(.038,.255,.52)*rough*streak(p-vec2(2.,-2.35),vec2(1.82,6.5));
+  if(abs(radial-3.67)<.04||abs(radial-3.24)<.026||abs(abs(p.y-.5)-4.49)<.036)color=vec3(.44,.78,.91);
+  if(abs(radial-5.38)<.052)color=vec3(.92,.53,.36);
+  color+=vec3(.26,.148,.236)*streak(p-vec2(10.,.15),vec2(1.25,3.26));
+ }
  float finish = mix(.59,1.29,grain);
  ALBEDO=edge*color*finish*m+vec3(.022,.042,.056)*rough;
 }

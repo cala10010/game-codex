@@ -17,6 +17,31 @@ static func weather(h,g)->void:
 	var f=g.journey.field
 	var zone:String=g.journey.zone
 	var t:float=h.t
+	if zone=="summer":
+		var pool:Vector2=h._pos(g.at(Vector2(1.19,.09)))
+		var scale:float=h.camera_scale()
+		for i in range(12):
+			var stage:=fposmod(t*.97+.791*i,1.)
+			var angle:=i*TAU/12.
+			var pos:=pool+Vector2(cos(angle)*(.58+.51*stage),-1.36+.99*stage*stage+sin(angle)*.21)*scale
+			h.draw_rect(Rect2(pos,Vector2(2.,3.)),Color(.92,.98,1.,.7*(1.-stage)))
+		if g.journey.log.done("sunlight"):
+			for i in range(3):ellipse(h,pool,scale*(1.11+.27*sin(t*.8+2.1*i)),Color(GOLD,.68),1.4)
+		if g.journey.log.done("ring_home"):
+			var heart:Vector2=h._pos(g.at(Vector2(13.68,-.56))+Vector3.UP*1.98)
+			h._diamond(heart+Vector2(0,sin(t)*3.),6.,GOLD)
+	if zone=="gate":
+		var center:Vector2=h._pos(g.at(Vector2(2.05,-.29))+Vector3.UP*1.94)
+		var scale:float=h.camera_scale()
+		var glow:Color={"open":GOLD,"consent":MOON,"mail":Color("cc97ff")}.get(g.journey.log.answers.get("mandate",""),MOON)
+		for i in range(3):
+			var x:float=t*.58+TAU*i/3.
+			h._diamond(center+Vector2(cos(x),sin(x)*.43)*scale*1.17,4.2,glow)
+		if g.show_time>0.:
+			for i in range(58):
+				var d:=Vector2.from_angle(i*TAU*.381966)
+				var k:=fposmod(t*.49+i*.618,1.)
+				h.draw_line(center+d*k*752,center+d*(k*752+24.*k),Color(glow,.8*sin(k*PI)),2.,true)
 	if zone in ["pump","haven","forest","ridge","dam","bank","wild"]:
 		var state:int=f.weather()
 		var haze:float=[.086,.14,.025,.32][state]
@@ -254,8 +279,8 @@ static func status(h,g)->void:
 	var badges:=[]
 	if kit.stock[kit.quick]>0:badges.append("Z  "+kit.DATA[kit.quick][0]+" × %d"%kit.stock[kit.quick])
 	if kit.ally!="":badges.append("X  "+g.Story.NAME[kit.ally]+("  %d 秒"%ceili(timers.support) if timers.support>0 else ""))
-	for item in ["shield","tonic","speed"]:
-		if timers[item]>0.:badges.append({"shield":"日环","tonic":"赤焰","speed":"风叶"}[item]+" %d 秒"%ceili(timers[item]))
+	for item in ["shield","tonic","speed","lesson"]:
+		if timers[item]>0.:badges.append({"shield":"日环","tonic":"赤焰","speed":"风叶","lesson":"格挡"}[item]+" %d 秒"%ceili(timers[item]))
 	if g.motion.step_window>0. and kit.has("boots"):badges.append("燕返")
 	if not badges.is_empty():h._txt(Vector2(46,728),"     ".join(badges),17,h.ICE)
 	if q.zone=="wild" and kit.has("lens"):

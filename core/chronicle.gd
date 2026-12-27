@@ -2,6 +2,9 @@ extends RefCounted
 ## Conversation rewards and story changes only commit on the final page.
 ## Named, independent facts let each side story survive changes to the main route.
 const FLAGS := [
+	"manifest","awakened","writ","empty_bowl","sunlight","stored","scope","return_beacon",
+	"room","signatures","ring_trust","takeaway","table_for_two","docked","final_post","ring_home",
+	"sign_haven","sign_summer","sign_port","sign_forest","sign_zero","sign_wild","sign_convoy","sign_bank",
 	"field_kit","mill","planks","botany","relay","alpha","homeland","survey_ore","dig","substation",
 	"axolotl","otter","goldwing","sightings","ticket",
 	"oracle","chorus","second_hand",
@@ -46,6 +49,10 @@ func choose(who: String, value: String) -> bool:
 			return false
 		if not done("lamp_walk" if who == "aya" else "air"):
 			return false
+	elif who=="memory":
+		if not done("sunlight") or value not in ["signed","sealed"]:return false
+	elif who=="mandate":
+		if not done("scope") or value not in ["open","consent","mail"]:return false
 	elif who == "letter":
 		if not done("garden") or value not in ["public","family"]:
 			return false
@@ -69,12 +76,17 @@ func read_facts(data: Variant) -> bool:
 		if not data.get(key,{}) is Dictionary:
 			return false
 	for id in data.get("marked",{}):
-		if id not in FLAGS or data.marked[id] != true:
+		if id not in FLAGS or not data.marked[id] is bool or not data.marked[id]:
 			return false
 		marked[id] = true
 	for id in data.get("answers",{}):
 		if not data.answers[id] is String or not choose(id,data.answers[id]):
 			return false
+	for pair in [["reply","letter"],["stored","memory"],["return_beacon","mandate"]]:
+		if done(pair[0])!=answers.has(pair[1]):return false
+	if done("air") and not answers.has("archive"):return false
+	if done("dinner") and not answers.has("aya"):return false
+	if done("tea_party") and partner()=="":return false
 	for id in data.get("visits",{}):
 		if not id is String or not data.visits[id] is bool:
 			return false

@@ -38,7 +38,7 @@ func _draw()->void:
 	var w=g.workbench
 	var ids:Array=Kit.PAGES[w.tab]
 	for i in range(ids.size()):
-		item(ids[i],Vector2(176,218+68*i),48)
+		item(ids[i],Vector2(176,210+51*i),40) if w.tab==3 else item(ids[i],Vector2(176,218+68*i),48)
 	item(w.selected(),Vector2(687,290),158)
 
 static func page(h,g)->void:
@@ -65,7 +65,7 @@ static func page(h,g)->void:
 	h.draw_line(Vector2(558,188),Vector2(558,581),LINE)
 	for i in range(ids.size()):
 		var row:String=ids[i]
-		var p:=Vector2(138,186+i*68)
+		var p:=Vector2(138,178+i*51) if ally else Vector2(138,186+i*68)
 		var line:Array=Kit.CREW[row] if ally else Kit.DATA[row]
 		var active:bool= k.ally==row if ally else k.has(row)
 		var status:=""
@@ -76,10 +76,10 @@ static func page(h,g)->void:
 		elif row in k.owned:status="已持有"
 		elif q.field.can_pay(line[2]):status="可制作"
 		if i==w.cursor:
-			h.draw_rect(Rect2(p,Vector2(386,62)),Color("214356"))
-			h.draw_rect(Rect2(p,Vector2(3,62)),accent)
-		h._txt(p+Vector2(78,39),Story.NAME.get(row,"") if ally else line[0],21,h.PEARL if w.cursor==i else h.MUTED)
-		h._txt(p+Vector2(319,38),status,16,accent if active or i==w.cursor else SOFT,true)
+			h.draw_rect(Rect2(p,Vector2(386,47 if ally else 62)),Color("214356"))
+			h.draw_rect(Rect2(p,Vector2(3,47 if ally else 62)),accent)
+		h._txt(p+Vector2(78,31 if ally else 39),Story.NAME.get(row,"") if ally else line[0],21,h.PEARL if w.cursor==i else h.MUTED)
+		h._txt(p+Vector2(319,30 if ally else 38),status,16,accent if active or i==w.cursor else SOFT,true)
 	h.draw_circle(Vector2(687,290),91.,Color("102c40"))
 	h.draw_arc(Vector2(687,290),92.,0,TAU,72,Color(accent,.44),1.5,true)
 	h._txt(Vector2(814,218),Kit.SLOTS[slot]+"     /     "+("支援冷却  %d 秒"%info[4] if ally else "MOD   %02d"%(Kit.IDS.find(id)+1)),16,accent)

@@ -23,6 +23,7 @@ const Scale = preload("res://world/scale.gd")
 # Iris landmarks in the original atlas. First pair is the nearer eye.
 # Negative coordinates indicate hair covering the other eye.
 const IRIS = {
+	"lumi":Vector4(279,142,313,145),"selene":Vector4(782,137,815,139),"rian":Vector4(1293,102,1327,103),
 	"ferryman": Vector4(302, 127, 343, 123),
 	"sana": Vector4(760, 129, 720, 138),
 	"post": Vector4(1294, 421, 1232, 419),
@@ -47,6 +48,7 @@ const IRIS = {
 }
 var blinking := false
 const TOWN = {
+	"lumi":Rect2(35,6,422,995),"selene":Rect2(547,0,440,1009),"rian":Rect2(1027,0,454,1009),
 	"ferryman": Rect2(0,0,510,1024),
 	"sana": Rect2(542,0,508,1024),
 	"post": Rect2(1056,222,478,802),
@@ -72,6 +74,7 @@ const NPC = {
 # First and last visible pixel rows in source coordinates. Use actual soles,
 # rather than the bottom of the rectangular source tile, as the world anchor.
 const BOUNDS = {
+	"lumi":Vector2(42,982),"selene":Vector2(27,980),"rian":Vector2(25,981),
 	"ferryman": Vector2(24,1009), "sana": Vector2(14,1009), "post": Vector2(249,1009),
 	"aya": Vector2(10, 991),
 	"pilot": Vector2(21, 994),
@@ -169,7 +172,7 @@ func _pixel_grid(keyed: bool) -> void:
 	grid.set_shader_parameter("cell", 1. / (sprite.pixel_size * Scale.PX_PER_M))
 	grid.set_shader_parameter("keyed", keyed)
 	grid.set_shader_parameter("iris", IRIS[kind])
-	grid.set_shader_parameter("raw_eyes", kind in ["post", "ferryman"])
+	grid.set_shader_parameter("raw_eyes", kind in ["post", "ferryman","rian","lumi","selene"])
 	grid.set_shader_parameter("tinted", kind == "pilot")
 	grid.set_shader_parameter("left", kind in ["mian", "su", "courier", "lizi", "zhixia", "sana"])
 	sprite.material_override = grid
@@ -289,6 +292,7 @@ func _process(dt: float) -> void:
 
 
 static func sheet(who: String) -> Texture2D:
+	if who in ["lumi","selene","rian"]:return preload("res://assets/voyagers.png")
 	if who in ["post","sana","ferryman"]:
 		return PIONEERS
 	if who in NPC:

@@ -2,6 +2,7 @@ extends RefCounted
 ## Coordinates on the walkable XZ plane. Elevation always comes from the active
 ## site, including the stairs in town and stage risers in the station.
 const CAST = {
+	"summer":{"selene":Vector2(-2.1,1.09),"lumi":Vector2(4.23,.44),"rian":Vector2(9.21,2.84)},"gate":{},
 	"wild":{},
 	"sanctum":{},
 	"bank":{},
@@ -20,6 +21,9 @@ const CAST = {
 	"zero":{}
 }
 const GATES = {
+	"summer":{"ship":Vector2(-13.12,.79),"lobby":Vector2(-8.86,1.94),"sun_pool":Vector2(1.13,1.36),
+		"lake_soda":Vector2(8.6,.13),"apartment":Vector2(14.48,.13),"orange":Vector2(4.71,4.75)},
+	"gate":{"return_zero":Vector2(-12.4,1.43),"scope":Vector2(-5.05,1.84),"ballot":Vector2(2.05,.48),"switchboard":Vector2(10.66,1.46)},
 	"wild":preload("res://core/frontier.gd").LOGS,
 	"sanctum":{"reverse":Vector2(-12.46,1.34),"moon_dial":Vector2(-5.22,-1.72),"sun_dial":Vector2(9.63,-1.64),
 		"star_dial":Vector2(1.96,5.11),"heart":Vector2(2.55,.99)},
@@ -46,6 +50,7 @@ const GATES = {
 }
 # id: resource type, position. The same id remains depleted after a round trip.
 const FORAGE = {
+	"summer":{},"gate":{},
 	"wild":{},
 	"sanctum":{"s1":["crystal",Vector2(11.38,3.67)],"s2":["cache",Vector2(-8.49,4.15)]},
 	"bank":{"b1":["berry",Vector2(13.82,5.44)],"b2":["reed",Vector2(-12.81,7.51)],"b3":["scrap",Vector2(12.83,-2.16)]},
@@ -73,6 +78,7 @@ const FORAGE = {
 		"v3":["berry",Vector2(-3.04,1.64)]}
 }
 const LINKS = {
+	"gate_link":["gate",Vector2(-11.3,2.33)],"return_zero":["zero",Vector2(11.52,3.38)],
 	"back_bank":["bank",Vector2(12.94,7.43)],"to_wild":["wild",Vector2(-50.26,22.48)],
 	"ridge_wild":["wild",Vector2(-49.83,-23.51)],"to_ridge_path":["ridge",Vector2(12.36,4.55)],
 	"inner":["sanctum",Vector2(-11.31,2.34)],"reverse":["vault",Vector2(7.66,-.57)],
@@ -113,6 +119,11 @@ static func points(zone:String, q) -> Dictionary:
 			var kind:String=q.settlement.plots[k].kind
 			if kind not in ["stone","fence","light","floor","wall"]:
 				list["base_"+k]=q.settlement.location(int(k))+Vector2(.0,.28)
+	if zone=="tower":list.ledger=Vector2(6.15,4.22)
+	if zone=="zero":list.gate_link=Vector2(11.92,2.55)
+	if zone=="haven" and q.log.done("writ"):list.arrival_book=Vector2(-7.25,-4.54)
+	if zone=="port" and q.log.done("empty_bowl"):list.spare_bowl=Vector2(-6.84,3.18)
+	if zone=="bank" and q.log.answers.get("mandate","")=="open":list.gate_harbor=Vector2(9.36,-5.74)
 	if zone=="pump" and q.stage>=2:
 		list["bridge"]=Vector2(7.78,.57)
 		list["roof"]=Vector2(10.28,-2.66)

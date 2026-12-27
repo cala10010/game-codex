@@ -6,7 +6,7 @@ const PAGES=[
 	["ember","leech","wave","arc","frost","rail"],
 	["boots","guard","lens","solar","drill"],
 	["aid","soup","emp","tonic","speed"],
-	["aya","xiaoye","eve","mia","sana","selene"]
+	["aya","xiaoye","eve","mia","sana","selene","rian","lumi"]
 ]
 const IDS=["ember","leech","wave","arc","frost","rail","boots","guard","lens","solar","drill","aid","soup","emp","tonic","speed"]
 const SLOTS={"blade":"近战","gun":"脉冲","suit":"外装","tool":"常驻","flask":"消耗","ally":"支援"}
@@ -30,7 +30,7 @@ const DATA={
 	"speed":["风叶露","flask",{"fiber":1,"resin":1},"40 秒内步速提高 45%，可与营地步道叠加。",""]
 }
 const NOTES={
-	"botany":"修复双岸原野南岸的温室","oracle":"击退守望者或让三座钟盘归位","mill":"在原野西北井架投入辉铜矿",
+	"botany":"修复风息原南岸的温室","oracle":"击退守望者或让三座钟盘归位","mill":"在原野西北井架投入辉铜矿",
 	"relay":"启动原野东北的气象塔","alpha":"在东南落雷荒台战胜铸角"
 }
 const SOURCE={
@@ -40,19 +40,21 @@ const SOURCE={
 }
 # Name, condition, hint, effect, cooldown, radio line. A friendship is sufficient.
 const CREW={
-	"aya":["留一盏灯","lamp_walk","陪绫走完引航灯的夜路","远程修复两格生命，并给予 2 秒保护。",28.,"不许把自己落在那里。信号灯给你留着。"],
+	"aya":["留一盏灯","lamp_walk","陪绫走完引航灯的夜路","修复两格生命，减缓附近敌人并给予 2 秒保护。",28.,"不许把自己落在那里。信号灯给你留着。"],
 	"xiaoye":["静音一拍","air","让小夜的雨声节目播出","清除场上弹幕，让附近的敌人减速 4 秒。",24.,"下一个小节，留给你。"],
 	"eve":["温室效应","samples","替伊芙完成云苔样本调查","恢复全部体温和 45 点饱腹，回复一格生命。",64.,"绿盒子，先喝水。别把种子也吃了。"],
 	"mia":["尾焰借道","race","完成米娅的领航挑战","充满脉冲，10 秒内步速提高 45%，闪避立即就绪。",22.,"三，二，走！剩那一秒我替你数。"],
 	"sana":["引航工班","beacon","帮萨娜重启引航设备","在值守时修复三格信标。平时获得 6 秒近战强化与反击机会。",26.,"左手边的扳手给我。好，开工。"],
-	"selene":["日环偏折","ring_trust","在长夏号完成席琳的独立委托","抵消一次伤害，持续 15 秒。破盾时释放一圈反冲。",32.,"别怕。我把太阳转过来了一点。"]
+	"lumi":["无名寄件人","stored","把折光池的记忆还给露弥","回收全场弹幕。每枚转为 12 点脉冲，至少回充 35 点。",19.,"每一束光，都有一段想走完的路。"],
+	"rian":["看肩膀","table_for_two","替莱恩带回七号的旧食盒","获得一次长效精准格挡。4 秒内第一次遭到攻击时自动反击。",23.,"盯住肩膀。好！你已经看清了。"],
+	"selene":["日环偏折","ring_trust","在长夏号完成塞琳的独立委托","抵消一次伤害，持续 15 秒。破盾时释放一圈反冲。",32.,"别怕。我把太阳转过来了一点。"]
 }
 var owned:={}
 var slots:={"blade":"","gun":"","suit":""}
 var stock:={"aid":0,"soup":0,"emp":0,"tonic":0,"speed":0}
 var quick:="aid"
 var ally:=""
-var timers:={"support":0.,"tonic":0.,"speed":0.,"shield":0.}
+var timers:={"support":0.,"tonic":0.,"speed":0.,"shield":0.,"lesson":0.}
 var regen:=0.
 
 func has(id:String)->bool:

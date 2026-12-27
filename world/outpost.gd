@@ -10,6 +10,9 @@ const CYAN:=Color("80e8ef")
 const FIRE:=Color("ffc05c")
 
 static func build(h,q)->void:
+	if q.log.answers.get("mandate","")=="open":
+		Props.place(h,"orrery",Vector3(9.36,.04,-6.63),2.11)
+		h.glow(9.36,1.03,-6.59,2.65,CYAN,.49)
 	Grove.plane(h,Vector3(0,0,1.65),Vector2(34.,18.6),4)
 	h.box(0.,-.62,1.66,34.,.61,18.6,Color("27434b"))
 	for side in [-1.,1.]:
