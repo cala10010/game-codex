@@ -36,7 +36,13 @@ void fragment() {
 	ALBEDO = round(c*42.) / 42. * COLOR.rgb;
 
 #ifdef FADE_SPRITE
-	ALPHA = opacity;
+	// Cut a soft capsule no larger than the walk sprite. A distant
+	// survey camera still sees solid architecture on its own pass.
+	vec2 relative=(VIEW_MATRIX*vec4(point-anchor_feet,0.)).xy;
+	relative.y-=clamp(relative.y,.18,1.29);
+	float radius=length(relative*vec2(1.13,1.));
+	float local_fade=smoothstep(.38,.93,radius);
+	ALPHA=CAMERA_POSITION_WORLD.y>30. ? 1. : mix(opacity,1.,plan_view ? 0. : local_fade);
 #endif
 	vec3 light=bounce(point);
 	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;

@@ -264,7 +264,6 @@ func _camera(dt: float, snap: bool = false) -> void:
 	frame.x = snappedf(frame.x,step)
 	frame.y = snappedf(frame.y,step)
 	camera.position = camera.basis * (frame + Vector3.BACK * 30.)
-	if journey.zone=="port":site.adjust_window(cam_target.z)
 	# The sky sits at fixed angular size and moves more slowly than the deck.
 	var wide := journey.zone in ["port","pump","dam"]
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)

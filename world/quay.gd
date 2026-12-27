@@ -59,7 +59,11 @@ static func upper_walk(h, q) -> void:
 		h.deck(center.x,LEVEL,center.y,section.size.x,section.size.y)
 		h.box(center.x,LEVEL-.65,section.end.y,section.size.x,.14,.11,h.INK)
 		h.box(center.x,LEVEL-.13,section.end.y,section.size.x,.043,.065,h.BRASS)
-	for x in STAIRS:stairs(h,x)
+	for x in STAIRS:
+		stairs(h,x)
+		# The first and last lamps spill onto both the landing and the steps.
+		h.lamp_at(x-.97,.59,JOIN-.32,2.19,Color("fdba6a"))
+		h.lamp_at(x+.97,LEVEL+.57,LANDING+.14,2.54,Color("8dddea"))
 	h.railing(-22.54,LEVEL,-16.42,5,h.GOLD)
 	h.railing(-5.6,LEVEL,-16.42,5,h.TEAL)
 	h.railing(-11.64,LEVEL,-14.16,3,h.GOLD)

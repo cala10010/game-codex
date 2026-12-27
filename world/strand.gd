@@ -140,7 +140,8 @@ static func build(h,q)->void:
 		plants.append([sprout,fruit])
 	h.set_meta("pots",plants)
 	flower(h,0)
-	Grove.plane(h,Vector3(0.,LEVEL-.27,16.06),Vector2(41.,21.6),2)
+	# Keep the far corners covered all the way to the 16:9 camera limits.
+	Grove.plane(h,Vector3(0.,LEVEL-.27,20.54),Vector2(43.,30.56),2)
 
 
 static func bank(h,left:bool)->void:

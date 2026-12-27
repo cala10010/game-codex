@@ -33,6 +33,8 @@ static func make(
 	s.offset.y = s.region_rect.size.y * .43
 	s.modulate = color
 	cutout(s, ATLAS)
+	if y>=-.25 and id in ["cargo","lamp","hull","pier"]:
+		s.add_to_group("foreground")
 	parent.add_child(s)
 	if id in ["cargo","lamp","hull"] and y>=0.:shade(parent,s.position,width*1.17,width*.48)
 	return s
@@ -132,7 +134,7 @@ static func place(
 		sprite.material_override.set_shader_parameter("animate",.044 if id=="reed" else .017)
 	if id in ["moth","goldwing"]:
 		sprite.material_override.set_shader_parameter("animate",-.02)
-	if width>=1.43 and id not in ["rescue","hoist","moth","oracle","warden","crystal","resonator","ore","nursery","reed","flowers"]:
+	if (width>=1.43 or id in ["flowers","sign","tool_cart","radio","cart","catcher","stove","case","iris"]) and id not in ["rescue","hoist","moth","oracle","warden","crystal","resonator","ore","nursery","reed","flowers"]:
 		sprite.add_to_group("foreground")
 	parent.add_child(sprite)
 	if footprint > 0.:

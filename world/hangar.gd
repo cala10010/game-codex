@@ -47,14 +47,6 @@ var wet := false
 var raised := false
 var mechanism := preload("res://world/machinery.gd").new()
 var supports: Array[Rect2] = []
-var near_lamps:Array[MeshInstance3D]=[]
-var hide_window:=false
-
-func adjust_window(target_z:float)->void:
-	var obscure := target_z < -6.18
-	if hide_window==obscure:return
-	hide_window=obscure
-	for lamp in near_lamps:lamp.visible=not obscure
 
 
 func build(location: String, q) -> void:
@@ -162,7 +154,7 @@ func glow(x: float, y: float, z: float, size: float, hue: Color, intensity: floa
 	lamp.material_override = sh
 	lamp.position = Vector3(x, y, z + .12)
 	if zone=="port" and y>1.54 and z> -4.67 and z<-.9:
-		near_lamps.append(lamp)
+		sh.set_shader_parameter("on_canopy",true)
 	lamp.rotation_degrees.x = -32
 	add_child(lamp)
 
@@ -189,6 +181,7 @@ func billboard(
 	s.offset = Vector2(0, region.size.y * .5 - pivot)
 	Props.cutout(s, PORT)
 	s.material_override.set_shader_parameter("clean_alpha",true)
+	s.add_to_group("foreground")
 	add_child(s)
 	return s
 
@@ -284,9 +277,15 @@ func _port(lamp: String) -> void:
 			box(4.53 + j, .005 + i * .018, .98 - i * .3, .065, .04, .27, TEAL)
 	bollard(3.25, 0, .54, TEAL)
 	bollard(-9.42, 0, .66, GOLD)
-	for x in [-13.2, 12.9]:
-		crate(x, 0, 1.02, 1., BRASS)
-		crate(x, .85, 1., .85, EDGE)
+	# The lane to the west stairs runs between Yun's tea counter and the
+	# pallet. Keep the collision at the foot of each cutout, below its lid.
+	Props.place(self,"case",Vector3(-12.95,.023,1.05),1.03,Color("c6b38d"))
+	Props.make(self,"cargo",12.92,.018,1.02,1.86,Color("93a3b5"))
+	supports.append_array([
+		Rect2(-12.78,-.29,1.96,.70),Rect2(-13.34,.63,.78,.43),
+		Rect2(12.18,.5,1.48,.53),Rect2(9.83,.42,1.3,.48),
+		Rect2(-4.08,-3.51,1.56,.48),Rect2(-9.2,-.13,.48,.42)
+	])
 	# Hangar rim
 	railing(-14., 0, 6.72, 5, GOLD)
 	railing(4., 0, 6.72, 5, TEAL)
