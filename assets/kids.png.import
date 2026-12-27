@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pi4525v85320"
-path="res://.godot/imported/crew.png-cad8fa008aed1c75c470321066676406.ctex"
+uid="uid://cvtxept1jrx4"
+path="res://.godot/imported/kids.png-d6f7661e1187e714ffdebe531a242cdb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/crew.png"
-dest_files=["res://.godot/imported/crew.png-cad8fa008aed1c75c470321066676406.ctex"]
+source_file="res://assets/kids.png"
+dest_files=["res://.godot/imported/kids.png-d6f7661e1187e714ffdebe531a242cdb.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -50,5 +50,15 @@ void fragment(){
   if(abs(p.y-5.15)<.052||abs(p.y-5.39)<.044||abs(p.y+3.68)<.048)color=vec3(.82,.51,.19);
   if(abs(p.y-5.9)<.21) color=mix(color,vec3(.88,.57,.24),step(.5,fract((p.x+p.y)*1.45))*.75);
  }
- ALBEDO=color*mix(.28,1.5,grain)*m+vec3(.032,.06,.08)*rough;
+ float edge=1.-.52*smoothstep(4.7,7.,p.y);
+ if(!rain){
+  float ship=length((p-vec2(6.5,-.6))/vec2(3.65,2.14));
+  float cafe=length((p-vec2(-6.72,-.49))/vec2(3.,1.76));
+  color*=1.-.81*(1.-smoothstep(.42,1.1,ship))-.72*(1.-smoothstep(.57,1.1,cafe));
+  color+=vec3(.53,.18,.045)*streak(t-vec2(-6.3,1.54),vec2(1.64,.67))*(.91+.09*sin(TIME*2.4));
+  color+=vec3(.061,.21,.38)*streak(t-vec2(6.25,2.54),vec2(.28,2.6))*rough;
+ }else{
+  color*=1.-.82*(1.-smoothstep(.29,1.1,length((p-vec2(14.98,-.89))/vec2(4.,2.1))));
+ }
+ ALBEDO=edge*color*mix(.28,1.5,grain)*m+vec3(.032,.06,.08)*rough;
 }

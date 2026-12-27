@@ -1,6 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1"]
+
+[ext_resource type="Shader" path="res://world/lens.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="CameraLens"]
+shader = ExtResource("2")
 
 [node name="BeaconSeven" type="Node3D"]
 script = ExtResource("1")
@@ -14,3 +19,12 @@ rotation_degrees = Vector3(-32, 0, 0)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 5
+
+[node name="Lens" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Focus" type="ColorRect" parent="Lens"]
+material = SubResource("CameraLens")
+offset_right = 1440.0
+offset_bottom = 810.0
+mouse_filter = 2

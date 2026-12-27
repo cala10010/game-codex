@@ -2,5 +2,6 @@
 .DS_Store
 build/
 shots/
+*.avi
 __pycache__/
 export_credentials.cfg
