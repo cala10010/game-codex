@@ -238,9 +238,12 @@ func _marker(id: String) -> void:
 	p.y = clampf(p.y, 225. if game.on_planet and p.x<503. else 142., 708.) + sin(t * 3.) * 4.
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
-	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus or id==game.tracker.waypoint:
+	var guided:bool=game.waylights.target==id
+	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus or id==game.tracker.waypoint or guided:
 		var label:String=game.point_name(id)
-		if offscreen and (id==game.menu.focus or id==game.tracker.waypoint):
+		if offscreen and guided and game.waylights.remaining>0.:
+			label+="   %.0f m"%game.waylights.remaining
+		elif offscreen and (id==game.menu.focus or id==game.tracker.waypoint):
 			label+="   %.0f m"%game.hero.position.distance_to(game.poi[id])
 		var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
 		var x:=p.x-w*.5-23. if p.x>1150. else p.x+w*.5+23.
@@ -350,9 +353,17 @@ func _combat() -> void:
 		if not game.cinematic and (game.sentry.mode != 0 or game.sentry.hp < 3):
 			draw_rect(Rect2(a.x - 31, a.y - camera_scale()*1.86, 62, 5), INK)
 			draw_rect(Rect2(a.x - 30, a.y - camera_scale()*1.86+1., 20 * game.sentry.hp, 3), Color("ff7853"))
-	if game.flood > 4.48 and game.journey.zone=="pump" and not game.cinematic:
+	if game.journey.zone=="pump" and not game.cinematic and (game.flood>4.48 or game.waylights.waiting):
 		var alert:=_pos(Vector3(0,.29,2.54))
-		_txt(alert,"泄洪   %.1f 秒"%maxf(.0,6.-game.flood) if game.flood < 6. else "水闸已开",17,GOLD,true)
+		if not Rect2(-100,160,1640,520).has_point(alert):return
+		var text:="距泄洪  %.1f 秒"%(6.-game.flood) if game.flood<6. else "正在泄洪"
+		if game.waylights.waiting:text="先等 %.1f 秒再过闸"%(7.-game.flood)
+		var width:=FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+36.
+		alert.x=clampf(alert.x,width*.5+26.,1414.-width*.5)
+		if alert.x<485.:alert.y=maxf(alert.y,265.)
+		var colour:=Color("ffad72") if game.flood<6. else Color("ff8260")
+		Trim.plaque(self,Rect2((alert-Vector2(width*.5,28)).round(),Vector2(width,42)),colour)
+		_txt(alert.round(),text,18,colour,true)
 
 
 func camera_scale() -> float:

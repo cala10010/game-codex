@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **沿路引灯**。main 从 1a633b1 继续。首发两地共用地图 A*，复用地形网格，在跨图和修桥后更新。新增 tests/waylights.gd，80 项通过。check 83、controls 145、directions 954、night 55、intake 33 通过。Linux 实机检查 9 个场景，含临近泄洪时的停步提示。其他 13 区沿用地图路径和目标标记。下一步关注值班簿的回访、旧档导入和支线收束。
+
 - **列表选点**。从 feccde1 接续。地图与日志共用滚动窗口，先点高亮再点确认。连续点靠下条目时不再自动跳行。Linux / Godot 4.6 以 1280×720、1024×768、1600×760 三种窗口注入经窗口缩放的鼠标事件，均选中第 21 个地图点与第 11 项日志。check 83、controls 145、directions 954、night 55 通过。下一步验证跟随路线和出口交互。
 
 - **v0.3.0 后续 · 视线和通行**。main 基于 f90a733，下一轮可直接从最新 main 接手。Godot 4.6 导入后先跑 check，再跑 sightlines、controls、night、directions、routes。此批分别通过 83、37、135、55、954、619 项。Linux 软件渲染检查两地 21 个可站立机位。Windows 真机待测。后续检查选单翻页和导航，勿改角色脸部。

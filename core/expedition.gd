@@ -186,7 +186,7 @@ func prepare_map(g) -> void:
 	if g.journey.track!="" or focus!="" or g.gigs.target(g.journey)!="":initial=g.target_id
 	index=maxi(0,locators.find(initial))
 	list_start(locators.size(),13,true)
-	path.rebuild(g)
+	path.ensure(g)
 	if not locators.is_empty():path.preview(g,locators[index])
 
 
@@ -372,6 +372,7 @@ func confirm(g) -> void:
 				focus=""
 				g.journey.save()
 			else:focus="" if focus==locators[index] else locators[index]
+			g.picked=""
 			g._note("已结束追踪" if focus=="" else "正在追踪    /    "+g.point_name(focus))
 			g.panel=""
 			g._update_targets()

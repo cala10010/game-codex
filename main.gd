@@ -88,12 +88,14 @@ var on_planet := false
 var cam_target := Vector3(0, 0, .38)
 var zoom := 12.5
 @onready var camera: Camera3D = $Camera3D
+var waylights:=preload("res://world/waylights.gd").new()
 var survey:=preload("res://ui/survey.gd").new()
 var sky := Sprite3D.new()
 
 
 func _ready() -> void:
 	add_child(survey)
+	add_child(waylights)
 	sky.layers=survey.SKY_LAYER
 	camera.add_child(sky)
 	sky.transparent = false
@@ -459,6 +461,8 @@ func _update_targets() -> void:
 		nearby=picked
 	else:
 		picked=""
+		if menu.focus in targets:nearby=menu.focus
+	waylights.follow(self,errand)
 
 
 func nearest_target(pos:Vector3,record:=false)->String:
@@ -1026,7 +1030,7 @@ func _physics_process(dt: float) -> void:
 		if absf(hero.position.x)<8. and 1.<hero.position.z and hero.position.z<8.:
 			if flood>=4.92 and last_level<4.92:audio.foley("horn",1.25,-15.)
 			if flood>=5.74 and last_level<5.74:audio.foley("surge",1.,-9.)
-		if flood > 6. and absf(hero.position.x) < 2.35 and hero.position.z > 2.55 and hero.position.z<=Site.Strand.JOIN and invincible <= 0:
+		if flood > 6. and Site.Intake.floodway(Vector2(hero.position.x,hero.position.z)) and invincible <= 0:
 			_hurt(false)
 			journey.shift.drench(self)
 			hero.position.x = -2.56 if hero.position.x < 0 else 2.56

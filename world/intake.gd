@@ -24,6 +24,9 @@ const TERRACES:=[
 	Rect2(-6.,BACK,12.,2.35)]
 const POOL:=Rect2(-3.2,-12.1,6.4,2.08)
 
+static func floodway(p:Vector2)->bool:
+	return absf(p.x)<2.35 and p.y>2.55 and p.y<=Strand.JOIN
+
 static func stairs(x:float)->Rect2:
 	return Rect2(x-HALF,LANDING,2.*HALF,JOIN-LANDING)
 

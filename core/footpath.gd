@@ -7,8 +7,22 @@ var grid:=AStarGrid2D.new()
 var step:=.23
 var points:=PackedVector2Array()
 var message:=""
+var site_id:=0
+var destination:=""
+var crosses_floodway:=false
+var length:=0.
+var revision:=0
+const Intake=preload("res://world/intake.gd")
+
+func ensure(g)->void:
+	# Neither night-shift map edits the walk mask in place. Rebuilding the
+	# bridge spawns a new site. Construction in other zones can move supports.
+	if g.journey.zone not in g.survey.AREAS or site_id!=g.site.get_instance_id():
+		rebuild(g)
 
 func rebuild(g)->void:
+	site_id=g.site.get_instance_id()
+	destination=""
 	var zone:String=g.journey.zone
 	var x:=Atlas.bounds(zone)
 	var y:Vector2=DEPTH.get(zone,Vector2(-3.75,5.95))
@@ -31,6 +45,18 @@ func rebuild(g)->void:
 		var b:=Vector2i((solid.end/step).floor())
 		var overlap:=Rect2i(a,b-a+Vector2i.ONE).intersection(grid.region)
 		if overlap.has_area():grid.fill_solid_region(overlap,true)
+	if zone=="pump":
+		# Give the low bridge rail a little clearance.
+		for j in range(floori(14.2/step),ceili(17./step)+1):
+			for i in range(-13,13):
+				var cell:=Vector2i(i,j)
+				if absf(grid.get_point_position(cell).y-15.61)>.79:grid.set_point_weight_scale(cell,1.38)
+		# Prefer the dry patrol walk and, after repair, the short bridge.
+		# Keep both banks of the low channel reachable for deliberate detours.
+		for j in range(floori(2.55/step),ceili(5.95/step)+1):
+			for i in range(-12,13):
+				var cell:=Vector2i(i,j)
+				if Intake.floodway(grid.get_point_position(cell)):grid.set_point_weight_scale(cell,2.2)
 	points.clear()
 	message=""
 
@@ -53,6 +79,10 @@ func nearest(pos:Vector2,g,id:="")->Array:
 	return candidates
 
 func preview(g,id:String)->void:
+	revision+=1
+	destination=id
+	crosses_floodway=false
+	length=0.
 	points.clear()
 	message="没有通路    /    可尝试搬移前方设施"
 	if id not in g.poi:return
@@ -70,8 +100,10 @@ func preview(g,id:String)->void:
 		if way.is_empty():continue
 		points=way
 		points[0]=from
-		var total:=0.
-		for i in range(1,way.size()):total+=points[i-1].distance_to(points[i])
-		message="步行约 %.1f 米    /    "%total+g.point_name(id)
+		for i in range(1,way.size()):
+			length+=points[i-1].distance_to(points[i])
+			if g.journey.zone=="pump" and Intake.floodway(points[i]):crosses_floodway=true
+		message="步行约 %.1f 米    /    "%length+g.point_name(id)
+		if crosses_floodway:message+="    ·    经过泄洪口，等红灯熄灭再走"
 		return
 
