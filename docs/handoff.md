@@ -29,7 +29,10 @@ git log -3 --oneline
 
 ## 当前交接点
 
-- **v0.3.1 候选 · 留给下一班的十秒钟**。从 26781fe 接续。四人交单签名、泊位短波剪辑、芦湾长椅录音、分支回访与一次性奖励见 core/radio_play.gd。shift.stamps 只记录四位委托人的签名，tape 留空或取 supper、rain，listened 只在听完最后一句时写入。v0.3.0 没有逐项记录，保留原交班数和手中便条，从新完成的交付收集签名。重放按 R。旧档读入无需手动迁移。
+- **迟星号终端**。main 从已推送的 v0.3.1（432a8aa）接续。Esc → F4 进入设置，core/preferences.gd 读写 user://settings.cfg，重开与旧存档导入都保留设置。重开写入独立 .restart 后再切换，不能写入时留在原航程。退出会先停掉音频，等待混音器释放录音再关游戏。
+- Linux Godot 4.6 已导入，check 83、options 24、controls 145、storage 112、radio 85、night 55、waylights 80 项及 balance 通过。Xvfb 下检查暂停、设置、手册、重开、失败提示。独立目录连续启动两次，验证 Q 退出后读回进度、三个音量和开关，第二次模拟系统关闭窗口。两条路径复测均未再报告 Ogg 资源滞留。Dummy 音频只检查播放状态和音量数值，未实听，Windows 未实测。下一步核对泵站上层栈道的预警宽度与冲撞判定。
+
+- **v0.3.1 · 留给下一班的十秒钟**。从 26781fe 接续。四人交单签名、泊位短波剪辑、芦湾长椅录音、分支回访与一次性奖励见 core/radio_play.gd。shift.stamps 只记录四位委托人的签名，tape 留空或取 supper、rain，listened 只在听完最后一句时写入。v0.3.0 没有逐项记录，保留原交班数和手中便条，从新完成的交付收集签名。重放按 R。旧档读入无需手动迁移。
 - Godot 4.6 Linux 下 check、radio、controls、night、storage、intake、directions、waylights、kit、balance、expansion、tidelens、sightlines 与 routes 均通过。新增 radio 85 项，controls 145 项，routes 采样 387313 个位置。取景脚本可运行 `godot --script res://tests/radio.gd -- --shots`，先指定 BEACON_SHOTS 为绝对输出目录。下一步检查暂停菜单、重开和保存异常，完成双平台导出验证。
 
 - **沿路引灯**。main 从 1a633b1 继续。首发两地共用地图 A*，复用地形网格，在跨图和修桥后更新。新增 tests/waylights.gd，80 项通过。check 83、controls 145、directions 954、night 55、intake 33 通过。Linux 实机检查 9 个场景，含临近泄洪时的停步提示。其他 13 区沿用地图路径和目标标记。下一步关注值班簿的回访、旧档导入和支线收束。

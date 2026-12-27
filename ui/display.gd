@@ -263,12 +263,12 @@ func _modal() -> void:
 	var tip := "E   确认          Esc   取消"
 	var q = game.journey
 	match game.panel:
-		"pause":
-			heading = "暂歇"
-			subtitle = "星海拓荒     /     灯塔七号"
-			msg = "F1  船员手册    P  宠物    L  货运    C  镜头    N  星图\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度会自动保存，继续时从当前区域入口出发。"
-			tip = "Esc   继续          R   重新开始          Q   退出游戏"
-			if game.watch.active:tip="Esc   继续          Y   撤退          Q   退出游戏"
+		"pause","options","reset":
+			var overlay=preload("res://ui/pause.gd")
+			if game.panel=="options":overlay.options(self,game)
+			elif game.panel=="reset":overlay.reset(self,game)
+			else:overlay.pause(self,game)
+			return
 		"watch":
 			heading="南滩值守" if game.watch.training else "点亮归航灯"
 			subtitle="船队调度    /    三波来袭"
@@ -279,10 +279,6 @@ func _modal() -> void:
 			subtitle="航道值守     /     累计守住 %d 次"%q.base.wins
 			msg=game.watch.results
 			tip="E   返回探索"
-		"reset":
-			heading = "从头开始？"
-			subtitle = "迟星号    /    新航程"
-			msg = "本次航行的进度会被替换，包括你选择的灯位。"
 		"down":
 			heading = "紧急回收"
 			subtitle = "迟星号    /    救援信标"

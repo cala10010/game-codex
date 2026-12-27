@@ -74,9 +74,12 @@ static func press(g,p:Vector2)->int:
 		if Rect2(286,713,190,61).has_point(p):return KEY_F
 		if Rect2(114,166,1212,488).has_point(p):return KEY_LEFT if p.x<720 else KEY_RIGHT
 		return 0
-	if panel=="pause":
-		if Rect2(322,527,144,66).has_point(p):return KEY_ESCAPE
-		if not g.watch.active and Rect2(471,527,201,66).has_point(p):return KEY_R
+	if panel in ["pause","reset","options"]:
+		return preload("res://ui/pause.gd").press(g,p)
+	if panel=="guide":
+		if Rect2(242,606,230,64).has_point(p):return KEY_LEFT
+		if Rect2(499,606,231,64).has_point(p):return KEY_RIGHT
+		if Rect2(947,606,246,64).has_point(p):return KEY_ESCAPE
 		return 0
 	if panel in g.accord.PANELS:
 		var a=g.accord
@@ -134,7 +137,6 @@ static func press(g,p:Vector2)->int:
 		if Rect2(225,575,184,74).has_point(p):return KEY_E
 		if Rect2(409,575,226,74).has_point(p):return KEY_ESCAPE
 		return 0
-	if panel=="reset":return KEY_E if Rect2(320,532,131,60).has_point(p) else 0
 	if panel=="travel" and Rect2(944,650,390,56).has_point(p):
 		return KEY_F if p.x>1139. else KEY_E
 	if panel=="rack" and Rect2(525,87,764,73).has_point(p):

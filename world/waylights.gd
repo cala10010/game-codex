@@ -52,7 +52,7 @@ func _ready()->void:
 
 func _process(_dt:float)->void:
 	var g=get_parent()
-	visible=target!="" and remaining>.6 and g.panel=="" and not g.cinematic
+	visible=target!="" and remaining>.6 and g.panel=="" and not g.cinematic and g.settings.values[5]==1
 
 
 func clear()->void:

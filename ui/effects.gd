@@ -51,7 +51,7 @@ static func weather(h,g)->void:
 				var level:=255.+39.*i+sin(t*.17+i)*33.
 				h.draw_texture_rect(h.grad,Rect2(0,level,1440,209.),false,Color(.47,.64,.71,.057))
 				h.draw_texture_rect(h.grad,Rect2(0,level,1440,-170.),false,Color(.47,.64,.71,.057))
-		if state==1:
+		if state==1 and g.settings.values[4]==1:
 			var flash:=maxf(0.,1.-absf(fposmod(t,12.7)-.37)*3.6)
 			h.draw_rect(Rect2(0,0,1440,810),Color(.68,.79,1.,flash*.13))
 		var count:int=[189,396,0,79][state]

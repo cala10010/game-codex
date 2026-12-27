@@ -56,6 +56,22 @@ static func load_best(q,path:String,read_only:=false)->bool:
 	q.primary_ok=false
 	return false
 
+# A cancelled or failed restart must never be mistaken for an interrupted
+# autosave on next launch. Keep its temporary file outside load_best().
+static func restart(fresh,path:String)->bool:
+	if fresh.stage!=0 or fresh.zone!="port":return false
+	var pending:=path+".restart"
+	var keep_previous:bool=fresh.primary_ok
+	fresh.primary_ok=false
+	if not write(fresh,pending):return false
+	if keep_previous and FileAccess.file_exists(path):
+		var previous:=read(path)
+		if not previous.is_empty() and fresh.get_script().new().read_facts(previous):
+			if DirAccess.rename_absolute(path,path+".bak")!=OK:return false
+	if DirAccess.rename_absolute(pending,path)!=OK:return false
+	return true
+
+
 static func write(q,path:String)->bool:
 	var data:Dictionary=q.facts()
 	data.serial=q.serial+1

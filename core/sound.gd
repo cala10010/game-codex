@@ -1,6 +1,8 @@
 extends Node
 ## Short, cached spot sounds over location-specific beds.
 var buffer: Dictionary = {}
+# x = score, y = ambience, z = actions and dialogue cues
+var mix:=Vector3.ONE
 var bed := AudioStreamPlayer.new()
 var cassette:=AudioStreamPlayer.new()
 const RECORDINGS:={
@@ -66,7 +68,7 @@ func _sample(bytes: PackedByteArray) -> AudioStreamWAV:
 func tape(id:String)->void:
 	if silent:return
 	cassette.stream=RECORDINGS[id]
-	cassette.volume_db=-4.
+	cassette.volume_db=-4.+gain(mix.z)
 	cassette.play()
 
 
@@ -87,13 +89,18 @@ func set_air(zone:String,rain:float)->void:
 	location=zone
 	air=rain
 	if planet:
-		bed.volume_db=lerpf(-54.,-24.,rain)
+		bed.volume_db=lerpf(-54.,-24.,rain)+gain(mix.y)
 		bed.pitch_scale=1.09 if zone=="forest" else (.69 if zone=="ridge" else 1.)
+
+static func gain(level:float)->float:
+	return -80. if level<=0. else linear_to_db(level)
+
 
 func _process(delta: float) -> void:
 	if silent:
 		return
 	var g=get_parent()
+	if planet:bed.volume_db=lerpf(-54.,-24.,air)+gain(mix.y)
 	if cassette.playing and (g.panel!="chat" or g.action!="shore_playback"):cassette.stop()
 	scene.update(g, delta)
 	hush = maxf(0., hush - delta)
@@ -120,7 +127,7 @@ func foley(id:String,pitch:=1.,db:=-10.)->void:
 	var voice:=AudioStreamPlayer.new()
 	voice.stream=buffer[id]
 	voice.pitch_scale=pitch
-	voice.volume_db=db
+	voice.volume_db=db+gain(mix.z)
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()
@@ -152,7 +159,7 @@ func _play(frequency: float, db: float) -> void:
 			bytes.encode_s16(i * 2, int(v * env * 21500.))
 		buffer[key] = _sample(bytes)
 	var node := AudioStreamPlayer.new()
-	node.volume_db = db
+	node.volume_db = db+gain(mix.z)
 	node.stream = buffer[key]
 	add_child(node)
 	node.finished.connect(node.queue_free)
@@ -160,6 +167,11 @@ func _play(frequency: float, db: float) -> void:
 
 
 func _exit_tree() -> void:
+	shutdown()
+
+
+func shutdown()->void:
+	silent=true
 	for voice in get_children():
 		if voice is AudioStreamPlayer:
 			voice.stop()

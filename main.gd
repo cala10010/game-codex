@@ -49,6 +49,8 @@ var overheard:=preload("res://core/overheard.gd").new()
 var transcript:Array=[]
 var blocking:=preload("res://core/blocking.gd").new()
 var journey := Quest.new()
+var closing:=false
+var settings:=preload("res://core/preferences.gd").new()
 var sentry := Sentry.new()
 var hud := Overlay.new()
 var audio := Sound.new()
@@ -292,6 +294,10 @@ func _camera(dt: float, snap: bool = false) -> void:
 func game_start() -> void:
 	journey.test_mode = has_meta("check") or "--demo" in OS.get_cmdline_user_args()
 	journey.restore()
+	if not journey.test_mode:
+		get_tree().auto_accept_quit=false
+		settings.read()
+		settings.apply(self,false)
 	$HUD.add_child(hud)
 	hud.game = self
 	add_child(audio)
@@ -311,7 +317,7 @@ func _enter(wet: bool) -> void:
 	_visit("pump" if wet else "port",Vector2.INF,true)
 
 
-func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
+func _visit(zone: String, door := Vector2.INF, recover := false, checkpoint:=true) -> void:
 	overheard.quiet(2.)
 	menu.focus=""
 	picked=""
@@ -349,7 +355,7 @@ func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	_update_targets()
 	audio.arrive(zone in ["pump","dam","haven","forest","ridge","wild","bank"])
 	environment(0.)
-	journey.save()
+	if checkpoint:journey.save()
 
 
 func place_cat()->void:
@@ -691,17 +697,24 @@ func _advance() -> void:
 	elif panel == "reset":
 		var test_mode := journey.test_mode
 		var last_save:=journey.serial
-		journey = Quest.new()
+		var fresh:=Quest.new()
+		fresh.test_mode=test_mode
+		fresh.serial=last_save
+		fresh.primary_ok=journey.primary_ok
+		fresh.log.visits.port=true
+		if not test_mode:fresh.write_failed=not fresh.Store.restart(fresh,fresh.PATH)
+		if fresh.write_failed:
+			journey.write_failed=true
+			return
+		journey=fresh
 		overheard=preload("res://core/overheard.gd").new()
-		journey.serial=last_save
 		menu=Expedition.new()
 		accord=preload("res://core/accord.gd").new()
 		workbench=preload("res://core/workbench.gd").new()
 		encounters=Encounters.new()
-		journey.test_mode = test_mode
 		view_mode = 0
 		zoom = 12.5
-		_enter(false)
+		_visit("port",Vector2.INF,true,false)
 	elif panel == "down":
 		journey.shift.soak=0.
 		journey.field.heat=85.
@@ -734,8 +747,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if panel=="down" and motion.down>0.:return
 	if key == KEY_F3:
-		use_focus = not use_focus
-		$Lens/Focus.material.set_shader_parameter("use_focus", use_focus)
+		settings.change(self,3,1)
 		_note("景深已开启" if use_focus else "景深已关闭")
 		return
 	if key == KEY_F11:
@@ -747,6 +759,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_M:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
+		return
+	if panel=="options":
+		settings.key(self,key)
+		return
+	if panel=="pause" and key==KEY_F4:
+		settings.cursor=0
+		panel="options"
 		return
 	if panel in ["jobs","window"]:
 		gigs.key(self,key)
@@ -822,11 +841,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if menu.handle(self,key): return
 	if panel != "":
-		if panel == "pause" and key == KEY_R:
+		if panel=="pause" and key==KEY_R and not watch.active:
 			panel = "reset"
-		elif panel == "pause" and key == KEY_Q:
-			journey.save()
-			get_tree().quit()
+		elif panel=="pause" and key==KEY_Q:
+			if journey.write_failed and event is InputEventKey and event.shift_pressed and not journey.test_mode:
+				_finish_exit()
+				return
+			request_exit()
 		elif key == KEY_ESCAPE and panel not in ["down", "flight"]:
 			panel = ""
 		elif key in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_KP_ENTER] or (key == KEY_TAB and panel == "log"):
@@ -919,9 +940,30 @@ func environment(dt:float)->void:
 		journey.save()
 
 
+func request_exit()->void:
+	if closing:return
+	journey.save()
+	if journey.write_failed:
+		if panel=="":panel="pause"
+		_note("存档写入失败，游戏仍在运行。")
+		return
+	if not journey.test_mode:_finish_exit()
+
+
+func _finish_exit()->void:
+	if closing:return
+	closing=true
+	set_process_unhandled_input(false)
+	set_physics_process(false)
+	audio.shutdown()
+	# AudioServer releases Vorbis playbacks on the following mixer ticks.
+	await get_tree().create_timer(.12,true,false,true).timeout
+	get_tree().quit()
+
+
 func _notification(what:int)->void:
-	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
-		journey.save()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and not journey.test_mode:
+		request_exit()
 
 
 func _direction() -> Vector3:

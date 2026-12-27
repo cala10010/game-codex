@@ -160,6 +160,7 @@ func list_start(count:int,rows:int,recenter:=false)->int:
 
 
 func open_page(g,mode:String) -> void:
+	if mode=="guide":subject=g.panel
 	first_row=-1
 	index=0
 	tip=""
