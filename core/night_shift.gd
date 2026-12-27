@@ -1,4 +1,5 @@
 extends RefCounted
+const Kitchen=preload("res://core/kitchen.gd")
 ## Persistent changes to the two night-shift maps. The rain tank integrates
 ## the same weather clock as the HUD, even across rest, travel and saves.
 const Field=preload("res://core/field.gd")
@@ -190,9 +191,8 @@ func update(g,dt:float,protected:bool)->void:
 	if flask>0:water_due=false
 	if water_due and available()>0 and dt>0. and g.notice_life<=0. and g.panel=="":
 		water_due=false
-		if flask==0:
-			g._note("东岸雨水罐攒够一杯了。")
-			g.audio.foley("bowl",1.37,-20.)
+		g._note("东岸雨水罐攒够一杯了。")
+		g.audio.foley("bowl",1.37,-20.)
 	dry=maxf(0.,dry-dt)
 	sparks=maxf(0.,sparks-dt)
 	message=maxf(0.,message-dt)
@@ -271,8 +271,15 @@ func rows(g)->Array:
 				["thermos","拧干外衣","晾干衣服，接下来 34 秒不再淋湿。","towel"]],1)
 		"river_stove":
 			if not stove:
-				return [["stove","修好暖炉","废合金 × 3，电池 × 1。靠近后自动烘干。","build"],
-					["scrap","去找废金属","沿石阶向西找铁皮堆。小屋南面有电源箱。","salvage"]]
+				var list:=[["stove","修好暖炉","废合金 × 3，电池 × 1。靠近后自动烘干。","build"]]
+				var part:=Kitchen.repair(f)
+				if part!="":
+					var icon:="cache" if part in Kitchen.CELLS else ("scrap" if part in Kitchen.SCRAP else "shelter")
+					var info:="电源箱里有一块电池和一块废合金。"
+					if icon=="scrap":info="铁皮堆里能拆出三块废合金。"
+					if icon=="shelter":info="附近已经找遍了。歇一晚，醒来再找。"
+					list.append([icon,Kitchen.label(part),info,"salvage"])
+				return list
 			return with_recorder([["ramen","熬一碗果汤","灯果 × 1，净水 × 1。装盒带走，按 H 吃。","soup"],
 				["lunch","烤一盒灯果","灯果 × 2。烤好带走，不用净水。","bake"],
 				["thermos","烧壶热水","净水 × 1。立刻回暖，60 秒防湿。","tea"]],2)
@@ -285,7 +292,7 @@ func rows(g)->Array:
 			if left>0:return [["berry","再等 %d 秒"%left,"关掉菜单后继续生长。睡一觉或回港也行。","wait"],
 				["shelter","去小屋休息","走过木桥，到炉子旁的小屋过夜。","find_hut"]]
 			return [["berry","摘下灯果","收下四枚灯果。浇过水就能再种。","pick"]]
-	return [["stove","芦湾暖炉" if stove else "修一座暖炉","西岸下石阶。废合金 × 3，电池 × 1。","find_fire"],
+	return [["stove","芦湾暖炉" if stove else "修一座暖炉","站在火边烘干外衣，也可以做饭。" if stove else "西岸下石阶。废合金 × 3，电池 × 1。","find_fire"],
 		["shelter","芦湾小屋","可以过夜，拧干衣服，恢复体温和生命。","find_hut"],
 		["glasshouse","东岸温室","接水、浇灌、收果。走木桥就能到。","find_pots"],
 		["catcher","雨水罐","可接 %d 杯。%s。"%[available(),yield_text(f.seconds)],"find_water"]]
@@ -293,16 +300,13 @@ func rows(g)->Array:
 
 func key(g,k:int)->void:
 	if k==KEY_H:
-		var f=g.journey.field
-		if f.bag.meal==0:
-			hint="没有热饭。暖炉可以煮果汤或烤灯果。"
-			return
-		if g.health==f.max_hp() and f.food>=100. and f.heat>=100.:
-			hint="已经吃饱了，热饭留着路上吃吧。"
-			return
 		g.menu.eat(g)
 		hint=g.notice
 		g.notice_life=0.
+		return
+	if k==KEY_F:
+		var need:=Kitchen.missing(g.journey,rows(g)[choice][3])
+		if need!="":locate(g,need)
 		return
 	if k in [KEY_ESCAPE,KEY_B]:
 		g.panel=""
@@ -315,23 +319,24 @@ func key(g,k:int)->void:
 		perform(g,rows(g)[choice][3])
 
 
+func locate(g,target:String)->void:
+	if target=="" or target not in g.poi:
+		hint="找不到这处材料，去小屋歇一晚再来。"
+		return
+	g.menu.focus=target
+	g.panel=""
+	g._update_targets()
+	g._note("已标出"+g.point_name(target)+"。按 V 看走法。")
+
+
 func perform(g,id:String)->void:
 	var f=g.journey.field
 	var lines:={"find_fire":"river_stove","find_hut":"river_hut","find_pots":"steps_garden","find_water":"rain_tank"}
-	if id in lines or id=="salvage":
-		var target:String=lines.get(id,"")
-		if id=="salvage":
-			for mat in (["p14","p2","p8"] if f.bag.cell<1 else ["p13","p1","p18","p6"]):
-				if mat in g.poi:
-					target=mat
-					break
-		if target=="":
-			hint="附近的材料已捡完。去小屋休息，再来一趟。"
-			return
-		g.menu.focus=target
-		g.panel=""
-		g._update_targets()
-		g._note("已标在地图上。按 V 查看走法。")
+	if id in lines:
+		locate(g,lines[id])
+		return
+	if id=="salvage":
+		locate(g,Kitchen.repair(f))
 		return
 	match id:
 		"frogs","spoons":
@@ -340,7 +345,7 @@ func perform(g,id:String)->void:
 		"build":
 			if stove:return
 			if not f.can_pay(Field.RECIPES.stove):
-				hint="缺材料。选下面一项，在地图上找。"
+				hint="先把材料捡齐。按 F 就能找到。"
 				return
 			f.give(Field.RECIPES.stove,-1)
 			stove=true
@@ -407,7 +412,9 @@ func perform(g,id:String)->void:
 		"soup","bake":
 			var count:=1 if id=="soup" else 2
 			if f.bag.fruit<count or (id=="soup" and flask<1):
-				hint="灯果不够，附近有野生果丛。" if f.bag.fruit<count else "还差一杯净水。过河接水，或改用烤炉。"
+				if f.bag.fruit<count:
+					hint="还差 %d 枚灯果。"%(count-f.bag.fruit)
+				else:hint="还差一杯净水。" + ("也可以直接烤灯果。" if f.bag.fruit>=2 else "去东岸接吧。")
 				return
 			if f.bag.meal>=99:
 				hint="饭盒装不下了，先按 H 吃一份吧。"

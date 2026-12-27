@@ -140,6 +140,9 @@ func site_menu(g,id:String) -> void:
 
 func eat(g) -> void:
 	var f=g.journey.field
+	if f.bag.meal>0 and g.health>=f.max_hp() and f.food>=100. and f.heat>=100.:
+		g._note("已经吃饱了，热饭留着路上吃吧。")
+		return
 	if not f.eat():
 		g._note("没有热饭。用两枚灯果烹饪，或回港找阿禾。")
 		return

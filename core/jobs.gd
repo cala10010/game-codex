@@ -1,4 +1,5 @@
 extends RefCounted
+const Kitchen=preload("res://core/kitchen.gd")
 ## Repeatable errands share the night save. Only events after acceptance count.
 ## step 1 is an envelope, photo, etc., independent of the consumable inventory.
 const CLIENT:=["ahe","xiaoye","su","lin"]
@@ -33,6 +34,7 @@ func target(q)->String:
 	if q.zone=="port":return "ship" if s.step==0 else CLIENT[s.work]
 	if q.zone!="pump":return ""
 	if s.step>0:return "ship"
+	if s.work==0:return Kitchen.target(q)
 	if s.work==2 and s.seed_at<0. and s.flask==0:return "rain_tank"
 	return PLACES[s.work]
 
@@ -50,7 +52,7 @@ func caption(g)->String:
 			if s.available()==0:return "雨水罐还要 %d 秒接满一杯"%s.next_cup(q.field.seconds)
 			return "去雨水罐接杯水"
 		if s.growth(q.field.seconds)>0:return "等灯果成熟    %d 秒"%s.growth(q.field.seconds)
-	if s.work==0 and not s.stove:return "修好芦湾暖炉，再试火候"
+	if s.work==0:return Kitchen.caption(q)
 	return TASK[s.work]
 
 

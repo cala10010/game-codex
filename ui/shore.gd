@@ -1,5 +1,6 @@
 extends RefCounted
 const FIELD=preload("res://core/field.gd")
+const SUPPLY:=Rect2(654,601,237,48)
 const EAT:=Rect2(971,131,177,48)
 const EXIT:=Rect2(1155,131,87,48)
 
@@ -12,6 +13,11 @@ static func gauge(d,p:Vector2,amount:float)->void:
 		if fill<1.:continue
 		d.draw_rect(Rect2(box.position+Vector2.ONE,Vector2(fill,10)),d.ICE if fill==51. else Color("39829c"))
 		d.draw_rect(Rect2(box.position+Vector2.ONE,Vector2(fill,2)),Color("ccf8f3"))
+
+static func need(g)->String:
+	var s=g.journey.shift
+	return s.Kitchen.missing(g.journey,s.rows(g)[s.choice][3])
+
 
 static func panel(d,g)->void:
 	var s=g.journey.shift
@@ -53,7 +59,15 @@ static func panel(d,g)->void:
 	d._txt(Vector2(920,546),item[2],19,d.PEARL,true)
 	d.draw_rect(Rect2(210,584,1020,2),Color("34475b"))
 	d.Trim.controls(d,Vector2(213,658),[["W S","选择"],["E","确定"],["Esc","离开"]])
-	if not s.hint.is_empty():d._txt(Vector2(922,651),s.hint,18,d.GOLD,true)
+	var target:=need(g)
+	if target!="":
+		d.Trim.plaque(d,SUPPLY,d.ICE)
+		d.Trim.cap(d,Vector2(678,633),"F",d.ICE)
+		d._txt(Vector2(731,633),s.Kitchen.label(target),19,d.PEARL)
+		d._txt(Vector2(912,632),"沿地灯走，V 查看地图" if g.settings.values[5]==1 else "按 V 可查看地图路线",16,d.MUTED)
+		var text:String=s.hint if s.hint!="" else "时间暂停，离开菜单后继续。"
+		d._txt(Vector2(917,680),text,18,d.GOLD if s.hint!="" else d.MUTED,true)
+	elif not s.hint.is_empty():d._txt(Vector2(922,651),s.hint,18,d.GOLD,true)
 	else:
 		var to:int=ceili(68.-fposmod(f.seconds,68.))
 		d._txt(Vector2(920,643),"时间暂停    /    离开后约 %d 秒转%s"%[to,f.WEATHER[(f.weather()+1)%4]],18,d.MUTED,true)

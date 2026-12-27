@@ -67,6 +67,7 @@ static func press(g,p:Vector2)->int:
 	var panel:String=g.panel
 	var m=g.menu
 	if panel=="shore":
+		if Shore.SUPPLY.has_point(p) and Shore.need(g)!="":return KEY_F
 		if Shore.EAT.has_point(p):return KEY_H
 		if Shore.EXIT.has_point(p):return KEY_ESCAPE
 	if panel=="chat" and g.gigs.Air.clip(g)!="" and not g.pages.is_empty():

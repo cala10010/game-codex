@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **阿禾试锅的引路灯**。main 接续 20ef030（v0.3.3 已推送）。core/kitchen.gd 根据包里、罐里和地里已有的材料安排停靠点。夜班便条有自动引导，炉边和营地菜单支持 F 及鼠标找材料。旧档无新增字段。Godot 4.6 导入，check 83、kitchen 455、night 55、controls 145、water 379 项通过。两种做饭方式、取水、沿地图路线走完备料并返港交差均有检查，另看了四张实机画面。未复测 Windows。下面继续打磨背包、制作和买卖。
+
 - **v0.3.3 给七号的回信**。main 从已推送的 0387e97 接续，当前标签 v0.3.3。舷窗进光、楼梯明暗、接触投影和船影共用行星时钟。观景廊的三艘来船可以点名呼叫、等候和回听。只保存最后一次呼叫时间，暂停航迹也暂停。这版还包括芦湾降雨、树蛙、营地和两段回信。
 - 用 Godot 4.6 Linux 导入后跑过 check、motion、sentry、controls、storage、night、drizzle、water、waylights、kit、tidelens、balance、options、radio、postcards、orbit、intake、directions、routes、expansion、sightlines 共 21 组，均通过。routes 387313 个采样点，expansion 34 趟行程，orbit 44 项。重看 30 张画面，包括三个过窗镜头。Linux 正式导出包以 --headless --fixed-fps 30 --audio-driver Dummy --quit-after 3200 -- --demo --movie --full 实跑 4559 个物理步，stage 4、roof、won true。Windows 成功导出并核对 PE x64，未实机运行。视频为脚本控制的实机片段，省去中间航行，音频已检查时长和电平，未接真实设备试听。下一批继续解决面摊委托缺料时的来回折返。
 
