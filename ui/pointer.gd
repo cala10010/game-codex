@@ -3,6 +3,7 @@ extends RefCounted
 ## restart the game just because a player clicked the backdrop. A second
 ## click on the same item confirms, using the same path as the E key.
 const Maps=preload("res://ui/maps.gd")
+const Shore=preload("res://ui/shore.gd")
 const Charts=preload("res://core/atlas.gd")
 # x, y, width, pitch, count (-1 for runtime lists), height
 const Lists={
@@ -65,6 +66,9 @@ static func pick(g,p:Vector2)->int:
 static func press(g,p:Vector2)->int:
 	var panel:String=g.panel
 	var m=g.menu
+	if panel=="shore":
+		if Shore.EAT.has_point(p):return KEY_H
+		if Shore.EXIT.has_point(p):return KEY_ESCAPE
 	if panel=="chat" and g.action=="shore_playback" and not g.pages.is_empty():
 		var who:String=g.pages[0][0]
 		var end:=1011. if who=="hero" else (1202. if who=="receiver" else 1359.)

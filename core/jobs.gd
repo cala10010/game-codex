@@ -45,7 +45,10 @@ func caption(g)->String:
 	if s.step>0:return "回港找"+g.point_name(CLIENT[s.work]) if q.zone=="pump" else "把回执交给"+g.point_name(CLIENT[s.work])
 	if q.zone=="port":return "搭迟星号去弥雨星泵站"
 	if s.work==2:
-		if s.seed_at<0.:return "给东岸温室浇水" if s.flask>0 else "去雨水罐接杯水"
+		if s.seed_at<0.:
+			if s.flask>0:return "给东岸温室浇水"
+			if s.available()==0:return "雨水罐还要 %d 秒接满一杯"%s.next_cup(q.field.seconds)
+			return "去雨水罐接杯水"
 		if s.growth(q.field.seconds)>0:return "等灯果成熟    %d 秒"%s.growth(q.field.seconds)
 	if s.work==0 and not s.stove:return "修好芦湾暖炉，再试火候"
 	return TASK[s.work]

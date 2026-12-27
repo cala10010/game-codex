@@ -34,6 +34,7 @@ var hint:=""
 var soaked_before:=false
 var sparks:=0.
 var season:=-1
+var water_due:=false
 
 var message:=0.
 
@@ -94,15 +95,53 @@ func read_facts(data,clock:float)->bool:
 	return true
 
 
+static func flow(at:float)->float:
+	return RATE[posmod(floori(at/68.)-4,4)]
+
+
+static func turn(at:float)->float:
+	return (floori(at/68.)+1)*68.
+
+
 func refill(now:float)->void:
 	# At most one weather cycle matters for a three-cup tank.
 	var t:=clampf(last_rain,maxf(0.,now-272.),now)
 	while t<now and tank<CAPACITY:
-		var front:=floori(t/68.)
-		var end:=minf(now,(front+1)*68.)
-		tank=minf(CAPACITY,tank+(end-t)*RATE[posmod(front-4,4)])
+		var end:=minf(now,turn(t))
+		tank=minf(CAPACITY,tank+(end-t)*flow(t))
 		t=end
 	last_rain=now
+
+
+func available()->int:
+	return floori(tank+.0000001)
+
+
+func next_cup(now:float)->int:
+	if available()>=3:return 0
+	var missing:=float(available()+1)-tank
+	var t:=now
+	# Skip a whole dry front rather than dividing by the current rate.
+	for i in 5:
+		var rate:=flow(t)
+		var end:=turn(t)
+		if rate>0. and missing<=(end-t)*rate+.0000001:
+			return maxi(1,ceili(t-now+missing/rate-.000001))
+		missing-=(end-t)*rate
+		t=end
+	return 0
+
+
+func yield_text(now:float)->String:
+	if available()>=3:return "罐里已满"
+	return "再过 %d 秒接满下一杯"%next_cup(now)
+
+
+func crop_text(now:float)->String:
+	var t:=growth(now)
+	if t<0:return "温室还没浇水"
+	if t==0:return "灯果熟了，可以采摘"
+	return "灯果还要 %d 秒成熟"%t
 
 
 func growth(clock:float)->int:
@@ -128,11 +167,18 @@ func update(g,dt:float,protected:bool)->void:
 	var f=q.field
 	var here:bool=q.zone=="pump"
 	if not here:
+		water_due=false
 		dry=maxf(0.,dry-dt)
 		if not q.wet:soak=0.
 		else:soak=maxf(0.,soak-dt*1.8)
 		return
 	refill(f.seconds)
+	if flask>0:water_due=false
+	if water_due and available()>0 and dt>0. and g.notice_life<=0. and g.panel=="":
+		water_due=false
+		if flask==0:
+			g._note("东岸雨水罐攒够一杯了。")
+			g.audio.foley("bowl",1.37,-20.)
 	dry=maxf(0.,dry-dt)
 	sparks=maxf(0.,sparks-dt)
 	message=maxf(0.,message-dt)
@@ -158,6 +204,9 @@ func update(g,dt:float,protected:bool)->void:
 			g._note("H 吃热饭，或下西梯进屋。" if f.bag.meal>0 else "南岸有灯果。到暖炉边做饭，或回港找阿禾。")
 	var ripe:=growth(f.seconds)
 	var next:=0 if ripe<0 else 2 if ripe==0 else 1
+	if next==2 and season==1 and dt>0. and g.notice_life<=0. and (p.z>9.95 or work==2):
+		g._note("东岸的灯果熟了。")
+		g.audio.chime("leaf")
 	if season!=next or dt==0.:
 		season=next
 		Shore.flower(g.site,season)
@@ -188,6 +237,7 @@ func page(g)->void:
 func rows(g)->Array:
 	var f=g.journey.field
 	var left:=growth(f.seconds)
+	var take:=mini(3-flask,available())
 	match desk:
 		"river_hut":
 			return [["shelter","睡到早上","醒来是 06:42。饱腹减 12，回满生命和体温。","morning"],
@@ -201,20 +251,33 @@ func rows(g)->Array:
 				["lunch","烤一盒灯果","灯果 × 2。烤好带走，不用净水。","bake"],
 				["thermos","烧壶热水","净水 × 1。立刻回暖，60 秒防湿。","tea"]]
 		"rain_tank":
-			return [["catcher","灌满水壶","雨水罐的滤芯还好。水壶能带走三杯。","fill"],
+			return [["catcher","接 %d 杯净水"%take if take>0 else ("水壶已满" if flask==3 else "还不够一杯"),yield_text(f.seconds)+"。离开菜单后继续计时。","fill"],
 				["glasshouse","去温室","用一杯净水浇菜，55 秒后回来收果。","find_pots"]]
 		"steps_garden":
 			if left<0:return [["glasshouse","浇一畦灯果","净水 × 1。55 秒后能摘下四枚。","plant"],
 				["catcher","去接水","蓄水罐在温室东南边。","find_water"]]
-			if left>0:return [["berry","再等 %d 秒"%left,"不必守在这里，回港或休息时也会长。","wait"]]
+			if left>0:return [["berry","再等 %d 秒"%left,"关掉菜单后继续生长。睡一觉或回港也行。","wait"],
+				["shelter","去小屋休息","走过木桥，到炉子旁的小屋过夜。","find_hut"]]
 			return [["berry","摘下灯果","收下四枚灯果。浇过水就能再种。","pick"]]
 	return [["stove","芦湾暖炉" if stove else "修一座暖炉","西岸下石阶。废合金 × 3，电池 × 1。","find_fire"],
 		["shelter","芦湾小屋","可以过夜，拧干衣服，恢复体温和生命。","find_hut"],
 		["glasshouse","东岸温室","接水、浇灌、收果。走木桥就能到。","find_pots"],
-		["catcher","雨水罐","有雨时自动接水。下雷暴时装得最快。","find_water"]]
+		["catcher","雨水罐","可接 %d 杯。%s。"%[available(),yield_text(f.seconds)],"find_water"]]
 
 
 func key(g,k:int)->void:
+	if k==KEY_H:
+		var f=g.journey.field
+		if f.bag.meal==0:
+			hint="没有热饭。暖炉可以煮果汤或烤灯果。"
+			return
+		if g.health==f.max_hp() and f.food>=100. and f.heat>=100.:
+			hint="已经吃饱了，热饭留着路上吃吧。"
+			return
+		g.menu.eat(g)
+		hint=g.notice
+		g.notice_life=0.
+		return
 	if k in [KEY_ESCAPE,KEY_B]:
 		g.panel=""
 		return
@@ -270,14 +333,15 @@ func perform(g,id:String)->void:
 			dry=maxf(34.,dry)
 			g._note("衣服拧干了。防湿 34 秒。")
 		"fill":
-			var take:=mini(3-flask,floori(tank))
+			var take:=mini(3-flask,available())
 			if take==0:
-				hint="水壶已经满了。" if flask>=3 else "还不够一杯。下雨时再来，或去小屋歇一会儿。"
+				water_due=flask==0
+				hint="水壶已经满了。" if flask>=3 else ("离开菜单后，接满一杯会响铃提醒。" if flask==0 else "水壶里还有水，可以先去浇灯果。")
 				return
 			flask+=take
-			tank-=take
+			tank=maxf(0.,tank-take)
 			g.audio.foley("splash")
-			g._note("接了 %d 杯净水。水壶还装得下 %d 杯。"%[take,3-flask])
+			g._note("水壶装满了。" if flask==3 else "接了 %d 杯净水。水壶还装得下 %d 杯。"%[take,3-flask])
 		"plant":
 			if flask==0:
 				hint="水壶是空的。下边有去雨水罐的路。"
@@ -292,6 +356,9 @@ func perform(g,id:String)->void:
 			return
 		"pick":
 			if growth(f.seconds)!=0:return
+			if f.bag.fruit>99995:
+				hint="装不下四枚灯果。果子还挂在枝上。"
+				return
 			seed_at=-1.
 			harvests+=1
 			f.give({"fruit":4})
