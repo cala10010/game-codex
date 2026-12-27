@@ -1,0 +1,69 @@
+# 在新电脑或新对话继续《灯塔七号》
+
+工程在 [cala10010/game-codex](https://github.com/cala10010/game-codex) 的 `main` 分支。这里保存源代码、素材、设计决定和开发记录。打开本仓库即可接手，不依赖旧对话、云端临时目录或先前安装的编辑器缓存。
+
+## 桌面端第一次打开
+
+1. 用 GitHub Desktop 的 **File → Clone repository → URL**，粘贴 `https://github.com/cala10010/game-codex.git`，选择本地空目录。也可以直接运行下面的 Git 命令。
+2. 在 Codex 桌面端打开包含 `project.godot` 和 `AGENTS.md` 的仓库根目录。用云端工作时，选择同一仓库与 `main`。启动一个新对话即可。
+3. 用 **Godot 4.6 标准版**导入项目根目录的 `project.godot`，等待资源导入后按 F5。试玩不需要导出模板。Windows 与 Linux 的发布包需另行导出。
+
+```sh
+git clone https://github.com/cala10010/game-codex.git
+cd game-codex
+git status -sb
+git log -3 --oneline
+```
+
+新对话可直接粘贴下面这段，并在最后一句补充本轮需求。
+
+> 继续开发 cala10010/game-codex 的《星海拓荒 · 灯塔七号》。读取 AGENTS.md、docs/handoff.md 和 docs/design-log.md，核对当前分支、最新提交和未提交改动。以现有 Godot 4.6 工程为基础，保留原有进度和面部版本。完成后跑相关测试，并更新交接记录。本轮需求是……
+
+## 每次换设备
+
+- 离开前，在 GitHub Desktop 检查改动、提交并点 **Push origin**。记录分支和最新提交。只有本机提交、没有推送时，另一台设备看不到改动。
+- 回来时，切到相同分支并点 **Fetch origin → Pull origin**。命令行可先 `git status -sb`，工作区干净时使用 `git pull --ff-only`。若出现分叉或本地改动，先保留各自的工作再合并。
+- 若使用工作分支，明确写出分支名并推到远端。不要在两个设备上同时改同一分支的同一文件。旧标签可供回看，最新的交接资料在主分支。
+- **开发进度和玩家存档分别保存。** 游戏的 `journey.json` 和 `journey.json.bak` 位于本机，见[存档位置](../README.md#存档)。要迁移游戏进度，先关闭游戏，备份目标设备原档，再私下复制这两个文件。不要把个人存档上传到仓库。
+- 同一 GitHub 仓库可以在不同客户端中打开。原对话是否可见由对话所在的产品、账号、工作区和客户端控制，Git 不同步聊天记录。
+
+## 当前交接点
+
+- 游戏版本 **v0.2.1**。上一轮完成了建造实物预览、材料余量与供电反馈、受击与冷却反馈、地图定位和路线跟踪。四个里程碑标签依次为 `v0.1.0`、`v0.1.1`、`v0.2.0`、`v0.2.1`。首次在 GitHub 归档时用隐私邮箱替换了旧提交中的个人邮箱，旧离线包的提交 ID 与这里不同。以此仓库为后续起点。
+- 读[补充策划](design-log.md)了解实际范围。读[初稿](starfall-gdd-v0.1.md)找原始动机。初稿的六位核心伙伴与当前八名可通信伙伴属于不同阶段。文档归档没有改变玩法。
+- 下一轮建议先在弥雨星跑一条完整路线，观察何时缺物资、迷路、敌人前摇不清或建造反馈不足。优先修影响推进的问题，再补伙伴任务回访、生态反馈和战斗节奏。其他六颗行星只留星图，下一颗尚未选定。这些建议可按新需求调整。
+- 当前限制包括单一自动存档、区域入口恢复和键鼠操作。区域地图不预判战斗与潮水。导出的 Windows 成品尚未在 Windows 实机验证。
+
+## 从代码定位
+
+| 遇到的问题 | 先读 |
+| --- | --- |
+| 任务阶段、结局、存档 | `core/journey.gd`、`chronicle.gd`、`accord.gd`、`save_store.gd` |
+| 为什么此处不能飞或路线断了 | `core/atlas.gd`、`tracker.gd`、`footpath.gd`、`landmarks.gd` |
+| 对话、任务和伙伴支援 | `core/story.gd`、`episodes.gd`、`journal.gd`、`loadout.gd` |
+| 冷暖、采集、生产与供电 | `core/field.gd`、`frontier.gd`、`habitat.gd`、`construction.gd` |
+| 战斗动作与判定 | `actors/actor.gd`、`technique.gd`、`encounters.gd`、`fieldcraft.gd` |
+| 场景、界面、素材制作 | `main.gd`、`world/`、`ui/`、`tools/` 和[美术说明](art.md) |
+
+## 复验
+
+在根目录运行以下命令。若可执行文件不在 PATH 中，将 godot 替换为本机 Godot 4.6 可执行文件路径。
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --script res://tests/check.gd
+```
+
+首次 GitHub 回读验证使用 Godot 4.6 stable (89cea1439) 和全新克隆。把第二行的 `check` 换为下表脚本名即可逐组复验。
+
+| 脚本 | 归档时结果 |
+| --- | --- |
+| check | 77 项基础流程检查通过 |
+| storage | 107 项存档检查通过 |
+| kit | 124 项工坊与装备检查通过 |
+| routes | 552 项通行检查通过 |
+| directions | 885 项导航检查通过，覆盖 221 条路径 |
+| expansion | 435 项章节检查通过，含 34 次行程、183 页对话。剧情测试跳过步行。 |
+| balance | 两处值守的模拟测试零失败 |
+
+有图形界面时检查真实镜头、遮挡、像素边缘与输入体验。自动测试不能替代 Windows 实机试玩。[更多构建和回放命令](development.md)

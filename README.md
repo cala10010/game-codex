@@ -4,6 +4,10 @@ Godot 4.6 stable · 中文单机试玩版 0.2.1 · Windows / Linux x86_64
 
 驾驶迟星号，找出一封沉睡了三百年的信要送给谁。弥雨星可着陆，九处地表和地下区域相通。还有灯塔七号、白塔中央站、零号观测站、洄游号与长夏号。共 15 个可进入场景。星图其余六颗星球目前提供档案。
 
+[换电脑继续开发](docs/handoff.md) · [全部策划档案](docs/README.md) · [初版 PDF](docs/starfall-gdd-v0.1.pdf) · [补充策划](docs/design-log.md) · [试玩攻略](docs/guide.md)
+
+[![长夏号湖畔 · 开发阶段实机画面](docs/screens/106-lake.png)](docs/README.md)
+
 ## 开始
 
 完整解压后运行 BeaconSeven.exe 或 BeaconSeven.x86_64，保留同目录的 BeaconSeven.pck。Linux 若缺少执行权限，可用 `chmod +x BeaconSeven.x86_64` 恢复。源工程在 Godot 4.6 标准版里导入 project.godot，等资源导入完成后按 F5。无需联网。
