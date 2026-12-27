@@ -20,6 +20,9 @@ var rotations:=0
 var stamps:=0
 var tape:=""
 var listened:=false
+# Bits 0 and 1 are the hut and the stove. Only a complete listen counts.
+var recorded:=0
+var aired:=0
 var work:=-1
 var step:=0
 var harvests:=0
@@ -52,7 +55,7 @@ func signatures()->int:
 
 func facts()->Dictionary:
 	return {"stove":stove,"seed":seed_at,"flask":flask,"tank":tank,"rain":last_rain,
-		"dry":dry,"soak":soak,"rotations":rotations,"stamps":stamps,"tape":tape,"listened":listened,"work":work,"step":step,
+		"dry":dry,"soak":soak,"rotations":rotations,"stamps":stamps,"tape":tape,"listened":listened,"recorded":recorded,"aired":aired,"work":work,"step":step,
 		"harvests":harvests,"meals":meals,"sleeps":sleeps,"frames":frames,"sighting":sighting}
 
 
@@ -74,6 +77,12 @@ func read_facts(data,clock:float)->bool:
 	if not data.get("listened",false) is bool:return false
 	listened=data.get("listened",false)
 	if listened and tape=="":return false
+	for k in ["recorded","aired"]:
+		var mask=data.get(k,0)
+		if not Field.number(mask,0.,3.) or int(mask)!=mask:return false
+		set(k,int(mask))
+	if (aired & recorded)!=aired or (recorded!=0 and not listened):return false
+	if (recorded & 2) and not data.stove:return false
 	var values:={"tank":CAPACITY,"rain":1.e9,"dry":60.,"soak":100.}
 	for k in values:
 		if not Field.number(data.get(k),0.,values[k]):return false
@@ -234,22 +243,34 @@ func page(g)->void:
 	g.audio.chime("ui")
 
 
+func with_recorder(items:Array,bit:int)->Array:
+	if not listened:return items
+	var frogs:=bit==1
+	var title:="屋檐下的蛙声" if frogs else "炉边的搪瓷碗"
+	var hint_text:="听完这一段，带回七号给小夜。Esc 取消。"
+	if recorded & bit:
+		title="重听 · "+title
+		hint_text="已在七号播出。" if aired & bit else "带回七号，放进绫身后的短波机。"
+	items.append(["radio",title,hint_text,"frogs" if frogs else "spoons"])
+	return items
+
+
 func rows(g)->Array:
 	var f=g.journey.field
 	var left:=growth(f.seconds)
 	var take:=mini(3-flask,available())
 	match desk:
 		"river_hut":
-			return [["shelter","睡到早上","醒来是 06:42。饱腹减 12，回满生命和体温。","morning"],
+			return with_recorder([["shelter","睡到早上","醒来是 06:42。饱腹减 12，回满生命和体温。","morning"],
 				["lunch","歇到天黑","醒来是 19:00。夜光蕨只在夜里舒叶。","dusk"],
-				["thermos","拧干外衣","晾干衣服，接下来 34 秒不再淋湿。","towel"]]
+				["thermos","拧干外衣","晾干衣服，接下来 34 秒不再淋湿。","towel"]],1)
 		"river_stove":
 			if not stove:
 				return [["stove","修好暖炉","废合金 × 3，电池 × 1。靠近后自动烘干。","build"],
 					["scrap","去找废金属","沿石阶向西找铁皮堆。小屋南面有电源箱。","salvage"]]
-			return [["ramen","熬一碗果汤","灯果 × 1，净水 × 1。装盒带走，按 H 吃。","soup"],
+			return with_recorder([["ramen","熬一碗果汤","灯果 × 1，净水 × 1。装盒带走，按 H 吃。","soup"],
 				["lunch","烤一盒灯果","灯果 × 2。烤好带走，不用净水。","bake"],
-				["thermos","烧壶热水","净水 × 1。立刻回暖，60 秒防湿。","tea"]]
+				["thermos","烧壶热水","净水 × 1。立刻回暖，60 秒防湿。","tea"]],2)
 		"rain_tank":
 			return [["catcher","接 %d 杯净水"%take if take>0 else ("水壶已满" if flask==3 else "还不够一杯"),yield_text(f.seconds)+"。离开菜单后继续计时。","fill"],
 				["glasshouse","去温室","用一杯净水浇菜，55 秒后回来收果。","find_pots"]]
@@ -308,6 +329,9 @@ func perform(g,id:String)->void:
 		g._note("已标在地图上。按 V 查看走法。")
 		return
 	match id:
+		"frogs","spoons":
+			g.gigs.Air.listen_here(g,id)
+			return
 		"build":
 			if stove:return
 			if not f.can_pay(Field.RECIPES.stove):

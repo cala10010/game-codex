@@ -6,6 +6,8 @@ var mix:=Vector3.ONE
 var bed := AudioStreamPlayer.new()
 var cassette:=AudioStreamPlayer.new()
 const RECORDINGS:={
+	"frogs":preload("res://assets/audio/frogs.ogg"),
+	"spoons":preload("res://assets/audio/spoons.ogg"),
 	"supper":preload("res://assets/audio/supper.ogg"),
 	"rain":preload("res://assets/audio/rain.ogg")
 }
@@ -101,7 +103,7 @@ func _process(delta: float) -> void:
 		return
 	var g=get_parent()
 	if planet:bed.volume_db=lerpf(-54.,-24.,air)+gain(mix.y)
-	if cassette.playing and (g.panel!="chat" or g.action!="shore_playback"):cassette.stop()
+	if cassette.playing and (g.panel!="chat" or g.gigs.Air.clip(g)==""):cassette.stop()
 	scene.update(g, delta)
 	hush = maxf(0., hush - delta)
 	for idx in range(pending.size() - 1, -1, -1):

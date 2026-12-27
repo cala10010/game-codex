@@ -17,7 +17,8 @@ static func board(h,g)->void:
 	h._txt(Vector2(1021,165),"已交班   %02d   次"%s.rotations,18,h.GOLD)
 	var line:="回执   %d / 4     ·     集齐后听泊位短波"%s.signatures()
 	if s.stamps==15:line="短波机有你的留言" if s.tape=="" else "芦湾长椅上有一台收音机"
-	if s.listened:line="已收录    /    "+j.Air.name_of(s)
+	if s.listened:
+		line="回信已播完   ·   "+j.Air.name_of(s) if s.aired==3 else ("短波机等着播你的回信" if s.aired!=s.recorded else "到芦湾的小屋和暖炉录一段回信")
 	h._txt(Vector2(889,217),line,18,h.ICE)
 	h.draw_rect(Rect2(201,241,1031,2),Color("3c5063"))
 	for n in range(4):

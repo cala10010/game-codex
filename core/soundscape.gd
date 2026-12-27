@@ -71,7 +71,7 @@ func update(g, delta: float) -> void:
 		"bank": water = .41
 	var stage: bool = g.show_time > 0. or g.panel in ["music","concert","tune","watch","relay"]
 	var damp: float = .12 if stage else (.55 if g.panel in QUIET_PANELS or threatened else 1.)
-	if g.panel=="chat" and g.action=="shore_playback":
+	if g.panel=="chat" and g.gigs.Air.clip(g)!="":
 		damp=.13
 		water*=.28
 	if g.panel == "flight":

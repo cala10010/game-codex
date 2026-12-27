@@ -85,7 +85,9 @@ func use(g,id:String)->bool:
 	if id=="receiver":
 		var line:String=ECHO[SIGNALS.find(s.sighting)] if s.sighting!="" else "听见我的请按两下通话键……上面观景廊的望远镜，还能用吗？"
 		g.audio.foley("relay")
-		if s.stamps==15 and s.tape=="":
+		if s.recorded!=s.aired:
+			Air.broadcast(g)
+		elif s.stamps==15 and s.tape=="":
 			Air.invite(g,line)
 		else:
 			g._dialog([[id,line],[id,Air.reply(q)]],"")
@@ -160,12 +162,14 @@ func after(g,event:String)->void:
 	var q=g.journey
 	var s=q.shift
 	if event=="shore_playback":Air.complete(g)
+	if event in Air.REPLIES:Air.store_reply(g,event)
 	if event=="night_rubbing" and mark(g,3):q.save()
 	if event!="night_delivery" or s.work<0 or s.step==0 or q.zone!="port":return
 	var price:int=PRICE[s.work]
 	q.field.give({"coin":price})
 	var collecting:bool=not s.stamped(s.work)
 	s.stamps|=1<<s.work
+	g.Site.Quay.update_dial(g.site,s)
 	s.rotations+=1
 	s.work=-1
 	s.step=0

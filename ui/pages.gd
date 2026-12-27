@@ -102,7 +102,7 @@ static func logbook(h,g)->void:
 		var errand:String=g.gigs.caption(g)
 		if errand=="":errand="搭船去灯塔七号" if q.shift.step else "搭船去泵站"
 		h._txt(Vector2(617,633),"便条   /   "+g.gigs.TITLE[q.shift.work]+"   ·   "+errand,18,h.GOLD)
-	elif q.shift.stamps==15 and not q.shift.listened:
+	elif g.gigs.Air.caption(q)!="":
 		h._txt(Vector2(617,633),"夜班    /    "+g.gigs.Air.caption(q),18,h.GOLD)
 	else:h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
 	if not active[1] and m.tip=="":

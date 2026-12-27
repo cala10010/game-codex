@@ -41,11 +41,17 @@ func update(g,dt:float)->void:
 			return
 		delay=.4
 		if q.zone=="port":
-			if q.shift.tape=="supper":
+			if q.shift.aired & 1:
+				offer(g,"chorus",[["lin","咕、呱。"],["su","你小声点，真给你叫来一只怎么办？"]])
+			if queue.is_empty() and q.shift.aired & 2:
+				offer(g,"enamel",[["ahe","铛。唉，还是蓝边那只响。"]])
+			if queue.is_empty() and q.shift.aired==3:
+				offer(g,"duet",[["xiaoye","小铃，你把蛙声剪进报时里了？"]])
+			if queue.is_empty() and q.shift.tape=="supper":
 				offer(g,"pots",[["ahe","我打烊那一声，怎么给剪成了开饭？"]])
-			elif q.shift.tape=="rain":
+			elif queue.is_empty() and q.shift.tape=="rain":
 				offer(g,"quiet_rain",[["su","她把雨声剪得好短。"],["lin","我又倒回去听了五遍。"]])
-			elif q.shift.stamps==15:
+			elif queue.is_empty() and q.shift.stamps==15 and q.shift.tape=="":
 				offer(g,"four",[["aya","岑野，那边的短波机一直在叫你。"]])
 			if queue.is_empty() and q.shift.sighting=="gardens":
 				offer(g,"garden_ship",[["lin","窗户上那朵花少了一瓣。"],["su","没少。转到船背面去了。"]])
@@ -76,6 +82,7 @@ func update(g,dt:float)->void:
 		quiet(4.)
 		return
 	who=line[0]
+	if topic=="enamel":g.audio.ambient("bowl",.97,-19.)
 	text=line[1]
 	g.cast[who].gesture=.51
 	delay=2.64

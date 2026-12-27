@@ -69,7 +69,7 @@ static func press(g,p:Vector2)->int:
 	if panel=="shore":
 		if Shore.EAT.has_point(p):return KEY_H
 		if Shore.EXIT.has_point(p):return KEY_ESCAPE
-	if panel=="chat" and g.action=="shore_playback" and not g.pages.is_empty():
+	if panel=="chat" and g.gigs.Air.clip(g)!="" and not g.pages.is_empty():
 		var who:String=g.pages[0][0]
 		var end:=1011. if who=="hero" else (1202. if who=="receiver" else 1359.)
 		if Rect2(end-90.,573.,98.,52.).has_point(p):return KEY_R

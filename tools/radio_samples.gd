@@ -5,7 +5,7 @@ func _initialize()->void:
 	if folder.is_empty():
 		quit(1)
 		return
-	for sound in ["supper","rain","radio","relay"]:
+	for sound in ["supper","rain","radio","relay","croak","bowl","splash","paper"]:
 		var source=preload("res://core/foley.gd")
 		var file:=FileAccess.open(folder.path_join(sound+".raw"),FileAccess.WRITE)
 		file.store_buffer(source.make(sound))

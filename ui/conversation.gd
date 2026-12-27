@@ -21,7 +21,8 @@ static func draw(h,g) -> void:
 	if g.pages.is_empty():return
 	var speaker:String=g.pages[0][0]
 	var hero:=speaker=="hero"
-	var tape:bool=g.action=="shore_playback"
+	var clip:String=g.gigs.Air.clip(g)
+	var tape:=clip!=""
 	var remote:bool=not hero and (tape or g.action in ["airtime","airtime_sent"])
 	var radio:bool=speaker in HEARING or remote
 	var portrait:bool=h.portrait.visible
@@ -36,17 +37,18 @@ static func draw(h,g) -> void:
 	h.draw_rect(Rect2(start,630,edge-start,2),Color("355564"))
 	h.Trim.star(h,Vector2(edge-8.,630),accent)
 	var name:String=Story.NAME.get(speaker,speaker)
-	if tape and speaker=="receiver":name="芦湾收音机"
-	if remote and speaker!="receiver":name+="  ·  录音" if tape else "  ·  短波"
+	if tape and speaker=="receiver":
+		name="七号短波机" if g.journey.zone=="port" else ("芦湾收音机" if g.action=="shore_playback" else "口袋录音机")
+	if remote and speaker!="receiver":
+		name+="  ·  录音" if g.action=="shore_playback" else "  ·  短波"
 	h._txt(Vector2(start,611),name,30,accent)
 	if radio:
-		var rx:=start+Types.width(name,31)+22.
+		var rx:float=start+h.Trim.PIXEL.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x+23.
 		for i in range(23):
 			var amp:=minf(1.,g.blocking.spoken*8.)*(1.-smoothstep(.9,2.85,g.blocking.spoken))
 			var size:=3.+roundf(16.*amp*absf(sin(i*2.37+h.t*8.)*cos(i*.48-h.t*2.2)))
 			h.draw_rect(Rect2(rx+i*5,602.-size*.5,2.,size),Color(accent,.69))
 	if tape:
-		var clip:String=g.journey.shift.tape
 		var track=g.audio.RECORDINGS[clip]
 		var duration:float=track.get_length()
 		var playing:bool=g.audio.cassette.playing
@@ -54,7 +56,7 @@ static func draw(h,g) -> void:
 		if not g.audio.silent:seconds=g.audio.cassette.get_playback_position() if playing else duration
 		var meter:=clampf(seconds/duration,0.,1.)
 		var left:=edge-417.
-		var title:String=g.gigs.Air.name_of(g.journey.shift)
+		var title:String=g.gigs.Air.TITLES[clip]
 		h._txt(Vector2(left,607),title,18,SEA)
 		for j in range(25):
 			h.draw_rect(Rect2(left+102.+j*5,594,3,13),PAPER if j<roundi(25.*meter) else TINT)

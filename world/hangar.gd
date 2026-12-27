@@ -142,7 +142,7 @@ func deck(x: float, y: float, z: float, w: float, d: float) -> void:
 	box(x, y - .62, z, w, .61, d, STEEL)
 
 
-func glow(x: float, y: float, z: float, size: float, hue: Color, intensity: float = .76) -> void:
+func glow(x: float, y: float, z: float, size: float, hue: Color, intensity: float = .76) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
 	var plane := QuadMesh.new()
 	plane.size = Vector2.ONE * size
@@ -157,6 +157,7 @@ func glow(x: float, y: float, z: float, size: float, hue: Color, intensity: floa
 		sh.set_shader_parameter("on_canopy",true)
 	lamp.rotation_degrees.x = -32
 	add_child(lamp)
+	return lamp
 
 
 func _light(x: float, y: float, z: float, tint: Color, size: float = 1.) -> void:

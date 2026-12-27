@@ -30,6 +30,27 @@ func reset(g) -> void:
 		looks[id]=look
 
 
+# Keep the target visible. Only step onto connected walkable ground and
+# keep the original interaction closest, so repeated presses are safe.
+func plan_step(g,at:Vector3,subject:Vector3,id:String)->void:
+	if absf(subject.x-at.x)>=.71 or g.on_planet or g.watch.active:return
+	var direction:=1. if subject.x<=at.x else -1.
+	if id=="receiver":direction=1. # Leave room for Aya on the left.
+	for side in [direction,-direction]:
+		var dest:=Vector2(subject.x+.86*side,lerpf(at.z,subject.z,.38))
+		if absf(dest.x-at.x)>1.18:continue
+		var next:Vector3=g.at(dest)
+		var fits:=true
+		for j in range(1,13):
+			var sample:Vector3=g.site.ground(at.lerp(next,j/12.))
+			if not g.site.can_stand(sample) or absf(sample.y-at.y)>.05:
+				fits=false
+				break
+		if fits and g.nearest_target(next)==id:
+			step_to=next
+			return
+
+
 func begin(g) -> void:
 	elapsed=0.
 	spoken=0.
@@ -48,26 +69,11 @@ func begin(g) -> void:
 		var to:Vector3=friend.position-at
 		if to.length_squared()>.001:
 			g.hero.face=Vector2(to.x,to.z).normalized()
-		# A short, collision-checked sidestep gives both silhouettes room.
-		# Never force a change of tile in an active encounter.
-		if absf(to.x)<.71 and not g.on_planet and not g.watch.active:
-			var direction:=1. if to.x<=0. else -1.
-			for side in [direction,-direction]:
-				var dest:=Vector2(friend.position.x+.86*side,lerpf(at.z,friend.position.z,.38))
-				if absf(dest.x-at.x)>1.18:continue
-				var next:Vector3=g.at(dest)
-				var fits:=true
-				for j in range(1,13):
-					var sample:Vector3=g.site.ground(at.lerp(next,j/12.))
-					if not g.site.can_stand(sample) or absf(sample.y-at.y)>.05:
-						fits=false
-						break
-				if fits and g.nearest_target(next)==partner:
-					step_to=next
-					break
+		plan_step(g,at,friend.position,partner)
 		anchor=(at if step_to==Vector3.INF else step_to).lerp(friend.position,.52)
 	elif g.nearby in g.poi and at.distance_to(g.poi[g.nearby])<1.73:
-		anchor=at.lerp(g.poi[g.nearby],.47)
+		if g.nearby=="receiver":plan_step(g,at,g.poi[g.nearby],g.nearby)
+		anchor=(at if step_to==Vector3.INF else step_to).lerp(g.poi[g.nearby],.47)
 		var facing:Vector3=g.poi[g.nearby]-at
 		if facing.length_squared()>.025:g.hero.face=Vector2(facing.x,facing.z).normalized()
 	# Leave space at the bottom for three lines of type. Keep a familiar
@@ -112,6 +118,9 @@ func tick(g,dt:float) -> void:
 					var diff:Vector3=npc.position-g.hero.position
 					g.hero.face=Vector2(diff.x,diff.z).normalized()
 					npc.face_partner(g.hero.position.x)
+				elif g.nearby=="receiver" and "receiver" in g.poi:
+					var dial:Vector3=g.poi.receiver-g.hero.position
+					g.hero.face=Vector2(dial.x,dial.z).normalized()
 				g._update_targets()
 		return
 	step_to=Vector3.INF

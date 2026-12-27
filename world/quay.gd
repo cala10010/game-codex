@@ -135,7 +135,8 @@ static func concourse(h,q) -> void:
 	h.supports.append(Rect2(-4.58,-.11,1.1,.48))
 	Props.place(h,"radio",Vector3(-2.68,.016,-.58),1.12)
 	h.supports.append(Rect2(-3.12,-1.13,.89,.48))
-	h.glow(-2.54,.95,-.56,1.26,Color("ff9544"),.24)
+	h.glow(-2.79,.85,-.56,1.03,Color("ff9544"),.24).name="DialLight"
+	update_dial(h,q.shift)
 	Props.place(h,"dispatch",Vector3(1.97,.029,-1.67),1.62)
 	h.supports.append(Rect2(1.31,-2.21,1.3,.59))
 	h.glow(1.98,1.26,-1.66,1.84,h.GOLD,.38)
@@ -153,3 +154,12 @@ static func concourse(h,q) -> void:
 		Props.place(h,"ramen" if q.lamp=="roof" else "lunch",Vector3(-6.21,.56,4.35),.46,Color.WHITE,0.)
 	if q.log.done("empty_bowl"):
 		Props.place(h,"lunch",Vector3(-7.39,.55,4.32),.49,Color.WHITE,0.)
+
+
+static func update_dial(h,s)->void:
+	var dial=h.get_node_or_null("DialLight")
+	if not dial:return
+	var ready:bool=(s.stamps==15 and s.tape=="") or s.recorded!=s.aired
+	var color:=Color("ff994b",.29) if s.aired==0 else Color("78dacd",.38)
+	if ready:color=Color("ffb754",.63)
+	dial.material_override.set_shader_parameter("light_color",color)
