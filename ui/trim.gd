@@ -129,3 +129,13 @@ static func zone(h,g)->void:
 	plaque(h,Rect2(origin,Vector2(w,52)),Color("8b734d"),Color("101d2b"))
 	star(h,origin+Vector2(28,25),GOLD,2)
 	h._txt(origin+Vector2(51,33),goal,20)
+
+
+static func scrollbar(h,r:Rect2,first:int,rows:int,total:int)->void:
+	if total<=rows:return
+	var length:=maxf(18.,roundf(r.size.y*rows/total))
+	var dy:=roundf((r.size.y-length)*first/(total-rows))
+	var handle:=Rect2(r.position+Vector2(0.,dy),Vector2(r.size.x,length))
+	h.draw_rect(r,SEAM)
+	h.draw_rect(handle,BRASS)
+	h.draw_rect(handle.grow(-2.),GOLD)

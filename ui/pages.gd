@@ -78,7 +78,8 @@ static func logbook(h,g)->void:
 		if chapter[1]: count+=1
 	frame(h,Rect2(112,42,1216,722),"BEACON    /    07        PERSONAL    LOG","航行日志")
 	h._txt(Vector2(1111,131),"已完成    %02d / %02d"%[count,logs.size()],19,h.ICE)
-	var top:=clampi(m.index-5,0,maxi(0,logs.size()-11))
+	var top:int=m.list_start(logs.size(),11)
+	h.Trim.scrollbar(h,Rect2(545,184,6,482),top,11,logs.size())
 	for i in range(top,mini(top+11,logs.size())):
 		var item:Array=logs[i]
 		row(h,Vector2(153,184+(i-top)*44),item[0],"完成" if item[1] else ("追踪中" if g.tracker.IDS[i]==q.track else ("主线" if i in [0,1,22,26] else "委托")),379,m.index==i,42,"%02d"%(i+1))

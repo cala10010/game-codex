@@ -10,6 +10,9 @@ const CONFIRM=[KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_E]
 const PAGES=["species","freight","pack","build","slot","shop","choice","score","sleep","rest","plot","map","log","chart","travel","pass","lift","guide"]
 var subject := ""
 var index := 0
+# Retain the viewport on pointer selection. Only move a list when the
+# selection leaves it, or when explicitly recentering on a map marker.
+var first_row:=-1
 var slot := 0
 var tip := ""
 var sequence := ""
@@ -148,11 +151,23 @@ func eat(g) -> void:
 	g.journey.save()
 
 
+func list_start(count:int,rows:int,recenter:=false)->int:
+	if recenter or first_row<0:
+		first_row=index-floori(rows*.5)
+	first_row=clampi(first_row,index-rows+1,index)
+	first_row=clampi(first_row,0,maxi(0,count-rows))
+	return first_row
+
+
 func open_page(g,mode:String) -> void:
+	first_row=-1
 	index=0
 	tip=""
 	g.panel=mode
-	if mode=="log": index=clampi(journal,0,g.journal.entries(g).size()-1)
+	if mode=="log":
+		var count:int=g.journal.entries(g).size()
+		index=clampi(journal,0,count-1)
+		list_start(count,11)
 	if mode=="map": prepare_map(g)
 	if mode=="species":index=lab_notes
 	if mode=="freight": index=maxi(0,g.journey.freight.current)
@@ -170,6 +185,7 @@ func prepare_map(g) -> void:
 	var initial:String=g.nearby if g.nearby!="" else g.target_id
 	if g.journey.track!="" or focus!="" or g.gigs.target(g.journey)!="":initial=g.target_id
 	index=maxi(0,locators.find(initial))
+	list_start(locators.size(),13,true)
 	path.rebuild(g)
 	if not locators.is_empty():path.preview(g,locators[index])
 
@@ -200,9 +216,20 @@ func handle(g,key:int) -> bool:
 	if key in COMMANDS and g.panel in ["species","log","map","chart","pack","build","freight"]:
 		open_page(g,COMMANDS[key])
 		return true
-	if g.panel=="map" and not locators.is_empty() and key in [KEY_F,KEY_PAGEUP,KEY_PAGEDOWN]:
-		if key==KEY_F:index=maxi(0,locators.find(g.target_id))
-		else:index=clampi(index+(-12 if key==KEY_PAGEUP else 12),0,locators.size()-1)
+	if key in [KEY_PAGEUP,KEY_PAGEDOWN] and g.panel in ["map","log"]:
+		var map_open:bool=g.panel=="map"
+		var size:int=locators.size() if map_open else g.tracker.IDS.size()
+		if size<1:return true
+		var rows:=13 if map_open else 11
+		index=clampi(index+(-rows if key==KEY_PAGEUP else rows),0,size-1)
+		list_start(size,rows,true)
+		if map_open:path.preview(g,locators[index])
+		else:journal=index
+		g.audio.chime("tick")
+		return true
+	if key==KEY_F and g.panel=="map" and not locators.is_empty():
+		index=maxi(0,locators.find(g.target_id))
+		list_start(locators.size(),13,true)
 		path.preview(g,locators[index])
 		g.audio.chime("tick")
 		return true
@@ -241,8 +268,12 @@ func handle(g,key:int) -> bool:
 				"guide":count=7
 				"choice","sleep","plot": count=2
 			index=posmod(index+dir,maxi(1,count))
-			if g.panel=="map" and not locators.is_empty():path.preview(g,locators[index])
-			if g.panel=="log": journal=index
+			if g.panel=="map" and not locators.is_empty():
+				list_start(count,13)
+				path.preview(g,locators[index])
+			if g.panel=="log":
+				list_start(count,11)
+				journal=index
 			if g.panel=="species":lab_notes=index
 		tip=""
 		g.audio.chime("tick")
@@ -343,6 +374,7 @@ func confirm(g) -> void:
 			else:focus="" if focus==locators[index] else locators[index]
 			g._note("已结束追踪" if focus=="" else "正在追踪    /    "+g.point_name(focus))
 			g.panel=""
+			g._update_targets()
 			return
 		"log":
 			g.tracker.toggle(g,index)

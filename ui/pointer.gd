@@ -54,8 +54,10 @@ static func pick(g,p:Vector2)->int:
 		"freight":limit=g.journey.freight.LIST.size()
 		"map":
 			limit=mini(13,m.locators.size())
-			top=clampi(m.index-6,0,maxi(0,m.locators.size()-13))
-		"log":top=clampi(m.index-5,0,maxi(0,g.tracker.IDS.size()-11))
+			top=m.list_start(m.locators.size(),13)
+		"log":
+			limit=mini(11,g.tracker.IDS.size())
+			top=m.list_start(g.tracker.IDS.size(),11)
 	var n:=row(p,line,limit)
 	return top+n if n>=0 else -1
 
@@ -162,7 +164,9 @@ static func press(g,p:Vector2)->int:
 			m.index=i
 			if panel=="species":m.lab_notes=i
 			if panel=="log":m.journal=i
-			if panel=="map":m.path.preview(g,m.locators[i])
+			if panel=="map":
+				m.list_start(m.locators.size(),13,p.x<985.)
+				m.path.preview(g,m.locators[i])
 	if same:return KEY_E
 	m.tip=""
 	g.audio.chime("tick")

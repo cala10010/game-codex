@@ -285,7 +285,8 @@ static func local(h,g)->void:
 	h._txt(Vector2(122,719),"方向键或点击选点      PgUp / PgDn  翻页      F  定位      E  追踪或取消      V  返回",18,h.GOLD)
 	h.draw_line(Vector2(979,94),Vector2(979,705),SEP)
 	h._txt(Vector2(1025,117),"分区索引    /    %02d · %02d"%[m.index+1,items.size()],18,h.ICE)
-	var top:=clampi(m.index-6,0,maxi(0,items.size()-13))
+	var top:int=m.list_start(items.size(),13)
+	h.Trim.scrollbar(h,Rect2(1330,144,6,542),top,13,items.size())
 	for i in range(top,mini(items.size(),top+13)):
 		var id:String=items[i]
 		var p:=Vector2(1027,171+(i-top)*42)

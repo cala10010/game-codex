@@ -67,7 +67,42 @@ func map_click(id:String)->void:
 	g.menu.focus=""
 
 
+func pagination()->void:
+	var m=g.menu
+	press(KEY_V)
+	var p:=Vector2(1170.,162.+42.*12.)
+	var expected:String=m.locators[m.first_row+12]
+	var first:int=m.first_row
+	click(p)
+	check(g.panel=="map" and m.first_row==first,"map row stays under pointer")
+	click(p)
+	check(g.panel=="" and m.focus==expected and g.target_id==expected,"map row confirmation")
+	press(KEY_V)
+	press(KEY_PAGEDOWN)
+	check(m.index>=m.first_row and m.index<m.first_row+13,"page down visible")
+	press(KEY_F)
+	check(m.locators[m.index]==expected,"return to pin")
+	press(KEY_E)
+	check(m.focus=="" and g.panel=="","unpin")
+	press(KEY_TAB)
+	p=Vector2(326.,645.)
+	click(p)
+	check(g.panel=="log" and m.index==10 and m.first_row==0,"log stays still")
+	click(Vector2(326.,667.))
+	check(g.panel=="log" and m.index==10,"log gutter")
+	click(p)
+	check(g.panel=="" and g.journey.track==g.tracker.IDS[10],"log row confirmation")
+	press(KEY_TAB)
+	press(KEY_PAGEDOWN)
+	check(m.index==21 and m.journal==21,"journal page down")
+	press(KEY_PAGEUP)
+	press(KEY_E)
+	check(g.journey.track=="" and g.panel=="","untrack")
+	m.journal=0
+
+
 func controls()->void:
+	pagination()
 	map_click("quay_scope")
 	var f=g.journey.field
 	var before:Dictionary=f.bag.duplicate()
