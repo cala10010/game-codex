@@ -47,7 +47,7 @@ static func weather(h,g)->void:
 				if f.builds[key]=="stove": steam(h,h._pos(g.at(f.SITES[int(key)])+Vector3.UP*.93),10,t)
 	elif zone=="port":
 		steam(h,h._pos(Vector3(-7.18,1.25,.79)),17,t)
-	if zone in ["forest","vault","zero","port","ridge"] or f.night():
+	if zone in ["forest","vault","zero","port","ridge","sanctum"] or f.night():
 		var tint:=MOON if zone in ["zero","vault","forest"] else GOLD
 		var speed:=.42 if zone=="zero" else .86
 		for i in range(39 if zone!="forest" else 60):
@@ -141,7 +141,18 @@ static func encounters(h,g)->void:
 		var from:Vector2=h._pos(mon.body.position)
 		if mon.windup>0.:
 			var phase:float=1.-mon.windup/mon.period
-			if mon.attack==3:
+			if mon.attack==4 or mon.attack==5:
+				var ring:bool=mon.attack==5
+				var p:Vector2=from if ring else h._pos(mon.target)
+				var r:float=scale*(1.94 if ring else battle.keeper.RADIUS)
+				ellipse(h,p,r,ORANGE,3.)
+				ellipse(h,p,r*phase,Color(ORANGE,.72),5.)
+				if ring:
+					for j in range(12):
+						var v:=Vector2.from_angle(TAU*j/12.)*Vector2(r,r*.53)
+						h.draw_line(p+v*.98,p+v*1.22,ORANGE,2.)
+				if not g.cinematic:h._txt(p+Vector2(0,32),"环射" if ring else "离开潮圈",17,ORANGE,true)
+			elif mon.attack==3:
 				var hit:Vector2=h._pos(mon.target)
 				h.draw_line(from,hit,Color(1.,.25,.15,.35),30.)
 				h.draw_line(from,hit,ORANGE,3.)
@@ -158,13 +169,18 @@ static func encounters(h,g)->void:
 		if g.cinematic: continue
 		if mon.awake or mon.boss:
 			var width:=127. if mon.boss else 74.
-			var anchor:Vector2=from-Vector2(0,scale*(3.08 if mon.boss else 1.98))
+			var anchor:Vector2=from-Vector2(0,scale*(4.68 if mon.id=="oracle" else (3.08 if mon.boss else 1.98)))
 			h.draw_rect(Rect2(anchor-Vector2(width*.5+2.,2.),Vector2(width+4.,9.)),h.INK)
 			h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*float(mon.hp)/mon.max,5.)),ORANGE)
 			var title:String={"ram":"机械角兽","jelly":"浮游电母","oracle":"潮汐守望者","guardian":"沉钟闸蟹"}.get(mon.id,"织电蛾")
 			h._txt(anchor-Vector2(0,10),title,17,h.PEARL,true)
 	for shot in battle.shots:
 		var at:Vector2=h._pos(shot.pos)
+		if shot.get("lunar",false):
+			h.draw_line(at,h._pos(shot.pos-shot.velocity*.135),Color("71e4ffc8"),6.,true)
+			h.draw_circle(at,10.,Color("8771ffa9"))
+			h._diamond(at,6.,h.PEARL)
+			continue
 		h.draw_line(at,h._pos(shot.pos-shot.velocity*.091),Color("ff683ed1"),5.,true)
 		h.draw_circle(at,8.,Color("fc5824a6"))
 		h.draw_circle(at,4.,Color("ffeba1"))
@@ -175,7 +191,11 @@ static func encounters(h,g)->void:
 		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
 	for impact in battle.hits:
 		var p:Vector2=h._pos(impact.pos)
-		if impact.type=="combo":
+		if impact.type=="burst":
+			var r:float=scale*battle.keeper.BURST_RANGE*(1.-impact.life/.52)
+			ellipse(h,p,r,Color(MOON,impact.life*1.84),5.)
+			ellipse(h,p,r*.93,Color(h.PEARL,impact.life*1.57),2.)
+		elif impact.type=="combo":
 			ellipse(h,p,scale*2.54*(1.-impact.life),Color(MOON,impact.life*2.),4.)
 		elif impact.type=="wave":
 			ellipse(h,p,scale*battle.DAMAGE_RADIUS*(1.-impact.life),Color(ORANGE,impact.life*2.),6.)
@@ -188,7 +208,7 @@ static func encounters(h,g)->void:
 static func status(h,g)->void:
 	var q=g.journey
 	var f=q.field
-	var txt:String="地底" if q.zone=="vault" else f.WEATHER[f.weather()]
+	var txt:String="地底" if q.zone in ["vault","sanctum"] else f.WEATHER[f.weather()]
 	h._txt(Vector2(46,123),f.clock_text()+"     "+txt+"    "+("避风" if f.safe else ("夜间" if f.night() else "野外")),17,h.ICE)
 	for i in range(f.max_hp()):
 		h.draw_rect(Rect2(46+24*i,142,20,7),Color("ff9669") if g.health>i else Color("344054"))
@@ -199,7 +219,7 @@ static func status(h,g)->void:
 		h._txt(p,list[i][0],15,h.MUTED)
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89,5)),Color("193046dc"))
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
-	if q.log.done("watch") and q.zone!="vault":
+	if q.log.done("watch") and q.zone not in ["vault","sanctum"]:
 		h._txt(Vector2(310,123),"下一阵  %s  ·  %d 秒"%[f.WEATHER[(f.weather()+1)%4],ceili(68.-fposmod(f.seconds,68.))],16,h.GOLD)
 	if g.watch.active:
 		var w=g.watch
@@ -213,5 +233,10 @@ static func status(h,g)->void:
 		h._txt(Vector2(52,215),"闪避充能" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
 	if q.zone=="dam":
 		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)
+	if q.zone=="sanctum" and not q.log.done("oracle"):
+		h._txt(Vector2(1137,104),"钟盘    %d / 3       %s"%[g.encounters.keeper.synced,g.encounters.keeper.NAMES[g.encounters.keeper.synced]],17,MOON)
+	if q.log.done("oracle"):
+		var rest:float=g.encounters.keeper.cooldown
+		h._txt(Vector2(457,773),"G    回潮"+("   %.1f 秒"%rest if rest>0. else ""),18,h.ICE)
 	h._txt(Vector2(46,773),"J   刀击     K   脉冲     空格   闪避     H   进食",18)
 

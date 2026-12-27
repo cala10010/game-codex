@@ -19,6 +19,7 @@ const CALLOUTS={
 	"forest":"西南通泵站，东南进镇。跨过河流，从东北边登上云轨断崖。",
 	"dam":"西北和东南各有一只制动阀，南侧格栅通向水下。",
 	"ridge":"西侧返回树林，东侧有信号塔和荒废的花圃。",
+	"sanctum":"月沉西岸，日出东岸，星落南方。依次转动三盘，或与守望者交战。西门可随时离开。",
 	"vault":"西边出去，东边是古种箱。三根音柱由西向东按音高排列。",
 	"zero":"从西侧的泊位向东走，经过长椅和温室就能找到发报塔。",
 	"tower":"西边登船，东边坐电梯。邮员拾叁在中央大厅。"
@@ -32,6 +33,15 @@ static func star(h,p:Vector2,s:float,c:Color)->void:
 static func planet(h,p:Vector2,r:float,id:String,c:Color)->void:
 	h.draw_circle(p,r*1.51,Color(c,.055))
 	h.draw_circle(p,r*1.21,Color(c,.099))
+	if id=="ark":
+		var hull:=PackedVector2Array()
+		for v in [Vector2(-1.18,-.13),Vector2(-.47,-.27),Vector2(-.11,-.59),Vector2(.42,-.52),Vector2(.55,-.29),Vector2(1.17,-.12),Vector2(.88,.3),Vector2(-.61,.37)]:
+			hull.append(p+v*r)
+		h.draw_colored_polygon(hull,c)
+		h.draw_line(p+Vector2(-.82,-.01)*r,p+Vector2(.95,-.01)*r,Color("693443"),r*.105)
+		for i in range(6):h.draw_circle(p+Vector2(-.59+i*.228,.178)*r,r*.055,Color("13213b"))
+		h.draw_arc(p,r*.86,.48,2.68,38,c,1.8,true)
+		return
 	if id in ["zero","tower","port"]:
 		h.draw_circle(p,r,Color("0b2338"))
 		h.draw_arc(p,r*.74,0,TAU,28,c,1.,true)

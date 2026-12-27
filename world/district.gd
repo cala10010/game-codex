@@ -21,6 +21,7 @@ static func build(h, q) -> void:
 			"zero": observatory(h,q)
 			"dam": dam(h,q)
 			"vault": vault(h,q)
+			"sanctum": sanctum(h,q)
 	for x in range(-int(w),int(w)):
 		h.box(x,-4.12,6.54,.97,4.,.31,h.DARK)
 		h.box(x,-2.23,6.78,.87,1.92,.17,h.STEEL if x%3==0 else h.INK)
@@ -29,7 +30,7 @@ static func build(h, q) -> void:
 		h.railing(a,0.,6.51,int((w-4.)/2.),h.GOLD)
 	h.cable(-w,0.,-.42,-.72,7.,1.0,h.DARK,.142)
 	h.cable(0.,w,-.3,-.78,7.,1.83,h.INK,.145)
-	if h.zone != "vault":
+	if h.zone not in ["vault","sanctum"]:
 		for i in range(6):
 			var x: float = (i-2.5)*5.38
 			if i in [2,3]: continue
@@ -196,3 +197,32 @@ static func vault(h,q) -> void:
 	fixture(h,"gate",-11.27,.51,3.87,4.8,Color("8f9bbb"))
 	fixture(h,"greenhouse",10.64,.28,3.72,4.52,Color("9e83b8"))
 	h.glow(10.6,1.,.6,3.24,LILAC,.44)
+
+	var hinge:=SKY if q.log.done("seed") else Color("626a8e")
+	fixture(h,"gate",7.67,-2.49,1.91,1.74,hinge)
+	h.glow(7.73,-.13,-2.01,1.6,hinge,.86)
+
+static func sanctum(h,q)->void:
+	var awake:bool=not q.log.done("oracle")
+	fixture(h,"gate",-12.41,.68,3.58,4.78,Color("a4917e"))
+	for sign_x in [-1.,1.]:
+		for i in range(3):
+			var x:float=(14.68-i*2.04)*sign_x
+			Props.place(h,"spire",Vector3(x,-.57,-4.12),4.5-i*.85,Color("8395ae"),0.)
+			Props.place(h,"spire",Vector3(x*.91,-2.66,8.67),4.9-i*.47,Color("4c6781"),0.)
+		for k in range(5):
+			var x:float=sign_x*(4.6+k*2.19)
+			h.box(x,-1.2,-4.55,.56,1.92,.84,h.DARK)
+			h._light(x,.84,-4.52,SKY if k%2==0 else TORCH,.61)
+	var idx:=0
+	for gate in ["moon_dial","sun_dial","star_dial"]:
+		var p:Vector2=preload("res://core/landmarks.gd").GATES.sanctum[gate]
+		var tint:Color=[SKY,TORCH,LILAC][idx]
+		Props.place(h,"crystal",Vector3(p.x,.024,p.y),1.08,tint.lerp(Color.WHITE,.29))
+		h.glow(p.x,.39,p.y+.17,1.84,tint,.74)
+		idx+=1
+	if not awake:
+		Props.place(h,"resonator",Vector3(2.55,.01,.99),1.38,Color("ffe2ad"))
+		h.glow(2.55,1.01,1.24,3.62,TORCH,.81)
+		if q.log.done("chorus"):
+			Props.place(h,"oracle",Vector3(6.15,1.03,-4.43),2.24,Color("98d4ee"),0.)

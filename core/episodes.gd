@@ -94,6 +94,11 @@ static func open(g, id: String) -> bool:
 				event="uncle"
 				lines=[[id,"原来第十二条船沉在那儿了。它载的都是要送到天上的种子。"],
 				[id,"我老念叨少了一条，原来是还没靠岸啊。\n谢谢你。我得把那张船名牌从抽屉里取出来了。"]]
+			elif log.done("second_hand") and not log.done("ticket"):
+				event="ticket"
+				lines=[[id,"这张船票？是闺女当年自己拿铅笔描的，角上还咬了两个小牙印。"],
+					["hero","您拿好。天穹里的那座钟，已经肯往前走了。"],
+					[id,"那我也得给她补个票。盖今天的戳，让她带着自家的小家伙回船上坐坐。"]]
 			elif log.answers.has("archive"):
 				lines=[[id,"女儿说我还是吹错了最后一节。嘿，小丫头都快当船长了，还肯笑话我。"]]
 			else:
@@ -153,7 +158,7 @@ static func open(g, id: String) -> bool:
 			elif not log.done("seed"):
 				event="seed"
 				lines=[[id,"一只青铜盒浮出水面。刻字是“第十二号渡船，零号观测站收”。"],
-				["hero","种子还活着。得让何伯知道，他的船没白跑。"]]
+				["hero","种子还活着。得让何伯知道，他的船没白跑。\n咦，箱底的钥匙能打开东北角的石门。"]]
 			else:
 				lines=[[id,"三枚音锁已经解开，箱底积了一点清水。"]]
 		"aya":
@@ -214,6 +219,12 @@ static func open(g, id: String) -> bool:
 				event="samples"
 				lines=[[id,"你听见了？断崖上也有蛙声？我录了十年，一直以为是电流杂音。"],
 				[id,"我要把这条写进新版图鉴。发现者的名字怎么写？\n……‘岑野和十二只树蛙’。好，就这么写。"]]
+			elif g.ecology.fauna.total(q,true)==4 and not log.done("sightings"):
+				event="sightings"
+				lines=[[id,"我用十年写了一张表，证明它们没法住在同一条河边。你用一把扳手证明那张表错了。"],
+					[id,"我把报告公开了，头一页就贴你的手记。这里，替你把衬里缝紧一点。穿上防雨衣，能多留住些热。"]]
+			elif log.done("samples") and not log.done("sightings"):
+				lines=[[id,"图鉴还缺几页。去找青苇螈、背晶獭和金翅夜蝶。\n按 O 翻开手记，走近按 E 观察。"]]
 			elif log.done("samples"):
 				lines=[[id,"新图鉴已经印出来了。小铃第一次在书上看见熟人的名字，连翻了七遍。"]]
 			else: return false
@@ -244,6 +255,9 @@ const REWARDS={
 	"stamp":["特别投递    /    收到了拾叁的纪念邮票",{"coin":10}],
 	"soil":["长椅下的口粮    /    灯果 × 2",{"fruit":2}],
 	"garden":["温室已恢复    /    东面的发报塔可以使用了",{}],
+	"sightings":["一河之隔    /    防雨衬层保温效果提升",{"coin":26,"meal":2}],
+	"ticket":["窗台以下的乘客    /    收到何伯的谢礼",{"coin":20,"meal":2}],
+	"second_hand":["窗台以下的乘客    /    取回一张旧船票",{"glass":1}],
 	"seed":["第十二条船    /    找到了古种和一箱物资",{"glass":2,"coin":12,"cell":2}],
 	"report":["第一章完成    /    获得迟星号的旧呼号",{"coin":25}],
 	"gift":["迟星号模型    /    去泵站西边查看值班簿",{}],
@@ -283,7 +297,7 @@ static func after(g,event:String) -> bool:
 		g.health=f.max_hp()
 	log.mark(event)
 	f.give(REWARDS[event][1])
-	if event=="garden":
+	if event in ["garden","seed"]:
 		g.refresh_scenery()
 	if event=="air":
 		g.audio.chime("studio")

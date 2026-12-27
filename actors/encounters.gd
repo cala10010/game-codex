@@ -6,6 +6,7 @@ const DAMAGE_RADIUS=2.43
 const RANGE=7.8
 const WARDEN_HP=11
 const COST=31.
+var keeper:=preload("res://actors/tidekeeper.gd").new()
 var mobs: Array=[]
 var shots: Array=[]
 var hits: Array=[]
@@ -25,6 +26,7 @@ func spawn(g)->void:
 	beams.clear()
 	hits.clear()
 	gun_cool=0.
+	keeper.spawn(g)
 	var log=g.journey.log
 	match g.journey.zone:
 		"dam":
@@ -37,7 +39,7 @@ func spawn(g)->void:
 	if not g.on_planet: energy=100.
 
 func add(g,id:String,where:Vector2)->void:
-	var boss:=id=="guardian"
+	var boss:=id in ["guardian","oracle"]
 	var root:=Node3D.new()
 	g.site.add_child(root)
 	root.position=g.at(where)
@@ -51,6 +53,7 @@ func add(g,id:String,where:Vector2)->void:
 		"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
 
 func update(g,dt:float)->void:
+	keeper.cooldown=maxf(0.,keeper.cooldown-dt)
 	combo_time=maxf(0.,combo_time-dt)
 	if combo_time<=0.:combo=0
 	overdrive=maxf(0.,overdrive-dt)
@@ -81,6 +84,9 @@ func update(g,dt:float)->void:
 		mon.hit=maxf(0.,mon.hit-dt)
 		mon.timer=maxf(0.,mon.timer-dt)
 		mon.phase_time+=dt
+		if mon.id=="oracle":
+			keeper.act(g,mon,dt)
+			continue
 		if mon.id in ["ram","jelly"]:
 			g.watch.act(g,mon,dt)
 			continue
@@ -197,6 +203,7 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 		mobs.erase(mon)
 		energy=minf(100.,energy+13.)
 		g.audio.chime("leaf")
+	elif mon.id=="oracle":keeper.resolve(g,false)
 	elif mon.boss:
 		stop_guardian(g,false)
 	else:

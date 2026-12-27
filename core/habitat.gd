@@ -28,7 +28,6 @@ var plots:={}
 var drinks:=0
 var wins:=0
 var first_kit:=false
-var dragon_pass:=false
 
 static func location(i:int)->Vector2:
 	return Vector2((i%WIDTH-5)*2.10,(int(i/WIDTH)-2.5)*2.21+1.85)
@@ -137,10 +136,10 @@ func drink(g)->void:
 	g._note("热饮驱散寒意，脉冲枪充满电。剩余 %d 壶"%drinks)
 
 func facts()->Dictionary:
-	return {"plots":plots.duplicate(true),"drinks":drinks,"wins":wins,"kit":first_kit,"dragon":dragon_pass}
+	return {"plots":plots.duplicate(true),"drinks":drinks,"wins":wins,"kit":first_kit}
 func read_facts(data:Variant,f)->bool:
 	if not data is Dictionary or not data.get("plots",{}) is Dictionary:return false
-	if not data.get("kit",false) is bool or not data.get("dragon",false) is bool:return false
+	if not data.get("kit",false) is bool:return false
 	for k in ["wins","drinks"]:
 		var val=data.get(k,0)
 		if not f.number(val,0.,9. if k=="drinks" else 1000000.) or int(val)!=val:return false
@@ -154,6 +153,5 @@ func read_facts(data:Variant,f)->bool:
 	wins=int(data.get("wins",0))
 	drinks=int(data.get("drinks",0))
 	first_kit=data.get("kit",false)
-	dragon_pass=data.get("dragon",false)
 	return true
 

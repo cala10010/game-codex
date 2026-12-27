@@ -6,6 +6,7 @@ const CHART = [
 ]
 const SURFACE = ["pump","haven","dam","vault","forest","ridge","bank","sanctum"]
 const PLACES = {
+	"sanctum":["弥雨星","停摆天穹","MIYU   /   14"],
 	"bank":["弥雨星","南滩营地","MIYU   /   15"],
  "ark":["洄游号","鲸背夜市","FLOTILLA   /   12"],
 	"forest":["弥雨星","萤川林","MIYU   /   06"],
@@ -19,6 +20,7 @@ const PLACES = {
 	"zero":["零号观测站","失温花园","ECHO   /   00"]
 }
 const ARRIVALS = {
+	"sanctum":Vector2(-11.31,2.34),
 	"bank":Vector2(-13.11,4.41),
  "ark":Vector2(-8.84,2.79),
 	"forest":Vector2(-15.4,8.45),"ridge":Vector2(-11.,3.26),
@@ -28,6 +30,7 @@ const ARRIVALS = {
 	"tower":Vector2(-8.5,2.4), "zero":Vector2(-9.,2.45)
 }
 const EDGES = {
+	"sanctum":Vector2(-15.,15.),
 	"bank":Vector2(-17.,17.),
  "ark":Vector2(-14.,14.),
 	"forest":Vector2(-20.,20.),"ridge":Vector2(-15.,15.),
@@ -80,6 +83,7 @@ static func default_route(q) -> String:
 
 static func photo(id: String) -> Rect2:
 	match id:
+		"sanctum":return Rect2(2,346,1532,331)
 		"bank":return Rect2(2,2,1532,333)
 		"ark": return Rect2(2,2,1532,334)
 		"forest": return Rect2(1,2,1534,335)

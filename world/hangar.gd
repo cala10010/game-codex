@@ -87,7 +87,7 @@ func deck(x: float, y: float, z: float, w: float, d: float) -> void:
 	shader.shader = DECK
 	shader.set_shader_parameter("plate", preload("res://assets/plate.png"))
 	shader.set_shader_parameter("rain", wet)
-	shader.set_shader_parameter("location", ["port","pump","haven","dam","tower","zero","vault","ark"].find(zone))
+	shader.set_shader_parameter("location", ["port","pump","haven","dam","tower","zero","vault","ark","sanctum"].find(zone))
 	surfaces.append(shader)
 	plane.material_override = shader
 	plane.position = Vector3(x, y, z)

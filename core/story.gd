@@ -1,6 +1,8 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"otter":"背晶獭","axolotl":"青苇螈","goldwing":"金翅夜蝶",
+	"inner":"停摆天穹","reverse":"潮下秘库","moon_dial":"月盘","sun_dial":"日盘","star_dial":"星盘","heart":"第十二号钟心",
 	"repair":"调度信标",
 	"kit":"物资箱","patrol":"值守台","back_town":"滴水镇","to_bank":"南滩营地",
 	"fish":"鲸尾烤鱼铺","trader":"航图商店","board":"货运台","lookout":"观景座","dispatch_panel":"船队调度台",
@@ -38,6 +40,8 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"otter":"观察","axolotl":"观察","goldwing":"观察",
+	"inner":"进入","reverse":"返回","moon_dial":"转动","sun_dial":"转动","star_dial":"转动","heart":"聆听",
 	"repair":"修补",
 	"kit":"查看","patrol":"启动",
 	"fish":"探访","trader":"交易","board":"查看","lookout":"入座","dispatch_panel":"检查",

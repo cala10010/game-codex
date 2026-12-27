@@ -116,10 +116,9 @@ func _load_site(zone: String) -> void:
 	cat = cast.get("cat")
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
 	if zone in ["forest","ridge","vault"]: sky.texture=preload("res://assets/hollows.png")
-	if zone=="bank":sky.texture=preload("res://assets/delta.png")
+	if zone in ["bank","sanctum"]:sky.texture=preload("res://assets/delta.png")
 	if zone=="ark": sky.texture=preload("res://assets/convoy.png")
 	sky.region_rect = Atlas.photo(zone)
-	if zone=="bank" and journey.log.done("farewell"):sky.region_rect=Rect2(2,687,1532,332)
 	sky.material_override.set_shader_parameter("panorama",sky.texture)
 	fixed_points=Places.points(zone,journey)
 	forage=Places.FORAGE[zone]
@@ -210,7 +209,12 @@ func _camera(dt: float, snap: bool = false) -> void:
 	var wide := journey.zone in ["port","pump","dam"]
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
 	sky.position = Vector3(snappedf(-cam_target.x * .004 * camera.size,step), .206*camera.size, -60.)
-	if journey.zone=="vault":
+	if journey.zone=="bank" and journey.log.done("farewell"):
+		var crop:=Rect2(2,687,1532,332) if journey.field.night() else Atlas.photo("bank")
+		if sky.region_rect!=crop:sky.region_rect=crop
+	if journey.zone=="sanctum":
+		sky.modulate=Color("fff0dc")
+	elif journey.zone=="vault":
 		sky.modulate = Color("9ba5cd")
 	elif journey.wet:
 		sky.modulate = Color("626daa").lerp(Color("eaf4ff"),journey.field.sunlight())
@@ -228,7 +232,7 @@ func game_start() -> void:
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var driver:="screens"
-		for mode in ["movie","places","exhibits","arkview","fieldview"]:
+		for mode in ["movie","places","exhibits","arkview","fieldview","echoes","nature"]:
 			if "--"+mode in OS.get_cmdline_user_args():
 				driver=mode
 		var demo=load("res://tests/"+driver+".gd").new()
@@ -317,6 +321,7 @@ func _update_targets() -> void:
 	for who in cast:
 		if who not in ["hero","drone"]:
 			poi[who] = cast[who].position
+	ecology.fauna.include_points(poi)
 	for key in fixed_points:
 		poi[key] = at(fixed_points[key])
 	for key in forage:
@@ -338,9 +343,10 @@ func _update_targets() -> void:
 			if journey.log.done("tea_party") and not journey.log.done("date"):target_id="lookout"
 		"tower": target_id="ship" if journey.log.done("address") else "post"
 		"zero": target_id="ship" if journey.log.done("reply") else ("console" if journey.log.done("garden") else "green")
+		"sanctum":target_id=encounters.keeper.target(self)
 		"vault":
 			if journey.log.done("vault"):
-				target_id="exit" if journey.log.done("seed") else "cache_vault"
+				target_id=("exit" if journey.log.done("oracle") else "inner") if journey.log.done("seed") else "cache_vault"
 			else:
 				target_id={"":"tone_high","3":"tone_low","31":"basin"}.get(menu.series,"basin")
 		"forest":
@@ -407,6 +413,8 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if ecology.fauna.use(self,id):return
+	if encounters.keeper.use(self,id):return
 	if builder.use(self,id):return
 	if journey.freight.deliver(self,id):return
 	if Encore.open(self,id):return
@@ -619,6 +627,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_E, KEY_ENTER:
 			_interact(nearby)
 		KEY_P:toggle_pet()
+		KEY_G:encounters.keeper.burst(self)
 		KEY_K:
 			encounters.fire(self)
 		KEY_ESCAPE:
@@ -670,16 +679,18 @@ func _sheltered() -> bool:
 
 func environment(dt:float)->void:
 	var f=journey.field
+	f.insulated=journey.log.done("sightings")
 	if f.climate(dt,journey.zone,_sheltered()):
 		_hurt()
 		_note("饥饿或失温    /    H 吃热饭，去树下、旅店或暖炉边保温")
-	var outdoors:bool=on_planet and journey.zone!="vault"
+	var underground:=journey.zone in ["vault","sanctum"]
+	var outdoors:bool=on_planet and not underground
 	var light:float=f.sunlight() if outdoors else 1.
 	var rain:float=[.58,1.,0.,.28][f.weather()] if outdoors else 0.
 	site.environment_sky(light,rain)
 	var lens:ShaderMaterial=$Lens/Focus.material
 	lens.set_shader_parameter("night",1.-light)
-	lens.set_shader_parameter("cave",journey.zone=="vault")
+	lens.set_shader_parameter("cave",underground)
 	lens.set_shader_parameter("lamp",f.gear.has("lantern"))
 	lens.set_shader_parameter("dusk",4.*light*(1.-light))
 	var pos:=camera.unproject_position(hero.position+Vector3.UP*.61)

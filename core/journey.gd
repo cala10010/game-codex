@@ -86,9 +86,13 @@ func objective() -> String:
 		return "检查东侧的信号塔" if not log.done("ruin") else ("去东南角种下云苔" if not log.done("garden_ledge") else "崖边的花重新开了")
 	if zone == "haven": return log.town_step()
 	if zone == "dam": return "寻找低潮时的秘库入口" if log.done("guardian") else "避开钳击，或找两侧的制动阀"
+	if zone=="sanctum":
+		if not log.done("oracle"):return "击退守望者，或转动月、日、星三盘"
+		return "检查钟心" if not log.done("second_hand") else "旧钟已复位    /    G 释放回潮"
 	if zone == "vault":
 		if not log.done("vault"): return "按回港船笛的顺序敲响三根音柱"
-		return "带走东侧古种" if not log.done("seed") else "秘库已解开    /    从西侧离开"
+		if not log.done("seed"):return "带走东侧古种"
+		return "东北侧石门通往停摆天穹" if not log.done("oracle") else "秘库已解开    /    从西侧离开"
 	if zone == "tower": return "找邮务员拾叁核验邮戳" if not log.done("address") else "从西侧登船，选择目的地"
 	if zone == "zero": return "返回西侧的迟星号" if log.done("reply") else log.next_step()
 	if wet:

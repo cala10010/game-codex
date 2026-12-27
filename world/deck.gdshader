@@ -95,6 +95,22 @@ void fragment(){
   color+=vec3(.14,.55,.84)*rough*streak(t-vec2(-8.4,1.3),vec2(1.6,3.));
   if(abs(p.y-5.41)<.05||abs(p.y-5.69)<.03)color=vec3(.94,.68,.36);
  }
+ if(location==8) {
+  vec2 c = p-vec2(2.55,1.);
+  float d = length(c);
+  float dial = abs(fract(atan(c.y, c.x+.0001)*9.5492966+.5)-.5);
+  grain = mix(grain,.48,.74);
+  color=vec3(.072,.155,.239)+.014*rough+.032*cos(d*3.);
+  color+=vec3(.32,.25,.16)*streak(t-vec2(0.,-2.2),vec2(1.5,4.6))*rough;
+  if(abs(d-4.04)<.058 || abs(d-4.41)<.029 || abs(d-1.08)<.046 || abs(d-1.25)<.027 || (d>3.68 && d<4.03 && dial<.065)){
+    color=vec3(.91,.66,.34);
+  }
+  float alt=abs(fract(atan(c.y, c.x+.0001)*1.909859+.5)-.5);
+  if (d>1.25 && d<3.41 && alt*d<.051)color=vec3(.24,.54,.64);
+  float dots=min(length(p-vec2(-5.22,-1.72)),min(length(p-vec2(9.63,-1.64)),length(p-vec2(1.96,5.11))));
+  if(abs(dots-.84)<.036)color=vec3(.97,.74,.44);
+  if(d>4.56)color+=vec3(.064,.20,.24)*rough*(.8+.3*sin(p.y*4.+p.x));
+ }
  if(location==5 || location==6){
   vec2 s=t-vec2(2.,.45);
   float d=length(s);

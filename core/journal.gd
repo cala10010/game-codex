@@ -78,6 +78,8 @@ static func entries(g)->Array:
 		["米娅的赌约",log.done("race"),"洄游号上找米娅领取喷口" if log.done("courier_run") else "亲自驾驶，在单次航行穿过至少四个金环","飞船前按 E，选择目的地后按 F。W 和 S 调整高度，空格打开护盾。","mia" if q.zone=="ark" else "ship"],
 		["慢了三百年",log.done("watch"),"到洄游号找时枝，带上潮下秘库的三声音纹","钟表匠时枝正调查一块能预测天气的船钟。她出港后就去了洄游号。","clock" if q.zone!="vault" else "basin"],
 		["夜市合照",log.done("date"),"到鲸背夜市的东侧观景座赴约" if log.done("tea_party") else "确认恋爱关系后，再去茶摊找云笙","绫需要完成两碗夜宵。小夜需要播完节目。只有恋人可以参加这段可选插曲。","lookout" if q.zone=="ark" else "yun"],
+		["一河之隔",log.done("sightings"),"记录四种野生动物，回去找伊芙    ·    %d / 4"%g.ecology.fauna.total(q,true),"按 O 翻手记。修复水车后到南岸找青苇螈，闸蟹停机后寻找背晶獭。断崖开花后的夜里会有金翅夜蝶。",g.ecology.fauna.next(q)],
+		["窗台以下的乘客",log.done("ticket"),"从潮下秘库东北门进入停摆天穹" if not log.done("oracle") else ("把旧船票交给滴水镇的何伯" if log.done("second_hand") else "查看守望者身下的钟心"),"守望者会预判你的落脚点。可以击败它，也可以按月、日、星的顺序拨动钟盘。回潮可清除身边的飞弹。","ferryman" if log.done("second_hand") else ("inner" if q.zone!="sanctum" else g.encounters.keeper.target(g))],
 		["沿途捎件",q.freight.total>0,"货运台已完成 %d 单"%q.freight.total,"按 L 选择要捎带的货物。带齐物资再去指定区域找收件人。明晨可以再接同一单。","board"]
 	]
 

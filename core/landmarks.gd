@@ -2,6 +2,7 @@ extends RefCounted
 ## Coordinates on the walkable XZ plane. Elevation always comes from the active
 ## site, including the stairs in town and stage risers in the station.
 const CAST = {
+	"sanctum":{},
 	"bank":{},
 	"ark":{"mia":Vector2(-4.16,3.42),"clock":Vector2(7.71,1.12),"singer":Vector2(2.12,2.11)},
 	"port":{
@@ -18,6 +19,8 @@ const CAST = {
 	"zero":{}
 }
 const GATES = {
+	"sanctum":{"reverse":Vector2(-12.46,1.34),"moon_dial":Vector2(-5.22,-1.72),"sun_dial":Vector2(9.63,-1.64),
+		"star_dial":Vector2(1.96,5.11),"heart":Vector2(2.55,.99)},
 	"bank":{"back_town":Vector2(-14.13,4.36),"kit":Vector2(-13.2,.72),"patrol":Vector2(13.84,2.71)},
 	"ark":{"ship":Vector2(-9.71,.75),"fish":Vector2(-1.26,.86),"trader":Vector2(10.61,1.16),
 		"board":Vector2(4.17,-1.4),"lookout":Vector2(11.52,4.89)},
@@ -33,7 +36,7 @@ const GATES = {
 		"camp":Vector2(-6.74,2.14)},
 	"dam":{"dispatch_panel":Vector2(12.06,.45),"to_town":Vector2(-12.31,1.01),"hatch":Vector2(3.8,5.02),
 		"brake1":Vector2(-5.3,-2.63),"brake2":Vector2(8.7,5.07)},
-	"vault":{"tone_low":Vector2(-4.7,.16),"tone_high":Vector2(5.74,.19),"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
+	"vault":{"inner":Vector2(7.77,-1.95),"tone_low":Vector2(-4.7,.16),"tone_high":Vector2(5.74,.19),"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
 		"cache_vault":Vector2(10.4,1.)},
 	"tower":{"ship":Vector2(-9.67,.8),"downlift":Vector2(7.90,.04),"vendor":Vector2(-3.27,.15)},
 	"zero":{"ship":Vector2(-9.67,.8),"green":Vector2(.68,.94),"console":Vector2(9.37,.12),
@@ -41,6 +44,7 @@ const GATES = {
 }
 # id: resource type, position. The same id remains depleted after a round trip.
 const FORAGE = {
+	"sanctum":{"s1":["crystal",Vector2(11.38,3.67)],"s2":["cache",Vector2(-8.49,4.15)]},
 	"bank":{"b1":["berry",Vector2(13.82,5.44)],"b2":["reed",Vector2(-12.81,7.51)],"b3":["scrap",Vector2(12.83,-2.16)]},
 	"ark":{},
 	"port":{},
@@ -66,6 +70,7 @@ const FORAGE = {
 		"v3":["berry",Vector2(-3.04,1.64)]}
 }
 const LINKS = {
+	"inner":["sanctum",Vector2(-11.31,2.34)],"reverse":["vault",Vector2(7.66,-.57)],
 	"back_town":["haven",Vector2(6.82,4.19)],"to_bank":["bank",Vector2(-13.21,4.21)],
 	"to_forest":["forest",Vector2(-15.36,8.48)],"forest_pump":["pump",Vector2(-8.53,-2.08)],
 	"to_ridge":["ridge",Vector2(-11.14,3.15)],"from_ridge":["forest",Vector2(13.62,-8.93)],

@@ -34,6 +34,7 @@ var heat := 100.
 var food := 100.
 var hurt_timer := 0.
 var safe := true
+var insulated:=false
 
 
 func clock_text() -> String:
@@ -93,7 +94,7 @@ func climate(dt: float, zone: String, sheltered: bool) -> bool:
 	elif night():
 		rate += .24
 	if gear.has("coat") and rate > 0.:
-		rate *= .5
+		rate *= .32 if insulated else .5
 	if food < 25.:
 		rate += .35
 	heat = clampf(heat-dt*rate,0.,100.)

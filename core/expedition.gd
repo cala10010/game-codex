@@ -5,9 +5,9 @@ const Atlas = preload("res://core/atlas.gd")
 const Places = preload("res://core/landmarks.gd")
 const Episodes = preload("res://core/episodes.gd")
 const Field = preload("res://core/field.gd")
-const COMMANDS={KEY_L:"freight",KEY_I:"pack", KEY_B:"build", KEY_TAB:"log", KEY_N:"chart", KEY_V:"map"}
+const COMMANDS={KEY_O:"species",KEY_L:"freight",KEY_I:"pack", KEY_B:"build", KEY_TAB:"log", KEY_N:"chart", KEY_V:"map"}
 const CONFIRM=[KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_E]
-const PAGES=["freight","pack","build","slot","shop","choice","score","sleep","rest","plot","map","log","chart","travel","pass","lift","guide"]
+const PAGES=["species","freight","pack","build","slot","shop","choice","score","sleep","rest","plot","map","log","chart","travel","pass","lift","guide"]
 var subject := ""
 var index := 0
 var slot := 0
@@ -42,6 +42,9 @@ func use(g, id: String) -> bool:
 		g._update_targets()
 		return true
 	if id in Places.LINKS:
+		if id=="inner" and not log.done("seed"):
+			g._note("石门锁住了。打开秘库东侧的古种箱，看看有没有钥匙。")
+			return true
 		if id=="hatch" and not log.done("guardian"):
 			g._note("闸门连锁中。先拉动两侧制动阀，或击退闸蟹。")
 			return true
@@ -146,6 +149,7 @@ func open_page(g,mode:String) -> void:
 	g.panel=mode
 	if mode=="log": index=clampi(journal,0,g.journal.entries(g).size()-1)
 	if mode=="map": prepare_map(g)
+	if mode=="species":index=lab_notes
 	if mode=="freight": index=maxi(0,g.journey.freight.current)
 	if mode=="chart": g.route_index=maxi(0,Atlas.CHART.find(g.journey.zone))
 	if mode=="build" and g.journey.zone!="haven": tip="定居点位于滴水镇南岸，当前可查看图纸。"
@@ -184,7 +188,7 @@ func handle(g,key:int) -> bool:
 			g.panel=""
 		tip=""
 		return true
-	if key in COMMANDS and g.panel in ["log","map","chart","pack","build","freight"]:
+	if key in COMMANDS and g.panel in ["species","log","map","chart","pack","build","freight"]:
 		open_page(g,COMMANDS[key])
 		return true
 	var dir:=0
@@ -212,6 +216,7 @@ func handle(g,key:int) -> bool:
 		else:
 			var count:=1
 			match g.panel:
+				"species": count=g.ecology.fauna.DATA.size()
 				"log": count=g.journal.entries(g).size()
 				"map": count=locators.size()
 				"freight":count=g.journey.freight.LIST.size()
@@ -221,6 +226,7 @@ func handle(g,key:int) -> bool:
 				"choice","sleep","plot": count=2
 			index=posmod(index+dir,maxi(1,count))
 			if g.panel=="log": journal=index
+			if g.panel=="species":lab_notes=index
 		tip=""
 		g.audio.chime("tick")
 		return true

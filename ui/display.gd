@@ -45,6 +45,7 @@ func _ready() -> void:
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
 	add_child(portrait)
 	add_child(Fleet.new())
+	add_child(preload("res://ui/naturalist.gd").new())
 
 
 func _process(dt: float) -> void:
@@ -180,7 +181,7 @@ func _marker(id: String) -> void:
 	var p := _pos(game.poi[id] + Vector3.UP * (2.14 if id != "ship" else 1.18))
 	var offscreen := p.x < 42 or p.x > 1398 or p.y<110 or p.y>738
 	p.x = clampf(p.x, 44., 1396.)
-	p.y = clampf(p.y, 136., 708.) + sin(t * 3.) * 4.
+	p.y = clampf(p.y, 225. if game.on_planet and p.x<503. else 142., 708.) + sin(t * 3.) * 4.
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
 	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus:
