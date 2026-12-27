@@ -1,0 +1,50 @@
+extends RefCounted
+const Quest = preload("res://core/journey.gd")
+const NAME = {"clock":"时枝","eve":"伊芙","lin":"小铃","su":"苏遥","captain":"程岚站长","mia":"米娅","courier":"蓝桥","singer":"黛拉","aya":"星野绫","ahe":"阿禾","pilot":"乔音","cat":"螺帽","hero":"岑野","radio":"未送达的信","ship":"迟星号","wreck":"旧舰记录","roof":"屋顶天线","bridge":"断桥桥头","note":"泵站值班簿"}
+const ACTIONS = {"aya":"交谈","ahe":"夜宵","pilot":"交谈","cat":"摸摸","ship":"登船","wreck":"打捞","roof":"查看","bridge":"查看","note":"阅读"}
+const INTRO = [
+	["aya","醒了？你的副驾驶又在座椅上磨爪子。\n还有，乔音已经迟到了两顿饭。"],
+	["aya","弥雨星的港灯灭了。她的巡检艇一直在雾里打转，泵站那边却有一艘三百年前的旧船在呼救。"],
+	["aya","拿着我的扳手，去东边的旧舰拆一枚灯芯。\n记得回来吃面，岑野。"]
+]
+const CHILD = [
+	["aya","小时候，我们拆了家里唯一的灯，装在纸船上。\n你说，有光的话，就能把迷路的人带回家。"],
+	["aya","后来那纸船在水沟里漂了三天。我们俩也挨了三天骂。"]
+]
+const LETTER = ["radio","“灯塔七号，听见请回答。你们那边……还有人在等船吗？”"]
+const CLOSING = ["aya","这封信在星门里等了三百年。收信人写的，是你养父那艘船的呼号。"]
+static func talk(who:String,q:Quest)->Array:
+	match who:
+		"clock":return [[who,"有人从白塔寄来一只停摆了三百年的表。奇怪的是，我每晚都能听见里面传出一声船笛。"],[who,"这可是我开店第八年，头一回遇到这种事。你要是找到什么线索，就来我的钟表铺。"]]
+		"eve":return [[who,"温室里的花开了。你知道吗？那株花在弥雨星只朝着旧航标生长。"],[who,"等我整理完十年的观测笔记，想跟你们去看看那座泵站。"]]
+		"lin":
+			return [[who,["大哥哥，我的纸船没有星图。你能请旁边戴星星帽子的苏遥姐姐，帮我画一张吗？","苏遥姐姐说她画的星星，就算沾到水也不会掉色。","哇，她把站里的每一盏灯都画上了！这颗纸星星送给你。","我的纸船叫小小迟星号。等它长大，就跟你们一起出航！"][q.boat]]]
+		"su":
+			if q.boat==1:return [[who,"把船帆展开一点。这里是家，这里是弥雨星，中间那颗金色星星代表你。好了，拿给小铃看吧。"]]
+			return [[who,"我在数还亮着的星门。等我从观测学校毕业，就能亲自去核对啦。"]]
+		"captain":return [[who,"我接管这座站的时候，夜班只有两个人。现在每次有人晚归，要多泡七杯咖啡。"]]
+		"mia":return [[who,"一枚灯芯就能让你忙成这样？下次让姐姐带路。先说好，赏金对半分。"]]
+		"courier":return [[who,"你那台老接收器还活着啊？我从白塔捎来一张修理单，收件日期居然比咱俩都老。"]]
+		"singer":return [[who,"今晚点歌的人给了我三声船笛。听着像一首摇篮曲，你也听过吗？"]]
+		"aya":
+			if q.stage==Quest.Stage.PORT: return INTRO
+			if q.stage==Quest.Stage.LIT:
+				var d:Array=[]
+				if not q.memory:d.append_array(CHILD)
+				if q.lamp=="roof":
+					d.append(["aya","乔音回来了。这回那只纸船，还真带回来一个人。"])
+				else:
+					d.append(["aya","乔音在邻港报了平安。你修的桥能省四分钟路。\n下次这四分钟归我，你来洗碗。"])
+				d.append_array([["aya","给我看看你带回来的核心。等一下……它还在收信。"],LETTER,CLOSING])
+				return d
+			if q.stage==Quest.Stage.HOME: return [["aya","你想再听一遍？我一直给你存着呢。"],LETTER]
+			if not q.memory:return CHILD
+			return [["aya","扳手在你包里。右边是迟星号，准备好就去吧。"]]
+		"ahe":
+			if q.lamp=="roof":return [["ahe","面差点就坨了。快坐下，给你也加个蛋。"]]
+			if q.lamp=="bridge":return [["ahe","乔音刚打来电话，说邻港的面不好吃。明天她就回来。"]]
+			return [["ahe","最后一碗面留给乔音。她从没这么晚回来过。"]]
+		"pilot":return [["pilot","我在雾里看见一点金色，以为是星星。后来才发现，星星哪会给我打信号啊。"]]
+		"wreck":return [["wreck","最后一条值班记录 · 断航当夜\n“信没寄出去。把它留在核心里，等下一班船。”"],["hero","取出了星门核心，还有一枚灯芯、两块合金。\n桥头和高台都有支架，材料只够做一盏引航灯。"]]
+		"note":return [["note","北侧巡检机遇人就会冲撞。看见红线就横移，错开它的路线。南侧排水渠会泄洪，听到警报先等一等。"]]
+	return []
