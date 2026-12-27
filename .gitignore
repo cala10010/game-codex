@@ -1,0 +1,6 @@
+.godot/
+.DS_Store
+build/
+shots/
+__pycache__/
+export_credentials.cfg
