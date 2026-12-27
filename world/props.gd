@@ -14,6 +14,7 @@ static func cutout(s: Sprite3D, sheet: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://world/key.gdshader")
 	mat.set_shader_parameter("page", sheet)
+	mat.set_shader_parameter("tile", 1. / (s.pixel_size * 70.))
 	s.material_override = mat
 
 
@@ -24,7 +25,7 @@ static func make(
 	s.region_enabled = true
 	s.region_rect = FRAMES[id]
 	s.texture = ATLAS
-	s.rotation_degrees.x = -32
+	s.rotation_degrees.x = -Scale.PITCH
 	s.position = Vector3(x, y, z)
 	s.pixel_size = width / s.region_rect.size.x
 	s.offset.y = s.region_rect.size.y * .43
@@ -32,3 +33,74 @@ static func make(
 	cutout(s, ATLAS)
 	parent.add_child(s)
 	return s
+
+
+const Scale = preload("res://world/scale.gd")
+const FIXTURES = preload("res://assets/fixtures.png")
+const THEATRE = preload("res://assets/theatre.png")
+# Texture cutout and the last visible row. Store both to keep soles on the floor.
+const PIECES = {
+	"inn": [Rect2(10,1,490,492),471],
+	"forge": [Rect2(510,0,513,490),466],
+	"tank": [Rect2(1040,0,482,500),479],
+	"postoffice": [Rect2(8,511,502,508),993],
+	"elevator": [Rect2(514,514,508,503),988],
+	"greenhouse": [Rect2(1035,511,499,508),990],
+	"moth": [Rect2(5,119,500,360),471],
+	"warden": [Rect2(509,14,524,484),490],
+	"relay": [Rect2(1109,2,355,504),498],
+	"stove": [Rect2(68,534,396,462),983],
+	"garden": [Rect2(478,580,515,420),970],
+	"tent": [Rect2(1001,571,530,411),949],
+	"door": [Rect2(6, 4, 489, 439), 420],
+	"bench": [Rect2(515, 115, 503, 325), 425],
+	"flowers": [Rect2(1029, 62, 505, 389), 420],
+	"sign": [Rect2(60, 512, 358, 498), 988],
+	"sewing": [Rect2(514, 556, 502, 451), 981],
+	"cart": [Rect2(1066, 532, 437, 476), 985],
+	"curtain": [Rect2(0, 0, 1774, 887), 859]
+}
+
+
+static func place(
+	parent: Node3D, id: String, pos: Vector3, width: float, tint := Color.WHITE, footprint := .57
+) -> Sprite3D:
+	var info: Array = PIECES[id]
+	var sprite := Sprite3D.new()
+	sprite.name = id
+	sprite.texture = sheet_for(id)
+	sprite.region_enabled = true
+	sprite.region_rect = info[0]
+	sprite.offset.y = info[1] - sprite.region_rect.get_center().y
+	sprite.pixel_size = width / sprite.region_rect.size.x
+	sprite.rotation_degrees.x = -Scale.PITCH
+	sprite.modulate = tint
+	sprite.position = pos
+	cutout(sprite, sprite.texture)
+	parent.add_child(sprite)
+	if footprint > 0.:
+		shade(parent, pos, width * 1.20, footprint)
+	return sprite
+
+
+static func sheet_for(id: String) -> Texture2D:
+	if id in ["inn", "forge", "tank", "postoffice", "elevator", "greenhouse"]:
+		return preload("res://assets/districts.png")
+	if id in ["moth", "warden", "relay", "stove", "garden", "tent"]:
+		return preload("res://assets/field.png")
+	if id == "curtain":
+		return THEATRE
+	return FIXTURES
+
+
+static func shade(parent: Node3D, pos: Vector3, w: float, depth: float) -> void:
+	var m := MeshInstance3D.new()
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(w, depth)
+	m.mesh = disc
+	var sh := ShaderMaterial.new()
+	sh.shader = preload("res://actors/shadow.gdshader")
+	sh.render_priority = -5
+	m.material_override = sh
+	m.position = pos + Vector3(-.03, .016, 0.)
+	parent.add_child(m)

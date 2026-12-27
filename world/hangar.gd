@@ -1,6 +1,12 @@
 extends Node3D
-## Builder for both 3D locations. Opaque industrial props share one mesh per level.
+## Shared 3D geometry builder. Opaque industrial props share one mesh per level.
 const Props = preload("res://world/props.gd")
+const Scale = preload("res://world/scale.gd")
+const West = preload("res://world/west_wing.gd")
+const Atlas = preload("res://core/atlas.gd")
+const District = preload("res://world/district.gd")
+var zone := "port"
+var surfaces: Array[ShaderMaterial] = []
 const SHINE = preload("res://world/shine.gdshader")
 const DECK = preload("res://world/deck.gdshader")
 const PORT = preload("res://assets/port.png")
@@ -19,15 +25,20 @@ var raised := false
 var supports: Array[Rect2] = []
 
 
-func build(on_planet: bool, lamp: String) -> void:
+func build(location: String, q) -> void:
 	rng.seed = 1277
-	wet = on_planet
+	zone = location
+	var lamp: String = q.lamp
+	wet = location in Atlas.SURFACE
 	raised = lamp == "bridge"
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if wet:
+	if location == "pump":
 		_pump(lamp)
-	else:
+	elif location == "port":
 		_port(lamp)
+		West.build(self,q.log.done("show"))
+	else:
+		District.build(self, q)
 	var structure := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -64,6 +75,8 @@ func deck(x: float, y: float, z: float, w: float, d: float) -> void:
 	shader.shader = DECK
 	shader.set_shader_parameter("plate", preload("res://assets/plate.png"))
 	shader.set_shader_parameter("rain", wet)
+	shader.set_shader_parameter("location", ["port","pump","haven","dam","tower","zero","vault"].find(zone))
+	surfaces.append(shader)
 	plane.material_override = shader
 	plane.position = Vector3(x, y, z)
 	add_child(plane)
@@ -154,7 +167,7 @@ func bollard(x: float, y: float, z: float, tint: Color) -> void:
 
 func _port(lamp: String) -> void:
 	deck(0, 0, 1.23, 28, 11.34)
-	supports = [Rect2(-9.3, -4.4, 5.1, 5.01), Rect2(3.44, -4.4, 6.5, 5.19)]
+	supports = [Rect2(-8.47,-4.4,3.45,5.18),Rect2(3.17,-4.4,7.03,5.25)]
 	for x in [-11.8, -4.25, 3.14, 11.3]:
 		box(x, 0, -4.55, .27, 10., .38, STEEL)
 		box(x - .075, 0, -4.31, .17, 10., .18, DARK)
@@ -178,10 +191,10 @@ func _port(lamp: String) -> void:
 		_light(x, y - .05, -3.74, GOLD, .32)
 	cable(-4.2, 2.6, 5.48, 4.47, -3.74, 1.38, DARK, .028)
 	Props.make(self, "cargo", -11.8, .0, .4, 2.35, Color("8092a4"))
-	billboard(-6.76, .72, Rect2(5, 34, 726, 928), 4.95, 41)
-	billboard(6.37, 1.05, Rect2(737, 189, 782, 681), 6.25, 80)
-	for p in [[-8.44, 2.86], [-5.07, 2.86], [-6.75, 4.44]]:
-		glow(p[0], p[1], .38, 3.3, GOLD, .37)
+	billboard(-6.76, .72, Rect2(5, 34, 726, 928),Scale.CAFE_WIDTH,26)
+	billboard(6.71,.84,Rect2(737,189,782,681),Scale.SHIP_BEAM,22)
+	for p in [[-7.92,1.99],[-5.62,1.99],[-6.75,3.3]]:
+		glow(p[0], p[1], .38, 2.46,GOLD,.30)
 	# Raised boarding ramp and a set of illuminated running strips
 	for i in range(5):
 		box(4.53, .005 + i * .018, .99 - i * .3, 1.68, .024, .29, STEEL)
@@ -208,11 +221,20 @@ func _port(lamp: String) -> void:
 	for x in [-7.2, 6.82]:
 		Props.make(self, "lamp", x, -1.86, 9.13, 2.93, Color("c1d3f5"))
 		glow(x - .25, .46, 9.25, 3., GOLD, .66)
-	Props.make(self, "lamp", -9.37, .02, .92, 2.5)
-	Props.make(self, "cargo", 9.5, .02, 1.03, 2.6)
+	Props.make(self,"lamp",-8.96,.02,.26,1.8)
+	Props.make(self,"cargo",10.48,.02,.88,1.62)
 	Props.make(self, "lamp", 2.05, 0, -3.16, 1.81)
 	Props.make(self, "cargo", -3.3, 0, -3.04, 1.89, Color("8aa4c0"))
 	Props.make(self, "lamp", -1.77, 0, -3.39, 1.62)
+	Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("b7d8ef"))
+	Props.place(self,"bench",Vector3(-4.48,.02,-2.14),1.82)
+	Props.place(self,"flowers",Vector3(-4.78,.02,.67),.93)
+	Props.place(self,"flowers",Vector3(.85,.02,-3.11),1.48)
+	Props.place(self,"cart",Vector3(11.59,.02,2.18),1.32)
+	Props.place(self,"flowers",Vector3(7.94,.02,5.65),1.15)
+	supports.append_array([Rect2(-13.,-4.5,3.2,1.4),Rect2(-5.38,-2.61,1.82,.58),Rect2(-5.,.24,.55,.51),Rect2(11.,1.71,1.14,.54)])
+	Props.shade(self, Vector3(-6.72,.03,.79),4.22,.85)
+	Props.shade(self, Vector3(6.67,.03,.34),7.54,1.85)
 
 	if lamp == "roof":
 		_light(-2.7, 1., -3.85, TEAL, 1.5)
@@ -265,8 +287,8 @@ func _pump(lamp: String) -> void:
 		box(x, -1., 6.75, 1.22, .16, .25, STEEL)
 		_light(x, -.64, 6.85, TEAL, .53)
 	railing(-19., 0, 6.44, 19, BRASS)
-	billboard(-15., -.84, Rect2(737, 189, 782, 681), 5.22, 85, Color("b7d3e0"))
-	Props.make(self, "hull", 14.84, .0, -.29, 6.72, Color("c6f2e8"))
+	billboard(-15.91,-.64,Rect2(737,189,782,681),Scale.SHIP_BEAM,22, Color("b7d3e0"))
+	Props.make(self, "hull", 14.84, .0, -.29, 6.38, Color("c6f2e8"))
 	for px in [-18., -11., -6., 5., 10., 17.]:
 		Props.make(self, "pier", px, -.22, -3.76, 4.65, Color("619695"))
 	for px in [-15., -8., 3., 13.]:
@@ -274,11 +296,14 @@ func _pump(lamp: String) -> void:
 	for px in [-18.3, -10., -5.7, 7., 16.4]:
 		Props.make(self, "pier", px, -3.41, 9.58, 3.94, Color("648888"))
 	glow(16., 1.34, -.23, 4., GOLD, .72)
-	supports = [Rect2(-17.6, -4.5, 5.2, 3.9), Rect2(11.8, -4.5, 6.78, 4.)]
+	supports = [Rect2(-19.51,-4.5,7.13,3.9), Rect2(11.8, -4.5, 6.78, 4.)]
 	crate(13.25, 0, .04, 1.18, RUST)
 	_light(13.25, .95, .12, GOLD, 1.8)
 	for i in [8., 9., 17.]:
 		crate(i, 0, -3.91, .97, STEEL)
+	Props.place(self,"sign",Vector3(18.25,.01,2.65),1.3,Color("b6dcea"))
+	Props.place(self,"bench",Vector3(-9.58,.01,-3.02),1.72,Color("91b3bf"))
+	Props.place(self,"flowers",Vector3(8.84,.01,5.78),1.22,Color("81a9b4"))
 	for x in [7.78, 10.28]:
 		var roof: bool = x > 9
 		var z := -2.66 if roof else .57
@@ -290,13 +315,38 @@ func _pump(lamp: String) -> void:
 			_light(x, 1.8, z, Color.WHITE, 2.)
 
 
+
+func elevation(x:float,z:float) -> float:
+	if zone=="port":
+		return West.height_at(x,z)
+	if zone=="haven":
+		return .12*clampi(ceili((-z-.94)/.40),0,5)
+	return 0.
+
+
 func can_stand(p: Vector3) -> bool:
-	if absf(p.x) > (19.3 if wet else 12.4) or p.z < -3.75 or p.z > 5.95:
+	var limits := Atlas.bounds(zone)
+	var v := Vector2(p.x,p.z)
+	if p.x < limits.x or p.x > limits.y or p.z < (-9. if zone=="haven" else -3.75) or p.z > 5.95:
 		return false
-	if wet and absf(p.x) < 7.26 and p.z > -1.09 and p.z < 2.68:
+	if zone=="pump" and absf(p.x)<7.26 and p.z > -1.09 and p.z < 2.68:
 		if not raised or p.z < -.12 or p.z > 1.68:
 			return false
+	if zone=="haven" and p.z<-.84 and p.z > -3.12:
+		if minf(absf(p.x+7.2),absf(p.x-3.2)) > 1.58:
+			return false
 	for r in supports:
-		if r.grow(.12).has_point(Vector2(p.x, p.z)):
+		if r.grow(.12).has_point(v):
 			return false
 	return true
+
+
+func ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, .022 + elevation(p.x,p.z), p.z)
+
+
+func environment_sky(day:float,rain:float) -> void:
+	for mat in surfaces:
+		mat.set_shader_parameter("sun",day)
+		mat.set_shader_parameter("drizzle",rain)
+

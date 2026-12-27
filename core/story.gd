@@ -1,6 +1,14 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"baili":"白梨","lizi":"栗子","xiaoye":"小夜","yun":"云笙","zhixia":"知夏",
+	"ferryman":"何伯","sana":"萨娜","post":"拾叁",
+	"stage":"星灯小剧场","notice":"站内路牌","to_pump":"泵站西道","to_haven":"滴水镇",
+	"to_town":"返回滴水镇","to_dam":"沉钟水闸","lift":"轨道电梯","downlift":"地表电梯",
+	"rainwell":"雨水塔","supply":"镇上旅店","camp":"开拓营地","hatch":"潮下秘库",
+	"brake1":"西制动阀","brake2":"东制动阀","exit":"水闸出口","basin":"三音环",
+	"cache_vault":"古种箱","vendor":"邮局供货处","green":"玻璃温室","console":"发报塔","bench":"旧长椅",
+	"voice":"值班录音","heroine":"夜班电台","valve":"水闸面板","speaker":"旧广播",
 	"tang": "阿棠",
 	"mian": "棉棉",
 	"clock": "时枝",

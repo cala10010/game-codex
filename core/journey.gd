@@ -4,7 +4,15 @@ enum Stage { PORT, HIRED, SALVAGED, LIT, HOME }
 const PATH := "user://journey.json"
 var stage := Stage.PORT
 var lamp := ""
-var wet := false
+const Atlas = preload("res://core/atlas.gd")
+const Field = preload("res://core/field.gd")
+const Chronicle = preload("res://core/chronicle.gd")
+var log := Chronicle.new()
+var field := Field.new()
+var zone := "port"
+var wet: bool:
+	get: return zone in Atlas.SURFACE
+	set(value): zone = "pump" if value else "port"
 var pet := false
 var memory := false
 var boat := 0
@@ -20,7 +28,7 @@ func accept() -> void:
 
 
 func salvage() -> bool:
-	if wet and stage == Stage.HIRED:
+	if zone == "pump" and stage == Stage.HIRED:
 		stage = Stage.SALVAGED
 		save()
 		return true
@@ -28,7 +36,7 @@ func salvage() -> bool:
 
 
 func build(where: String) -> bool:
-	if not wet or stage != Stage.SALVAGED or where not in ["bridge", "roof"]:
+	if zone != "pump" or stage != Stage.SALVAGED or where not in ["bridge", "roof"]:
 		return false
 	stage = Stage.LIT
 	lamp = where
@@ -37,7 +45,7 @@ func build(where: String) -> bool:
 
 
 func finish() -> void:
-	if not wet and stage == Stage.LIT:
+	if zone == "port" and stage == Stage.LIT:
 		stage = Stage.HOME
 		save()
 
@@ -55,6 +63,11 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone == "haven": return log.town_step()
+	if zone == "dam": return "寻找低潮时的秘库入口" if log.done("guardian") else "避开钳击，或找两侧的制动阀"
+	if zone == "vault": return "点亮三块回声石" if not log.done("vault") else "秘库已解开    /    从西侧离开"
+	if zone == "tower": return "找邮务员拾叁核验邮戳" if not log.done("address") else "从西侧登船，选择目的地"
+	if zone == "zero": return "返回西侧的迟星号" if log.done("reply") else log.next_step()
 	if wet:
 		if stage == Stage.HIRED:
 			return "沿栈桥或下层通道前往东侧旧舰"
@@ -71,12 +84,13 @@ func objective() -> String:
 		Stage.LIT:
 			return "告诉绫你在泵站的发现"
 		_:
-			return "旧信已收录    /    可自由探索"
+			return log.next_step()
 
 
 func facts() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
+		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
 		"stage": stage,
@@ -115,10 +129,11 @@ func restore() -> bool:
 
 
 func read_facts(data: Variant) -> bool:
-	if not data is Dictionary or data.get("version", 0) != 1:
+	if not data is Dictionary or (data.get("version", 0) != 1 and data.get("version", 0) != 2):
 		return false
 	if typeof(data.get("stage")) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
+	if not Field.number(data.stage,0.,4.) or floor(data.stage)!=data.stage: return false
 	var s := int(data.stage)
 	var l = data.get("lamp", "")
 	if s < 0 or s > 4 or l not in ["", "roof", "bridge"] or (s >= 3) != (l != ""):
@@ -130,11 +145,21 @@ func read_facts(data: Variant) -> bool:
 		return false
 	if typeof(data.get("rocket", 0)) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
+	var new_field := Field.new()
+	var journal := Chronicle.new()
+	var area = data.get("zone","pump" if data.get("wet", false) and s>0 else "port")
+	if not area is String or area not in Atlas.ARRIVALS: return false
+	if s == 0 and area != "port": return false
+	if not new_field.read_facts(data.get("field",{})) or not journal.read_facts(data.get("journal",{})): return false
+	if area == "zero" and not journal.done("address"): return false
+	if area == "tower" and s<4: return false
+	log = journal
+	field = new_field
+	zone = area
 	rocket = clampi(int(data.get("rocket", 0)), 0, 3)
 	boat = clampi(int(data.get("boat", 0)), 0, 3)
 	stage = s
 	lamp = l
-	wet = data.get("wet", false) and s > 0
 	pet = data.get("pet", false)
 	memory = data.get("memory", false)
 	won = data.get("won", false)

@@ -1,0 +1,84 @@
+extends RefCounted
+## Coordinates on the walkable XZ plane. Elevation always comes from the active
+## site, including the stairs in town and stage risers in the station.
+const CAST = {
+	"port":{
+		"aya":Vector2(-3.42,1.42),"ahe":Vector2(-7.95,1.37),"cat":Vector2(.25,2.84),
+		"lin":Vector2(1.41,-1.35),"su":Vector2(-.51,-1.63),"tang":Vector2(-2.88,-1.35),
+		"mian":Vector2(4.01,4.18),"captain":Vector2(8.42,2.35),"baili":Vector2(-22.40,.02),
+		"lizi":Vector2(-19.60,.02),"xiaoye":Vector2(-25.99,1.13),"yun":Vector2(-14.,.87),
+		"zhixia":Vector2(-5.16,4.62)
+	},
+	"pump":{},
+	"haven":{"ferryman":Vector2(-9.48,-4.41),"sana":Vector2(-1.26,-4.4)},
+	"dam":{}, "vault":{},
+	"tower":{"post":Vector2(-1.42,.37),"courier":Vector2(4.,1.84)},
+	"zero":{}
+}
+const GATES = {
+	"port":{"ship":Vector2(4.63,1.38),"stage":Vector2(-21.,.83),"notice":Vector2(-10.23,1.4)},
+	"pump":{"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
+		"to_haven":Vector2(18.3,2.23)},
+	"haven":{"to_pump":Vector2(-12.5,1.47),"to_dam":Vector2(12.84,3.12),
+		"lift":Vector2(9.18,1.99),"rainwell":Vector2(7.1,-4.65),"supply":Vector2(-11.34,-4.77),
+		"camp":Vector2(-6.74,2.14)},
+	"dam":{"to_town":Vector2(-12.31,1.01),"hatch":Vector2(3.8,5.02),
+		"brake1":Vector2(-5.3,-2.63),"brake2":Vector2(8.7,5.07)},
+	"vault":{"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
+		"cache_vault":Vector2(10.4,1.)},
+	"tower":{"ship":Vector2(-9.67,.8),"downlift":Vector2(7.90,.04),"vendor":Vector2(-3.27,.15)},
+	"zero":{"ship":Vector2(-9.67,.8),"green":Vector2(.68,.94),"console":Vector2(9.37,.12),
+		"bench":Vector2(-3.81,.32)}
+}
+# id: resource type, position. The same id remains depleted after a round trip.
+const FORAGE = {
+	"port":{},
+	"pump":{"p1":["scrap",Vector2(-8.9,1.25)],"p2":["cache",Vector2(-5.4,4.42)],
+		"p3":["reed",Vector2(-3.12,5.38)],"p4":["berry",Vector2(4.89,3.57)],
+		"p5":["reed",Vector2(7.97,-2.23)],"p6":["scrap",Vector2(15.6,4.31)],
+		"p7":["bloom",Vector2(-1.4,-3.22)]},
+	"haven":{"t1":["reed",Vector2(-8.34,4.7)],"t2":["berry",Vector2(-10.6,4.32)],
+		"t3":["scrap",Vector2(.55,-4.38)],"t4":["cache",Vector2(5.54,1.4)],
+		"t5":["bloom",Vector2(-5.32,-7.66)],"t6":["berry",Vector2(11.98,-5.38)],
+		"t7":["reed",Vector2(4.28,-8.23)]},
+	"dam":{"d1":["cache",Vector2(-9.1,4.54)],"d2":["scrap",Vector2(6.62,-3.08)],
+		"d3":["bloom",Vector2(10.84,4.63)],"d4":["reed",Vector2(-7.76,-1.26)]},
+	"tower":{}, "zero":{"z1":["bloom",Vector2(4.,.78)],"z2":["cache",Vector2(7.13,3.28)]},
+	"vault":{"v1":["crystal",Vector2(4.9,3.58)],"v2":["crystal",Vector2(-6.64,3.44)],
+		"v3":["berry",Vector2(-3.04,1.64)]}
+}
+const LINKS = {
+	"to_haven":["haven",Vector2(-10.1,2.05)],"to_pump":["pump",Vector2(16.72,2.2)],
+	"to_dam":["dam",Vector2(-11.39,2.28)],"to_town":["haven",Vector2(11.22,3.26)],
+	"hatch":["vault",Vector2(-9.78,2.35)],"exit":["dam",Vector2(3.52,3.95)],
+	"lift":["tower",Vector2(7.91,1.72)],"downlift":["haven",Vector2(8.99,3.43)]
+}
+const SOURCE := {"scrap":"废金属","cache":"电源箱","reed":"雨苇","berry":"灯果","crystal":"回声晶","bloom":"夜光蕨"}
+
+
+static func people(zone: String, q) -> Dictionary:
+	var list: Dictionary = CAST[zone].duplicate()
+	if zone == "port":
+		var here: bool = q.lamp==""
+		list["clock" if here else "eve"] = Vector2(-8.97,3.65)
+		list["courier" if here else "mia"] = Vector2(9.83,4.12)
+		if not here:
+			list.singer=Vector2(2.4,4.49)
+			list.cat=Vector2(-4.61,2.65) if q.lamp=="roof" else Vector2(-2.52,1.73)
+		if q.lamp=="roof":
+			list.pilot=Vector2(-5.44,1.57)
+	if zone=="haven" and not q.lamp:
+		list.eve=Vector2(5.26,-4.2)
+	return list
+
+
+static func points(zone:String, q) -> Dictionary:
+	var list: Dictionary = GATES[zone].duplicate()
+	if zone=="pump" and q.stage>=2:
+		list["bridge"]=Vector2(7.78,.57)
+		list["roof"]=Vector2(10.28,-2.66)
+	if zone=="haven":
+		for key in q.field.builds:
+			list["plot"+key] = q.field.SITES[int(key)]
+	return list
+

@@ -5,12 +5,18 @@ uniform vec2 resolution;
 uniform float cell;
 uniform bool keyed;
 uniform vec4 iris;
+uniform bool raw_eyes = false;
 uniform bool left;
 uniform bool blink;
 uniform bool tinted;
+uniform vec4 region;
+uniform float lift = 0.;
+uniform float nod = 0.;
+uniform float lamp = 0.;
 
 // Draw at most three cells across. The whites never exceed the map pixel density.
 vec3 eye(vec3 base, vec2 d, bool near_eye) {
+	if (raw_eyes) return base;
 	if (left) d.x = -d.x;
 	vec3 dark = vec3(.107, .055, .126);
 	vec3 shine = tinted ? vec3(1., .67, .13) : vec3(1., .94, .77);
@@ -31,7 +37,12 @@ bool present(vec4 p) {
 }
 
 void fragment() {
-	vec2 texel = (floor(UV * resolution / cell) + .5) * cell / resolution;
+	vec2 pxy = UV * resolution;
+	vec2 local = (pxy - region.xy) / region.zw;
+	float chest = 1. - smoothstep(.30, .55, local.y);
+	pxy.y += cell * (lift * chest + nod * (1. - smoothstep(.22, .34, local.y)));
+	vec2 tile = floor(pxy / cell);
+	vec2 texel = (tile + .5) * cell / resolution;
 	vec2 dx = vec2(cell / resolution.x, 0.);
 	vec2 dy = vec2(0., cell / resolution.y);
 	float lod = max(0., log2(cell) - 1.32);
@@ -47,9 +58,12 @@ void fragment() {
 		vec3 c = p.rgb;
 		if (keyed) c.b = min(c.b, max(c.r, c.g) + .21);
 		c = clamp((c - .395) * 1.29 + .395, ink * .63, vec3(1.));
-		vec2 tile = floor(UV * resolution / cell);
 		c = eye(c, tile - floor(iris.xy / cell), true);
 		if (iris.z >= 0.) c = eye(c, tile - floor(iris.zw / cell), false);
+		if (lamp > 0.) {
+			vec2 delta = (texel * resolution - vec2(365., 519.)) / 135.;
+			c += lamp * vec3(.58, .34, .075) * max(0., 1. - length(delta));
+		}
 		ALBEDO = round(c * 24.) / 24. * COLOR.rgb;
 	}
 }

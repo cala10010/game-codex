@@ -143,6 +143,9 @@ func complete(g: Node) -> void:
 
 func fly(g: Node) -> void:
 	g._interact("ship")
+	if not g.on_planet:
+		g.route_index=1
+		g.destination="pump"
 	g._advance()
 	g._advance()
 	g._physics_process(.02)

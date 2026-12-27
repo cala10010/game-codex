@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D plate : repeat_enable,filter_nearest;
 uniform bool rain;
+uniform int location = 0;
+uniform float sun = 1.;
+uniform float drizzle = 1.;
 uniform float width = 1.0;
 varying vec3 world_pos;
 float hash21(vec2 p){
@@ -60,5 +63,37 @@ void fragment(){
  }else{
   color*=1.-.82*(1.-smoothstep(.29,1.1,length((p-vec2(14.98,-.89))/vec2(4.,2.1))));
  }
+ if(location==0 && p.x < -10.) {
+  vec2 b = p-vec2(-21., .9);
+  color=mix(color,vec3(.22,.13,.19)+.11*vec3(.4,.58,1.)*streak(b,vec2(4.,3.)),smoothstep(10.,15.,-p.x));
+  color+=vec3(.73,.31,.08)*rough*streak(b-vec2(0.,.5),vec2(3.8,2.7));
+  color+=vec3(.9,.33,.11)*rough*streak(t-vec2(-14.,-.4),vec2(1.1,4.6));
+  if(abs(length(b/vec2(1.,1.8))-2.9)<.035)color=vec3(.93,.64,.33);
+ }
+ if(location==2){
+  float plank=floor(p.y*2.7);
+  float board=hash21(vec2(floor((p.x+mod(plank,2.))/2.6),plank));
+  color=vec3(.22,.19,.175)+vec3(.145,.115,.09)*board+vec3(.11,.19,.19)*rough;
+  if(fract(p.y*2.7)<.066 || fract((p.x+mod(plank,2.))/2.6)<.012)color*=.36;
+  color+=vec3(.75,.34,.1)*rough*(streak(t-vec2(-10.,-4.),vec2(.93,4.))+streak(t-vec2(-1.3,-4.),vec2(1.3,3.4))+streak(t-vec2(9.,2.),vec2(.6,4.)));
+  if(p.x > -6.85 && p.x<-.01 && p.y>2.45 && p.y<6.41) color=mix(color,vec3(.09,.33,.31),.4);
+ }
+ if(location==3){color *= vec3(.74,.85,.95);color+=vec3(.88,.14,.01)*rough*streak(t-vec2(4.,.0),vec2(1.25,4.));}
+ if(location==4){
+  color=vec3(.58,.69,.81)+.10*m+.09*rough;
+  if(abs(p.y-2.5)>2.3) color=mix(color,vec3(.17,.29,.49),.72);
+  if(abs(abs(p.y-2.5)-2.3)<.075 || abs(length((p-vec2(1.,1.))/vec2(1.,.9))-3.85)<.06) color=vec3(.96,.73,.40);
+  color+=(vec3(.4,.45,.55)*streak(t-vec2(2.,2.),vec2(.56,5.))+vec3(.1,.56,.71)*streak(t-vec2(8.,.6),vec2(1.3,4.)))*rough;
+ }
+ if(location==5 || location==6){
+  vec2 s=t-vec2(2.,.45);
+  float d=length(s);
+  color=vec3(.10,.08,.18)+vec3(.14,.05,.25)*(sin(p.x*.6)+1.)*.5;
+  if(location==6)color=vec3(.025,.076,.127)+vec3(.16,.1,.18)*hash21(floor(p*1.27));
+  if(abs(d-3.7)<.04 || abs(d-3.84)<.06)color=vec3(.4,.49,.58);
+  color+=vec3(.07,.64,.71)*rough*streak(s,vec2(2.2,4.));
+  color+=vec3(.33,.11,.32)*streak(t-vec2(-5.,.42),vec2(2.,3.));
+ }
+ if(location==1 || location==2 || location==3) { color *= mix(vec3(.65,.77,1.),vec3(1.15,1.11,.99),sun);color+=vec3(.035,.087,.088)*rough*drizzle; }
  ALBEDO=edge*color*mix(.28,1.5,grain)*m+vec3(.032,.06,.08)*rough;
 }

@@ -53,7 +53,7 @@ func _process(dt: float) -> void:
 
 func _show_portrait(person: String) -> void:
 	portrait.visible = true
-	portrait.flip_h = person in ["pilot", "su", "mian", "courier"]
+	portrait.flip_h = person in ["pilot","su","mian","courier","lizi","zhixia","sana","post"]
 	var atlas := AtlasTexture.new()
 	if person == "aya":
 		portrait.texture = ART
@@ -72,6 +72,7 @@ func _show_portrait(person: String) -> void:
 		portrait.size = Vector2(406, 426)
 	else:
 		portrait.visible = false
+		return
 	var tex_height: float = portrait.texture.get_height()
 	portrait.material.set_shader_parameter("step_size", maxf(1., tex_height / 205.))
 	portrait.position = Vector2(43, 810 - portrait.size.y)
@@ -112,12 +113,12 @@ func _draw() -> void:
 		return
 	draw_texture_rect(grad, Rect2(0, 0, 1440, 172), false, Color(.016, .037, .09, .81))
 	draw_texture_rect(grad, Rect2(0, 810, 1440, -123), false, Color(.008, .03, .067, .95))
-	_txt(Vector2(46, 44), "MIYU   /   04" if game.on_planet else "ORBIT   /   07", 15, ICE)
-	_txt(Vector2(44, 86), "弥雨星" if game.on_planet else "灯塔七号", 33)
-	_txt(Vector2(215 if not game.on_planet else 170, 84), "泵站遗址" if game.on_planet else "夜班泊位", 19, MUTED)
-	var width := FONT.get_string_size(game.journey.objective(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	_txt(Vector2(46, 44), game.Atlas.PLACES[game.journey.zone][2], 15, ICE)
+	_txt(Vector2(44, 86), game.Atlas.PLACES[game.journey.zone][0], 33)
+	_txt(Vector2(56+34*game.Atlas.PLACES[game.journey.zone][0].length(), 84), "星灯小剧场" if game.journey.zone=="port" and game.hero.position.x < -12. else game.Atlas.PLACES[game.journey.zone][1], 19, MUTED)
+	var width := FONT.get_string_size(game.objective(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 	var tx := 1393. - width
-	_txt(Vector2(tx, 62), game.journey.objective(), 21)
+	_txt(Vector2(tx, 62), game.objective(), 21)
 	_diamond(Vector2(tx - 23, 54), 8, GOLD)
 	if game.on_planet:
 		for i in range(5):
@@ -136,7 +137,7 @@ func _draw() -> void:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
 	if game.nearby != "" and game.notice_life <= 0:
 		var who: String = game.nearby
-		var text: String = Story.ACTIONS.get(who, "交谈") + "  " + Story.NAME[who]
+		var text: String = Story.ACTIONS.get(who, "交谈") + "  " + game.point_name(who)
 		var p := _pos(game.hero.position) + Vector2(0, 55)
 		p.x = clampf(p.x, 145, 1295)
 		p.y = minf(p.y, 713)
@@ -183,7 +184,7 @@ func _marker(id: String) -> void:
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
 	if offscreen or id in ["bridge", "roof"]:
-		_txt(p + Vector2(-52 if p.x > 1250 else 52, 6), Story.NAME[id], 16, GOLD, true)
+		_txt(p + Vector2(-52 if p.x > 1250 else 52, 6), game.point_name(id), 16, GOLD, true)
 
 
 func _chat() -> void:
@@ -298,7 +299,7 @@ func _weather() -> void:
 				fposmod(i * 176.6 - t * (6. + i % 8), 805.)
 			)
 			draw_circle(p, 1. + (i % 3) * .45, Color(1., .8, .42, .3 + .29 * sin(t + i * 3.1)))
-		var steam := _pos(Vector3(-7.25, 1.48, .86))
+		var steam := _pos(Vector3(-7.18, 1.25, .79))
 		for i in range(20):
 			var f := fposmod(t * .48 + i * .051, 1.)
 			draw_circle(

@@ -10,9 +10,22 @@ const LOCALS = preload("res://assets/residents.png")
 const VISITORS = preload("res://assets/visitors.png")
 const CRAFTERS = preload("res://assets/crafters.png")
 const KIDS = preload("res://assets/kids.png")
+const DUET = preload("res://assets/duet.png")
+const NIGHT = preload("res://assets/nightshift.png")
+const PIONEERS = preload("res://assets/pioneers.png")
+const CAT = preload("res://assets/tabby.png")
+const Scale = preload("res://world/scale.gd")
 # Iris landmarks in the original atlas. First pair is the nearer eye.
 # Negative coordinates indicate hair covering the other eye.
 const IRIS = {
+	"ferryman": Vector4(302, 127, 343, 123),
+	"sana": Vector4(760, 129, 720, 138),
+	"post": Vector4(1294, 421, 1232, 419),
+	"baili": Vector4(315, 258, 395, 240),
+	"lizi": Vector4(970, 246, 884, 232),
+	"xiaoye": Vector4(278, 113, 319, 103),
+	"yun": Vector4(763, 114, 803, 105),
+	"zhixia": Vector4(1270, 92, 1225, 106),
 	"aya": Vector4(324, 116, 355, 115),
 	"pilot": Vector4(795, 103, 827, 104),
 	"ahe": Vector4(1246, 109, 1279, 101),
@@ -29,6 +42,14 @@ const IRIS = {
 }
 var blinking := false
 const TOWN = {
+	"ferryman": Rect2(0,0,510,1024),
+	"sana": Rect2(542,0,508,1024),
+	"post": Rect2(1056,222,478,802),
+	"baili": Rect2(2, 0, 606, 1254),
+	"lizi": Rect2(616, 0, 632, 1254),
+	"xiaoye": Rect2(74, 0, 413, 1024),
+	"yun": Rect2(539, 0, 420, 1024),
+	"zhixia": Rect2(1040, 0, 464, 1024),
 	"tang": Rect2(0, 8, 615, 1246),
 	"mian": Rect2(663, 0, 581, 1250),
 	"clock": Rect2(8, 0, 580, 1243),
@@ -43,6 +64,29 @@ const TOWN = {
 const NPC = {
 	"aya": Rect2(78, 0, 440, 1010), "pilot": Rect2(552, 0, 480, 1010), "ahe": Rect2(1048, 0, 416, 1010)
 }
+# First and last visible pixel rows in source coordinates. Use actual soles,
+# rather than the bottom of the rectangular source tile, as the world anchor.
+const BOUNDS = {
+	"ferryman": Vector2(24,1009), "sana": Vector2(14,1009), "post": Vector2(249,1009),
+	"aya": Vector2(10, 991),
+	"pilot": Vector2(21, 994),
+	"ahe": Vector2(11, 995),
+	"lin": Vector2(245, 994),
+	"su": Vector2(57, 998),
+	"captain": Vector2(8, 998),
+	"clock": Vector2(20, 1214),
+	"eve": Vector2(33, 1204),
+	"tang": Vector2(35, 1237),
+	"mian": Vector2(10, 1240),
+	"mia": Vector2(12, 998),
+	"courier": Vector2(15, 994),
+	"singer": Vector2(10, 994),
+	"baili": Vector2(28, 1239),
+	"lizi": Vector2(31, 1236),
+	"xiaoye": Vector2(17, 1011),
+	"yun": Vector2(6, 1014),
+	"zhixia": Vector2(9, 1010)
+}
 var kind: String
 var sprite: Sprite3D
 var age := 0.
@@ -53,57 +97,57 @@ var flash := 0.
 var moving := false
 var attack := 0.
 var height := 1.40
+var offset_phase := 0.
+var breath_period := 3.4
+var breath := 0.
+var cat_clip := 0
+var gesture := 0.
+var acting := false
+var paused := false
+var shade: MeshInstance3D
 
 
 func setup(who: String, spot: Vector3) -> void:
 	kind = who
+	name = who
 	position = spot
+	offset_phase = fposmod(float(who.hash() % 104729) / 241., TAU)
+	breath_period = 2.82 + float(who.hash() % 91) * .013
 	sprite = Sprite3D.new()
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.alpha_scissor_threshold = .61
-	sprite.rotation_degrees.x = -32
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.rotation_degrees.x = -Scale.PITCH
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.region_enabled = true
 	add_child(sprite)
+	height = Scale.height_of(kind)
 	if kind == "hero":
 		sprite.texture = WALK
 		sprite.pixel_size = height / 99.
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sprite.offset.y = 50
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://actors/pilot.gdshader")
+		mat.set_shader_parameter("sheet_tex", WALK)
+		sprite.material_override = mat
 		_pose(0)
-	elif kind in TOWN:
+	elif kind in TOWN or kind in NPC:
 		sprite.texture = sheet(kind)
-		sprite.region_rect = TOWN[kind]
-		sprite.offset.y = sprite.region_rect.size.y * .472
-		height = (
-			{
-				"tang": .93,
-				"mian": .88,
-				"lin": .95,
-				"su": 1.25,
-				"captain": 1.51,
-				"clock": 1.21,
-				"eve": 1.24
-			}
-			. get(kind, 1.43)
-		)
-		sprite.pixel_size = height / (sprite.region_rect.size.y - 42.)
-		_pixel_grid(true)
-	elif kind in NPC:
-		sprite.texture = CREW
-		sprite.region_rect = NPC[kind]
-		sprite.offset.y = 488
-		height = 1.40 if kind != "ahe" else 1.35
-		sprite.pixel_size = height / 990.
-		_pixel_grid(false)
+		sprite.region_rect = TOWN[kind] if kind in TOWN else NPC[kind]
+		var bounds: Vector2 = BOUNDS[kind]
+		sprite.offset.y = bounds.y - sprite.region_rect.get_center().y
+		sprite.pixel_size = height / (bounds.y - bounds.x)
+		_pixel_grid(kind in TOWN)
+	elif kind == "cat":
+		sprite.texture = CAT
+		sprite.pixel_size = height / 48.
+		sprite.offset.y = 25
+		_cat_pose()
 	else:
 		sprite.texture = Props.ATLAS
 		sprite.region_rect = Props.FRAMES[kind]
+		sprite.offset.y = 190.
+		sprite.pixel_size = height / 398.
 		Props.cutout(sprite, Props.ATLAS)
-		sprite.offset.y = 203.
-		sprite.pixel_size = .0015 if kind == "cat" else .0032
-		height = .68 if kind == "cat" else 1.64
-		_small_frame(0)
 	_shadow()
 
 
@@ -112,31 +156,53 @@ func _pixel_grid(keyed: bool) -> void:
 	grid.shader = preload("res://actors/pixel.gdshader")
 	grid.set_shader_parameter("sheet_tex", sprite.texture)
 	grid.set_shader_parameter("resolution", sprite.texture.get_size())
-	grid.set_shader_parameter("cell", sprite.region_rect.size.y / (height * 72.))
+	grid.set_shader_parameter(
+		"region",
+		Vector4(
+			sprite.region_rect.position.x,
+			sprite.region_rect.position.y,
+			sprite.region_rect.size.x,
+			sprite.region_rect.size.y
+		)
+	)
+	grid.set_shader_parameter("cell", 1. / (sprite.pixel_size * Scale.PX_PER_M))
 	grid.set_shader_parameter("keyed", keyed)
 	grid.set_shader_parameter("iris", IRIS[kind])
+	grid.set_shader_parameter("raw_eyes", kind in ["post", "ferryman"])
 	grid.set_shader_parameter("tinted", kind == "pilot")
-	grid.set_shader_parameter("left", kind in ["mian", "su", "courier"])
-	grid.set_shader_parameter("blink", kind == "singer")
+	grid.set_shader_parameter("left", kind in ["mian", "su", "courier", "lizi", "zhixia", "sana"])
 	sprite.material_override = grid
 
 
 func _shadow() -> void:
-	var shade := MeshInstance3D.new()
+	shade = MeshInstance3D.new()
 	var disc := PlaneMesh.new()
-	disc.size = Vector2(1.18, .72) if kind != "cat" else Vector2(.82, .48)
+	disc.size = Vector2(.80, .42) * height if kind != "cat" else Vector2(.69, .39)
 	shade.mesh = disc
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://actors/shadow.gdshader")
 	material.render_priority = -4
 	shade.material_override = material
-	shade.position = Vector3(-.06, .043, 0)
+	shade.position = Vector3(-.045, .012, .02)
 	add_child(shade)
 
 
-func _small_frame(frame: int) -> void:
-	if kind == "cat":
-		sprite.position.y = .024 + (.096 * absf(sin(age * 8.)) if happy > 0 else frame * .001)
+func _cat_pose() -> void:
+	var frame := 0
+	var cycle := fmod(age, 9.6)
+	if moving:
+		cat_clip = 3
+		frame = int(step_phase * 16.) % 16
+	elif happy > 1.35:
+		cat_clip = 2
+		frame = clampi(int((2.65 - happy) * 20. / 1.30), 0, 19)
+	elif cycle >= 3.2 and cycle < 4.8:
+		cat_clip = 1
+		frame = int((cycle - 3.2) * 15.)
+	else:
+		cat_clip = 0
+		frame = int((cycle if cycle < 3.2 else cycle - 1.6) * 10.) % 32
+	sprite.region_rect = Rect2(frame * 72, cat_clip * 60, 72, 60)
 
 
 func _pose(idx: int) -> void:
@@ -149,32 +215,56 @@ func _pose(idx: int) -> void:
 func advance_step(distance: float) -> void:
 	moving = distance > .0001
 	if moving:
-		step_phase = fposmod(step_phase + distance / (69.6 * sprite.pixel_size), 1.)
+		var stride := 51. if kind == "cat" else 69.6
+		step_phase = fposmod(step_phase + distance / (stride * sprite.pixel_size), 1.)
 
 
 func _process(dt: float) -> void:
+	if paused:
+		return
 	age += dt
 	attack = maxf(0., attack - dt)
 	happy = maxf(0., happy - dt)
 	flash = maxf(0., flash - dt)
+	gesture = maxf(0., gesture - dt)
 	sprite.modulate = Color(1.8, 1., .68) if flash > 0 else Color.WHITE
-	if kind in ["cat", "drone"]:
-		_small_frame(int(age * 6.) % 8)
-		if kind == "drone":
-			sprite.position.y = .23 + sin(age * 4.) * .09
-	elif kind == "hero":
+	if kind == "cat":
+		_cat_pose()
+		return
+	if kind == "drone":
+		sprite.position.y = .24 + sin(age * 4.) * .085
+		shade.scale = Vector3.ONE * (.92 - .075 * sin(age * 4.))
+		return
+	var pulse := (sin(age * TAU / breath_period + offset_phase) + 1.) * .5
+	breath = snappedf(pulse * (1.32 if height < 1.14 else 1.86), .25)
+	if kind == "hero":
 		_pose(1 + int(step_phase * 16.) if moving else 0)
-		sprite.position.y = .014 if moving else .014 + .012 * sin(age * 3.3)
-	else:
-		sprite.position.y = .02 + .013 * sin(age * 2.8 + position.x)
-		if kind not in ["pilot", "singer"]:
-			var shut := fposmod(age + position.x, 3.6 + absf(position.z) * .37) < .12
-			if shut != blinking:
-				blinking = shut
-				sprite.material_override.set_shader_parameter("blink", shut)
+		if attack > 0. or moving:
+			breath = 0.
+		sprite.material_override.set_shader_parameter("lift", breath)
+		return
+	sprite.material_override.set_shader_parameter("lift", breath)
+	var nod := sin(PI * gesture / .51) * -1.45 if gesture > 0. else 0.
+	if acting:
+		nod = -maxf(0., sin(age * TAU * 1.2 + offset_phase))
+	sprite.material_override.set_shader_parameter("nod", nod)
+	var shut := fposmod(age + offset_phase, breath_period * 1.27) < .135
+	if shut != blinking:
+		blinking = shut
+		sprite.material_override.set_shader_parameter("blink", shut)
+	if kind == "baili":
+		sprite.material_override.set_shader_parameter("lamp", .36 + pulse * .56 + float(acting))
 
 
 static func sheet(who: String) -> Texture2D:
+	if who in ["post","sana","ferryman"]:
+		return PIONEERS
+	if who in NPC:
+		return CREW
+	if who in ["baili", "lizi"]:
+		return DUET
+	if who in ["xiaoye", "yun", "zhixia"]:
+		return NIGHT
 	if who in ["mian", "tang"]:
 		return KIDS
 	if who in ["mia", "courier", "singer"]:

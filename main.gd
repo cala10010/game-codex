@@ -6,6 +6,15 @@ const Quest = preload("res://core/journey.gd")
 const Story = preload("res://core/story.gd")
 const Sentry = preload("res://actors/sentry.gd")
 const Overlay = preload("res://ui/display.gd")
+const Atlas = preload("res://core/atlas.gd")
+const Places = preload("res://core/landmarks.gd")
+const Props = preload("res://world/props.gd")
+const Scale = preload("res://world/scale.gd")
+var fixed_points: Dictionary
+var forage: Dictionary
+var camp_nodes := []
+var destination := ""
+var route_index := 0
 const Sound = preload("res://core/sound.gd")
 var journey := Quest.new()
 var sentry := Sentry.new()
@@ -59,72 +68,83 @@ func _ready() -> void:
 func _add_actor(who: String, x: float, z: float) -> Actor:
 	var actor := Actor.new()
 	site.add_child(actor)
-	actor.setup(who, Vector3(x, .022, z))
+	actor.setup(who, at(Vector2(x,z)))
 	cast[who] = actor
 	return actor
 
 
-func _load_site(wet: bool, lamp: String) -> void:
+func at(p: Vector2) -> Vector3:
+	return site.ground(Vector3(p.x,0.,p.y))
+
+
+func _load_site(zone: String) -> void:
 	if site:
 		remove_child(site)
 		site.queue_free()
 	cast.clear()
 	cat = null
 	drone = null
-	on_planet = wet
+	on_planet = journey.wet
 	site = Site.new()
 	add_child(site)
-	site.build(wet, lamp)
-	if wet:
-		hero = _add_actor("hero", -11., 2.1)
-		if not journey.won:
-			drone = _add_actor("drone", -3., -2.5)
-	else:
-		hero = _add_actor("hero", -.95, 2.85)
-		_add_actor("aya", -3.42, 1.42)
-		_add_actor("ahe", -7.88, 1.31)
-		cat = _add_actor("cat", .35, 2.8)
-		_add_actor("lin", 1.37, -1.29)
-		_add_actor("su", -.51, -1.35)
-		_add_actor("tang", -2.88, -1.41)
-		_add_actor("mian", 4.01, 3.88 if lamp == "" else 4.51)
-		_add_actor("captain", 8.42, 2.31)
-		_add_actor("clock" if lamp == "" else "eve", -9.06, 3.54)
-		_add_actor("courier" if lamp == "" else "mia", 9.74, 3.98)
-		if lamp != "":
-			_add_actor("singer", 2.5, 4.22)
-		if lamp == "roof":
-			_add_actor("pilot", -5.44, 1.57)
-	sky.texture = preload("res://assets/horizons.png")
-	sky.region_rect = Rect2(1, 514 if wet else 1, 1534, 508)
-	if not on_planet and lamp != "":
-		cat.position = Vector3(-4.61, .022, 2.65) if lamp == "roof" else Vector3(-2.52, .022, 1.73)
-	_camera(1, true)
+	site.build(zone,journey)
+	hero = _add_actor("hero",Atlas.ARRIVALS[zone].x, Atlas.ARRIVALS[zone].y)
+	if zone=="pump" and not journey.won:
+		drone = _add_actor("drone", -3., -2.5)
+	var residents := Places.people(zone,journey)
+	for id in residents:
+		_add_actor(id,residents[id].x,residents[id].y)
+	cat = cast.get("cat")
+	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
+	sky.region_rect = Atlas.photo(zone)
+	fixed_points=Places.points(zone,journey)
+	forage=Places.FORAGE[zone]
+	camp_nodes.clear()
+	_rebuild_camp()
+	_camera(1., true)
+
+
+func _rebuild_camp() -> void:
+	for n in camp_nodes:
+		n.queue_free()
+	camp_nodes.clear()
+	if journey.zone!="haven": return
+	for key in journey.field.builds:
+		var kind: String = journey.field.builds[key]
+		var pos := at(journey.field.SITES[int(key)])
+		camp_nodes.append(Props.place(site,kind,pos,{"stove":.87,"garden":1.41,"tent":1.86}[kind]))
+	fixed_points=Places.points("haven",journey)
 
 
 func _camera(dt: float, snap: bool = false) -> void:
 	var p := hero.position
-	var target := Vector3(clampf(p.x, -9.1, 9.1) if on_planet else p.x * .32, 0, .33 + (p.z - 2.) * .26)
+	var span: Vector2 = Atlas.EDGES[journey.zone]
+	var target := Vector3(p.x,0.,.33 + (p.z - 2.) * .26)
 	if zoom < 10.:
 		target = p + Vector3(0, 0, -1.19)
-		target.x = clampf(
-			target.x,
-			-(19.88 if on_planet else 13.9) + zoom * .889,
-			(19.88 if on_planet else 13.9) - zoom * .889
-		)
-	elif not on_planet:
-		target.x = clampf(p.x * .44, -maxf(2.64, 13.7 - zoom * .889), maxf(2.64, 13.7 - zoom * .889))
-	else:
-		target.x = clampf(p.x, -maxf(8.8, 19.8 - zoom * .889), maxf(8.8, 19.8 - zoom * .889))
+	elif journey.zone=="port":
+		target.x = lerpf(p.x*.44,p.x,smoothstep(1.9,11.65,-p.x))
+	elif journey.zone=="haven":
+		target.z = minf(1.27,p.z-1.5)
+		target.y = p.y*.76
+	var border := zoom * .887
+	target.x = clampf(target.x, span.x+border,span.y-border)
 	var rate := 1. if snap else 1. - exp(-dt * 6.)
 	cam_target = cam_target.lerp(target, rate)
 	camera.size = lerpf(camera.size, zoom, rate)
 	$Lens/Focus.material.set_shader_parameter("wide_view", smoothstep(5.7, 12.5, camera.size))
 	camera.position = cam_target + camera.basis.z * 30.
-	sky.pixel_size = camera.size / 810. * 1.14
-	sky.position = Vector3(
-		-cam_target.x * .005 * camera.size, 2.77 * camera.size / 12.5 + cam_target.z * .04, -60
-	)
+	# The sky sits at fixed angular size and moves more slowly than the deck.
+	var wide := journey.zone in ["port","pump","dam"]
+	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
+	sky.position = Vector3(-cam_target.x * .004 * camera.size, .206*camera.size, -60.)
+	if journey.zone=="vault":
+		sky.modulate = Color("332641")
+	elif journey.wet:
+		sky.modulate = Color("626daa").lerp(Color("eaf4ff"),journey.field.sunlight())
+	else:
+		sky.modulate = Color("dce4f4")
+
 
 
 func game_start() -> void:
@@ -133,14 +153,14 @@ func game_start() -> void:
 	$HUD.add_child(hud)
 	hud.game = self
 	add_child(audio)
-	_enter(journey.wet)
+	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
 		var demo = (
 			load(
 				(
 					"res://tests/movie.gd"
 					if "--movie" in OS.get_cmdline_user_args()
-					else "res://tests/screens.gd"
+					else ("res://tests/places.gd" if "--places" in OS.get_cmdline_user_args() else "res://tests/screens.gd")
 				)
 			)
 			. new()
@@ -150,10 +170,18 @@ func game_start() -> void:
 
 
 func _enter(wet: bool) -> void:
-	journey.wet = wet
-	journey.save()
-	_load_site(wet, journey.lamp)
-	health = 5
+	_visit("pump" if wet else "port",Vector2.INF,true)
+
+
+func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
+	journey.zone = zone
+	journey.log.visits[zone]=true
+	_load_site(zone)
+	if door!=Vector2.INF:
+		hero.position=at(door)
+		_camera(1.,true)
+	if recover or not on_planet:
+		health=journey.field.max_hp()
 	anim_time = 0.
 	flood = 0.
 	invincible = 1.
@@ -166,53 +194,55 @@ func _enter(wet: bool) -> void:
 	if cat:
 		cat_goal = cat.position
 	_update_targets()
-	audio.arrive(wet)
+	audio.arrive(zone in ["pump","dam","haven"])
+	journey.save()
 
 
 func _update_targets() -> void:
 	poi.clear()
-	if on_planet:
-		poi = {
-			"ship": Vector3(-13.5, 0, .5),
-			"wreck": Vector3(13.58, 0, .71),
-			"note": Vector3(-7.55, 0, 2.98)
-		}
-		if journey.stage >= Quest.Stage.SALVAGED:
-			poi["bridge"] = Vector3(7.78, 0, .57)
-			poi["roof"] = Vector3(10.28, 0, -2.66)
-		target_id = "wreck" if journey.stage == Quest.Stage.HIRED else "ship"
-		if journey.stage == Quest.Stage.SALVAGED:
-			target_id = "bridge"
-	else:
-		for who in [
-			"aya",
-			"cat",
-			"ahe",
-			"pilot",
-			"su",
-			"lin",
-			"captain",
-			"clock",
-			"eve",
-			"tang",
-			"mian",
-			"mia",
-			"courier",
-			"singer"
-		]:
-			if cast.has(who):
-				poi[who] = cast[who].position
-		poi["ship"] = Vector3(4.63, 0, 1.38)
-		target_id = "ship" if journey.stage in [1, 2] else "aya"
-		if journey.stage == Quest.Stage.HOME:
-			target_id = ""
-	var dist := 1.48
+	for who in cast:
+		if who not in ["hero","drone"]:
+			poi[who] = cast[who].position
+	for key in fixed_points:
+		poi[key] = at(fixed_points[key])
+	for key in forage:
+		if journey.field.ready_in(key)==0 and (forage[key][0]!="bloom" or journey.field.night()):
+			poi[key]=at(forage[key][1])
+	match journey.zone:
+		"port":
+			target_id="ship" if journey.stage in [1,2] else "aya"
+			if journey.stage==4:
+				target_id="" if journey.log.done("report") else ("aya" if journey.log.done("reply") else "ship")
+		"pump":
+			target_id=["","wreck","bridge","ship","to_haven"][journey.stage]
+		"haven":
+			target_id="sana" if not journey.log.done("sana") or (journey.log.done("guardian") and not journey.log.done("beacon")) else ("to_dam" if not journey.log.done("beacon") else "lift")
+		"dam": target_id="hatch" if journey.log.done("guardian") else ""
+		"tower": target_id="ship" if journey.log.done("address") else "post"
+		"zero": target_id="ship" if journey.log.done("reply") else ("console" if journey.log.done("garden") else "green")
+		"vault": target_id="exit" if journey.log.done("vault") else "basin"
+	var best := INF
 	nearby = ""
 	for key in poi:
-		var d := hero.position.distance_to(poi[key])
-		if d < dist:
-			dist = d
-			nearby = key
+		var d: float = hero.position.distance_to(poi[key])
+		var reach := 1.13 if key in forage else 1.48
+		if key.begins_with("plot"): reach=.98
+		if d<reach and d<best:
+			best=d
+			nearby=key
+
+
+func point_name(id: String) -> String:
+	if forage.has(id): return Places.SOURCE[forage[id][0]]
+	if id.begins_with("plot"): return journey.field.NAMES[journey.field.builds[id.substr(4)]]
+	return Story.NAME.get(id,id)
+
+
+func objective() -> String:
+	if journey.zone=="port" and hero.position.x < -12.:
+		return journey.log.theatre_step()
+	return journey.objective()
+
 
 
 func _note(text: String) -> void:
@@ -225,6 +255,7 @@ func _interact(id: String) -> void:
 	match id:
 		"cat":
 			cat.happy = 2.65
+			cat.moving = false
 			cat_goal = Vector3(1.5, .022, 3.5) if cat.position.x < 1 else Vector3(.02, .022, 2.7)
 			journey.pet = true
 			journey.save()
@@ -235,6 +266,8 @@ func _interact(id: String) -> void:
 			if journey.stage == Quest.Stage.PORT:
 				_note("出发前，先去左边找绫。")
 				return
+			route_index = Atlas.CHART.find(Atlas.default_route(journey))
+			destination = Atlas.CHART[route_index]
 			panel = "travel"
 		"wreck":
 			if not journey.salvage():
@@ -319,7 +352,7 @@ func _advance() -> void:
 	elif panel in ["bridge", "roof"]:
 		if journey.build(panel):
 			var spot := hero.position
-			_load_site(true, journey.lamp)
+			_load_site("pump")
 			hero.position = spot
 			_camera(1, true)
 			sentry = Sentry.new()
@@ -333,7 +366,9 @@ func _advance() -> void:
 		zoom = 12.5
 		_enter(false)
 	elif panel == "down":
-		_enter(on_planet)
+		journey.field.heat=85.
+		journey.field.food=maxf(50.,journey.field.food)
+		_visit(journey.zone,Vector2.INF,true)
 	panel = ""
 	_update_targets()
 
@@ -446,7 +481,7 @@ func _move(distance: Vector3) -> void:
 		for axis in [Vector3.RIGHT, Vector3.BACK]:
 			var p: Vector3 = hero.position + distance * axis / steps
 			if site.can_stand(p):
-				hero.position = p
+				hero.position = site.ground(p)
 
 
 func _hurt() -> void:
@@ -467,11 +502,11 @@ func _physics_process(dt: float) -> void:
 			transit -= dt
 			if transit < 1.1 and not transition_loaded:
 				transition_loaded = true
-				_enter(not on_planet)
+				_visit(destination)
 				panel = "flight"
 			if transit <= 0:
 				panel = ""
-				_note("抵达弥雨星    /    留意巡检机和泄洪预警" if on_planet else "已在灯塔七号靠港")
+				_note("已抵达    /    "+Atlas.PLACES[journey.zone][0])
 		return
 	anim_time += dt
 	dash -= dt
@@ -488,7 +523,7 @@ func _physics_process(dt: float) -> void:
 		hero.face = Vector2(move.x, move.z)
 		_move(move * dt * (12. if dash > 0 else 2.22))
 	hero.advance_step(prev.distance_to(hero.position))
-	if on_planet:
+	if journey.zone=="pump":
 		if drone and sentry.update(dt, drone, hero):
 			_hurt()
 		flood = fmod(anim_time, 7.)
@@ -497,6 +532,9 @@ func _physics_process(dt: float) -> void:
 			hero.position.x = -2.56 if hero.position.x < 0 else 2.56
 			_note("排水渠泄洪！等水退去，或用空格闪避。")
 	elif cat and cat.happy < 1.35:
-		cat.position = cat.position.move_toward(cat_goal, dt * 1.2)
+		var before := cat.position
+		cat.position = cat.position.move_toward(cat_goal, dt * 1.03)
+		cat.advance_step(before.distance_to(cat.position))
+		if cat.moving: cat.sprite.flip_h=cat_goal.x>before.x
 	_update_targets()
 	_camera(dt)
