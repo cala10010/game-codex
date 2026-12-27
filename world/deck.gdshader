@@ -191,7 +191,16 @@ void fragment(){
   color+=vec3(.26,.148,.236)*streak(p-vec2(10.,.15),vec2(1.25,3.26));
  }
  float finish = mix(.34,1.61,grain);
- if(location==0)pool *= vec3(.58,.59,.62);
+ if(location==0){
+  float noon=quay_orbit.x;
+  vec3 cool=mix(vec3(.64,.73,.88),vec3(.99,1.01,1.07),noon);
+  // Hold the amber pools around the lunch counter through the night.
+  float neon=smoothstep(.17,.70,max(color.r,color.b)*.66+color.r*.44);
+  color*=mix(cool,vec3(1.),.89*neon);
+  float sky=skylight(world_pos);
+  color+=sunbeam()*sky*(.062+.095*color);
+  pool*=vec3(.58,.59,.62);
+ }
  if(location==4) finish=mix(.98,finish,.64);
  if(rain && (location==1 || location==2 || location==3)){
   float exposed=1.;

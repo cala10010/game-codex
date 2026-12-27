@@ -7,6 +7,7 @@ void vertex(){
  // Follow a moving light gradient without moving the contact patch at the feet.
  vec2 origin=MODEL_MATRIX[3].xz;
  vec2 away=vec2(-.24,.23);
+ if(quay_orbit.w>.5)away+=skylight(MODEL_MATRIX[3].xyz)*vec2(quay_orbit.y*2.34,1.26);
  for(int i=0;i<light_count;i++){
   vec2 d=origin-fixtures[i].xy;
   float r=fixtures[i].w;

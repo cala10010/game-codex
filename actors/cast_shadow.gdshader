@@ -15,6 +15,11 @@ void vertex(){
 	vec2 feet = MODEL_MATRIX[3].xz;
 	vec2 dir = vec2(.24,.58);
 	float strength=.5;
+ if(quay_orbit.w>.5){
+  float sun=skylight(MODEL_MATRIX[3].xyz);
+  dir+=sun*vec2(quay_orbit.y*2.34,1.26);
+  strength+=.43*sun;
+ }
 	for(int i=0;i<light_count;i++){
 		vec2 d = feet-fixtures[i].xy;
 		float k = max(0.,1.-dot(d,d)/(fixtures[i].w*fixtures[i].w));

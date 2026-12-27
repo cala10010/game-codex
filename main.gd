@@ -93,6 +93,7 @@ var zoom := 12.5
 var waylights:=preload("res://world/waylights.gd").new()
 var survey:=preload("res://ui/survey.gd").new()
 var sky := Sprite3D.new()
+var orbit:=preload("res://world/orbit.gd").new()
 
 
 func _ready() -> void:
@@ -106,6 +107,7 @@ func _ready() -> void:
 	sky.material_override.shader = preload("res://world/horizon.gdshader")
 	sky.region_enabled = true
 	sky.modulate = Color("d1ddef")
+	orbit.install(self)
 	game_start()
 
 
@@ -282,7 +284,10 @@ func _camera(dt: float, snap: bool = false) -> void:
 	if journey.zone=="bank" and journey.log.done("farewell"):
 		var crop:=Rect2(2,687,1532,332) if journey.field.night() else Atlas.photo("bank")
 		if sky.region_rect!=crop:sky.region_rect=crop
-	if journey.zone=="summer":
+	orbit.frame(self)
+	if journey.zone=="port":
+		sky.modulate=Color("bbc7ee").lerp(Color("fff7f0"),journey.field.sunlight())
+	elif journey.zone=="summer":
 		sky.modulate=Color("fff1d6")
 	elif journey.zone=="sanctum":
 		sky.modulate=Color("fff0dc")
@@ -927,6 +932,7 @@ func environment(dt:float)->void:
 	var outdoors:bool=on_planet and not underground
 	var light:float=f.sunlight() if outdoors else 1.
 	var rain:float=[.58,1.,0.,.28][f.weather()] if outdoors else 0.
+	orbit.update(journey)
 	site.environment_sky(light,rain,fmod(f.seconds,4096.))
 	var lens:ShaderMaterial=$Lens/Focus.material
 	lens.set_shader_parameter("night",1.-light)

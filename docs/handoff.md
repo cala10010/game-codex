@@ -29,6 +29,9 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **v0.3.3 给七号的回信**。main 从已推送的 0387e97 接续，当前标签 v0.3.3。舷窗进光、楼梯明暗、接触投影和船影共用行星时钟。观景廊的三艘来船可以点名呼叫、等候和回听。只保存最后一次呼叫时间，暂停航迹也暂停。这版还包括芦湾降雨、树蛙、营地和两段回信。
+- 用 Godot 4.6 Linux 导入后跑过 check、motion、sentry、controls、storage、night、drizzle、water、waylights、kit、tidelens、balance、options、radio、postcards、orbit、intake、directions、routes、expansion、sightlines 共 21 组，均通过。routes 387313 个采样点，expansion 34 趟行程，orbit 44 项。重看 30 张画面，包括三个过窗镜头。Linux 正式导出包以 --headless --fixed-fps 30 --audio-driver Dummy --quit-after 3200 -- --demo --movie --full 实跑 4559 个物理步，stage 4、roof、won true。Windows 成功导出并核对 PE x64，未实机运行。视频为脚本控制的实机片段，省去中间航行，音频已检查时长和电平，未接真实设备试听。下一批继续解决面摊委托缺料时的来回折返。
+
 - **给小夜的回信**。main 接续已推送的 98aed31。听完芦湾长椅的录音，西岸小屋与暖炉各多一个选项。旧档 shift.recorded、shift.aired 缺省为 0，按位记录两段，已播项必须来自已收项。便条、手动追踪和原录音奖励不受影响。Godot 4.6 Linux 导入，check 83、postcards 69、radio 85、sightlines 37、controls 145 项通过，已复核小屋、暖炉、短波机和面摊七张实机截图。无 Windows 和实际扬声器验证。下一批在导出前复查双地图来回操作及夜间可读性。
 
 - **芦湾营地**。main 接续已推送的 91110d2。共用集水与预报逻辑，首次空壶接不到水可订一次提示，温室和营地有收成预告。B 和设施菜单支持 H、鼠标吃饭和退出，背包满时保留收成。没有改动存档结构。Godot 4.6 Linux 导入、check 83、water 379、night 55、controls 145 项通过。看过营地、空罐、接水、做饭和未熟作物。未测 Windows。接下来串联芦湾与港口的夜班回访。

@@ -132,12 +132,15 @@ func key(g,k:int)->void:
 		return
 	if k not in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER]:return
 	if scope:
-		if s.sighting!=SIGNALS[index]:
+		var changed:bool=s.sighting!=SIGNALS[index]
+		if changed:
 			s.sighting=SIGNALS[index]
 			s.frames+=1
+		if changed or s.last_call<0. or q.field.seconds-s.last_call>=26.:
+			s.last_call=q.field.seconds
 			g.audio.foley("relay")
 			q.save()
-		tip="已呼叫。下楼到绫身后的短波机收听回音。"
+		tip="收起望远镜，往窗外看。回话在楼下的短波机里。"
 		return
 	if s.work<0:
 		s.work=index

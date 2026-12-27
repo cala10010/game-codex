@@ -30,6 +30,7 @@ var meals:=0
 var sleeps:=0
 var frames:=0
 var sighting:=""
+var last_call:=-1.
 var desk:=""
 var choice:=0
 var hint:=""
@@ -56,7 +57,7 @@ func signatures()->int:
 func facts()->Dictionary:
 	return {"stove":stove,"seed":seed_at,"flask":flask,"tank":tank,"rain":last_rain,
 		"dry":dry,"soak":soak,"rotations":rotations,"stamps":stamps,"tape":tape,"listened":listened,"recorded":recorded,"aired":aired,"work":work,"step":step,
-		"harvests":harvests,"meals":meals,"sleeps":sleeps,"frames":frames,"sighting":sighting}
+		"harvests":harvests,"meals":meals,"sleeps":sleeps,"frames":frames,"sighting":sighting,"last_call":last_call}
 
 
 func read_facts(data,clock:float)->bool:
@@ -95,6 +96,10 @@ func read_facts(data,clock:float)->bool:
 	work=int(data.work)
 	stove=data.stove
 	sighting=data.sighting
+	var stamp=data.get("last_call",-1.)
+	if not Field.number(stamp,-1.,clock):return false
+	if stamp!=-1 and (stamp<0. or sighting==""):return false
+	last_call=stamp
 	tank=data.tank
 	seed_at=data.seed
 	dry=data.dry

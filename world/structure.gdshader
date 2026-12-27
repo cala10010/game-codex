@@ -25,6 +25,13 @@ void fragment(){
   if(edge.x<.024 && UV.x<.5)key+=.17;
  }
  vec3 c=base*(1.+grain)*key;
- c+=bounce(wp)*(.13+.63*c);
+ vec3 spill=bounce(wp);
+ if(orbital){
+  // Matte treads should show the nosing even beside the two landing lamps.
+  float steps=step(-8.71,wp.z)*(1.-step(-3.46,wp.z));
+  float wing=min(abs(wp.x+.62),abs(wp.x+13.51));
+  if(wing<1.49 && steps>.5)spill*=.58;
+ }
+ c+=spill*(.13+.63*c);
  ALBEDO=mix(c,base,smoothstep(.68,.95,max(base.r,base.g)));
 }
