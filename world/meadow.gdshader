@@ -45,11 +45,6 @@ void fragment(){
 			c*=.55+.5*shade;
 			c+=vec3(.027,.123,.14)*value(p*vec2(1.8,8.)+vec2(.26*TIME,0.));
 			for(int i=0;i<3;i++){
-				float phase=TIME*(.54+.11*float(i))+float(i)*2.1;
-				vec2 swim=d-vec2(2.08*sin(phase),.43*cos(phase*2.+float(i)));
-				float fish=length(swim*vec2(5.9,14.));
-				if(fish<1.)c=mix(c,vec3(.95,.52,.18),.79);
-				if(fish<.45)c+=vec3(.18,.25,.21);
 				float r=length((d+vec2(2.47,.42))*vec2(1.,1.37));
 				if(abs(r-fract(TIME*.6+.333*float(i))*.76)<.03)c+=vec3(.28,.47,.44)*max(0.,1.-r*1.4);
 			}
@@ -122,6 +117,19 @@ void fragment(){
 		c*=mix(vec3(.65,.84,1.),vec3(1.13,1.08,.97),smoothstep(.29,.8,shade));
 		c+=vec3(.06,.03,.019)*smoothstep(.75,1.03,shade)*sun;
 		c+=vec3(.042,.062,.08)*(1.-sun)+vec3(.02,.048,.022);
+		// Runoff only collects in low patches. Let the two bridge lights break
+		// across their own pools instead of adding a full-screen gloss.
+		float puddles=drizzle*smoothstep(.46,.77,forest*.82+rock*.18);
+		float shimmer=value(p*vec2(1.19,9.1)+vec2(.08*TIME,.21*TIME));
+		vec2 from_lamp=vec2(abs(abs(p.x+.44)-2.58),p.y-14.21);
+		float band=1.-smoothstep(.12,.8,from_lamp.x+abs(shimmer-.5)*.6);
+		float glimmer=band*(1.-smoothstep(.1,3.9,abs(from_lamp.y)))*smoothstep(0.,.53,from_lamp.y);
+		c=mix(c,c*vec3(.61,.73,.88)+vec3(.069,.124,.15)*shimmer,puddles);
+		c+=vec3(1.,.67,.25)*glimmer*smoothstep(.45,.83,shimmer)*(.1+.39*drizzle);
+	} else if(area==2 && p.y>9.1 && abs(p.x)<2.) {
+		float shiver=value(p*vec2(3.,11.)+vec2(.14*TIME,.33*TIME));
+		float ripples=smoothstep(.51,.83,shiver)*(1.-smoothstep(.15,1.05,abs(p.x+.44+.24*(shiver-.5))));
+		c+=vec3(.42,.23,.065)*ripples*exp(-abs(p.y-17.21)*.54);
 	}
 	ALBEDO=bounce(world)*(.11+.43*c)+c*mix(vec3(.57,.7,.91),vec3(1.03,1.,.96),sun);
 }

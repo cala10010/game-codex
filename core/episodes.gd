@@ -195,6 +195,9 @@ static func open(g, id: String) -> bool:
 			else:
 				event="intake_book"
 				lines=[[id,"长椅上有个开着盖的铝饭盒，底下压了张送餐条。"],[id,"「夜班两份。老陈的不要葱。\n上星期的盒子麻烦还我，我店里就剩仨了。」"],["hero","这字我怎么在哪儿见过……"]]
+			if q.shift.work==3 and q.shift.step==0:
+				lines.append(["hero","纸透得能看见底下的木纹。垫一张干纸，轻轻蹭一下……字印上来了。"])
+				if event!="intake_book":event="night_rubbing"
 		"note":
 			if log.done("gift") and not log.done("model"):
 				event="model"
@@ -295,6 +298,7 @@ static func after(g,event:String) -> bool:
 		return true
 	if event=="intake_book":
 		log.mark("intake_book")
+		g.gigs.mark(g,3)
 		q.save()
 	if event=="pantry":
 		g.audio.foley("bowl",.91,-14.)

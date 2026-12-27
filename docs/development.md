@@ -14,10 +14,14 @@
 | actors/sentry.gd | 巡逻、锁定、冲撞、冷却。伤害独立于显示帧率。 |
 | world/hangar.gd | 批量构造工业设施、甲板、栏杆、灯光和碰撞范围。移动使用 XZ 平面上的通行规则。 |
 | world/props.gd | 图集坐标、色键材质和独立景物。 |
+| core/jobs.gd、core/night_shift.gd | 可重复便条、交付、短波、暖炉、蓄水与天气。存档格式 v3。 |
+| ui/survey.gd、ui/maps.gd、core/footpath.gd | 共享 3D 世界的区域相机，按当地高度投影的标记和步行路径。 |
+| ui/pointer.gd、ui/trim.gd | 面板点击与按键共用命令。边框和标题统一由像素主题绘制。 |
+| world/shoal.gd | 旧滤池的鱼与芦湾夜虫，跟随场景更新，打开菜单时暂停。 |
 | ui/display.gd | 任务、地点、对话、日志、天气与战斗反馈。 |
 | tools/rig.gd | 使用三视图建立关节姿势，按方向投影。离线生成行走和攻击图集。 |
 
-地图由代码生成。按 F5 运行后可以在 Godot 的远程场景树中查看。简化场景使用真实的 3D 网格和正交相机，人物、飞船、面摊与部分景物采用独立的图像平面，远景随相机轻微移动。目前按水平面判断可行走范围，高低层与真实楼梯留待后续关卡。
+地图由代码生成。按 F5 运行后可以在 Godot 的远程场景树中查看。简化场景使用真实的 3D 网格和正交相机，人物、飞船、面摊与部分景物采用独立的图像平面，远景随相机轻微移动。七号、旧滤池和芦湾以 XZ 平面确定地块，再用各自的台阶高度放置角色和物品。相同 XZ 上暂不叠放两层可走地面。
 
 ## 角色动画
 
@@ -61,4 +65,4 @@ assets/NotoSansSC.otf 为简体中文字体子集。新增台词前可用本机 
 
 core/tracker.gd 和 core/footpath.gd 分别处理跨区路线和区域内寻路。战斗时序在 actors/technique.gd，遭遇在 actors/encounters.gd、hunt.gd、tidekeeper.gd、watch.gd。core/field.gd 管理资源，habitat.gd 存储营地，construction.gd 管理输入。loadout.gd 保存装备和通信，actors/fieldcraft.gd 应用技能。core/accord.gd 管理长夏号与星门公约，save_store.gd 负责写入和备用档恢复。
 
-以 Godot 4.6 在工程根目录执行 godot --headless --import，随后执行 godot --headless --script res://tests/check.gd。将 check 依次换成 storage、kit、balance、routes、directions、expansion 可复核其他系统。剧情联测通过真实菜单与交互推进，省去走路。独立场景截图使用预设进度。复现序章按键回放使用 godot --headless --fixed-fps 30 --quit-after 3000 -- --demo --movie --full。测试不使用正常玩家档。
+以 Godot 4.6 在工程根目录执行 godot --headless --import，随后执行 godot --headless --script res://tests/check.gd。将 check 依次换成 controls、night、storage、intake、kit、balance、routes、directions、expansion、tidelens 可复核其他系统。剧情联测通过真实菜单与交互推进，省去走路。独立场景截图使用预设进度。复现序章按键回放使用 godot --headless --fixed-fps 30 --quit-after 3000 -- --demo --movie --full。测试不使用正常玩家档。

@@ -53,8 +53,7 @@ static func page(h,g)->void:
 	var slot:String="ally" if ally else info[1]
 	var accent:Color=[h.GOLD,h.ICE,Color("b0e999"),Color("ffbf9f")][w.tab]
 	h.draw_rect(Rect2(0,0,1440,810),Color("030b1882"))
-	h.draw_rect(Rect2(96,40,1248,730),Color("08192cfa"))
-	h.draw_rect(Rect2(96,40,1248,3),accent)
+	h.Trim.frame(h,Rect2(96,40,1248,730),accent)
 	h._txt(Vector2(140,88),"迟星号     /     FIELD   WORKSHOP",16,h.ICE)
 	h._txt(Vector2(138,141),"改装与通信",34)
 	for i in range(4):
@@ -76,8 +75,7 @@ static func page(h,g)->void:
 		elif row in k.owned:status="已持有"
 		elif q.field.can_pay(line[2]):status="可制作"
 		if i==w.cursor:
-			h.draw_rect(Rect2(p,Vector2(386,47 if ally else 62)),Color("214356"))
-			h.draw_rect(Rect2(p,Vector2(3,47 if ally else 62)),accent)
+			h.Trim.focus(h,Rect2(p,Vector2(386,47 if ally else 62)),accent)
 		h._txt(p+Vector2(78,31 if ally else 39),Story.NAME.get(row,"") if ally else line[0],21,h.PEARL if w.cursor==i else h.MUTED)
 		h._txt(p+Vector2(319,30 if ally else 38),status,16,accent if active or i==w.cursor else SOFT,true)
 	h.draw_circle(Vector2(687,290),91.,Color("102c40"))

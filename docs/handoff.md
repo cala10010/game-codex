@@ -29,6 +29,10 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **v0.3.0 第二批**沿用 main 上 fa9c2b9 的芦湾和泊位。最终版见标签 v0.3.0。[实机记录](night.md)和[接单攻略](guide.md)已补齐。按 V 打开两地实景图。首航交信后，泊位值班簿有四份可重复便条。上层可呼叫三艘过境船。沿用角色脸部方案。
+- 交互入口在 main.gd 与 core/jobs.gd，事件从 core/episodes.gd、tidelens.gd、night_shift.gd 汇入。保留原 29 项日志的编号。v3 的 shift.work 为 -1 或 0 到 3，shift.step 为 0 或 1。交付必须读完，对话中断应保留进度。V 地图在 ui/survey.gd 共用当前世界，改地形后要复核投影、通路和遮挡。输入命中区域见 ui/pointer.gd。
+- 下一轮先走一次两地短流程。检查画面边缘的遮挡和漏光、不同分辨率的菜单点击、回程居民说过的话与便条状态是否一致。泵站夜间取景可用小屋歇到天黑，再看桥下水光和鱼群。优先处理碰到的具体问题。保留其他 13 区，其他星球继续留作星图档案。完整 NPC 日程、其他区域的实景图及 Windows 真机体验待验证。
+
 - 当前版本 **v0.3.0 芦湾的夜班**，main。继续优先完善七号泊位和泵站。序章经 tests/movie.gd 的 --demo --movie --full 路径用按键跑通，覆盖借扳手、巡检机、打捞、雾灯、回港和旧信。新存档用 journey-night.json，导入早期版本时保留旧文件。
 - 重点文件为 world/quay.gd、strand.gd、machinery.gd，core/salvage.gd、night_shift.gd 和 ui/shore.gd。测试新增 tests/night.gd，含中断、物资、浇水过夜、救援、灯位和存档。重新导入后先跑 check，再跑 night、storage、intake、directions、routes、expansion、kit、balance、tidelens。每次改地图都要实测近邻互动，温室门口曾被采集物挡住。
 - 上一版本 **v0.2.3 旧滤池的夜班饭盒**，主分支 main。[改造记录](river-plan.md)中区分了实机与概念图。先逐块验收，保留已有角色和任务。下一块优先做滴水镇小范围的码头与修理铺，先测回路、遮挡和居民日常。大河谷不作为近期工程量。
@@ -62,17 +66,20 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/check.gd
 ```
 
-v0.2.2 验证使用 Godot 4.6 stable (89cea1439)。Linux 导出成品通过按键回放完成序章，Windows 仅检查了导出文件。把第二行的 `check` 换为下表脚本名即可逐组复验。
+v0.3.0 验证使用 Godot 4.6 stable (89cea1439)。Linux x86_64 导出包以按键回放在第 4518 个物理帧到达序章 stage 4，雾灯分支。桥梁分支另做了状态和画面复查。Windows x64 只检查了导出文件和压缩包。把第二行的 `check` 换为下表脚本名即可逐组复验。
 
 | 脚本 | 归档时结果 |
 | --- | --- |
-| check | 77 项基础流程检查通过 |
+| check | 83 项基础检查通过 |
+| controls | 135 项输入、投影、生态、六次委托往返和读档检查通过 |
+| night | 55 项打捞、装灯、生存、雨水与农作物检查通过 |
+| intake | 33 项旧滤池、对话及饭盒检查通过 |
 | storage | 112 项存档检查通过 |
 | kit | 124 项工坊与装备检查通过 |
-| routes | 559 项通行检查通过 |
-| directions | 894 项导航检查通过，覆盖 224 条路径 |
-| expansion | 435 项章节检查通过，含 34 次行程、183 页对话。剧情测试跳过步行。 |
-| tidelens | 60 项相机与任务检查通过，加上实机截图输出共 70 项 |
+| routes | 619 项通行检查通过，共采样 387634 个位置 |
+| directions | 954 项导航检查通过，覆盖 244 条路径 |
+| expansion | 434 项章节检查通过，含 34 次行程、189 页对话。剧情测试跳过步行。 |
+| tidelens | 60 项相机与任务检查通过 |
 | balance | 两处值守的模拟测试零失败 |
 
 有图形界面时检查真实镜头、遮挡、像素边缘与输入体验。自动测试不能替代 Windows 实机试玩。[更多构建和回放命令](development.md)

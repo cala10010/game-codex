@@ -88,7 +88,7 @@ static func weather(h,g)->void:
 	if zone=="pump" and g.journey.shift.stove:
 		var stove:Vector3=g.at(g.Site.Strand.FIRE)
 		steam(h,h._pos(stove+Vector3.UP*1.05),9,t)
-	if zone in ["forest","vault","zero","port","ridge","sanctum"] or f.night():
+	if zone in ["forest","vault","zero","port","ridge","sanctum"] or (f.night() and zone!="pump"):
 		var tint:=MOON if zone in ["zero","vault","forest"] else GOLD
 		var speed:=.42 if zone=="zero" else .86
 		for i in range(39 if zone!="forest" else 60):
@@ -282,6 +282,8 @@ static func status(h,g)->void:
 	var q=g.journey
 	var f=q.field
 	var txt:String="地底" if q.zone in ["vault","sanctum"] else f.WEATHER[f.weather()]
+	var height:=142 if q.zone=="pump" else 109
+	h.Trim.box(h,Rect2(29,98,473,height),Color("071626c9"))
 	h._txt(Vector2(46,123),f.clock_text()+"     "+txt+"    "+("避风" if f.safe else ("夜间" if f.night() else "野外")),17,h.ICE)
 	for i in range(f.max_hp()):
 		h.draw_rect(Rect2(46+24*i,142,20,7),Color("ff9669") if g.health>i else Color("344054"))
@@ -346,6 +348,6 @@ static func status(h,g)->void:
 		h._txt(Vector2(1137,104),"钟盘    %d / 3       %s"%[g.encounters.keeper.synced,g.encounters.keeper.NAMES[g.encounters.keeper.synced]],17,MOON)
 	if q.log.done("oracle"):
 		var rest:float=g.encounters.keeper.cooldown
-		h._txt(Vector2(457,773),"G    回潮"+("   %.1f 秒"%rest if rest>0. else ""),18,h.ICE)
-	h._txt(Vector2(46,773),"J 刀击   K 脉冲   Q 格挡   空格 闪避   H 进食",18)
+		h._txt(Vector2(631,773),"G    回潮"+("   %.1f 秒"%rest if rest>0. else ""),18,h.ICE)
+	h.Trim.controls(h,Vector2(42,773),[["J","刀击"],["K","脉冲"],["Q","格挡"],["Space","闪避"],["H","进食"]])
 

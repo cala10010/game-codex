@@ -162,12 +162,13 @@ func open_page(g,mode:String) -> void:
 
 
 func prepare_map(g) -> void:
+	g.survey.expose(g)
 	locators.clear()
 	for key in g.poi:
 		locators.append(key)
 	locators.sort_custom(func(a,b):return g.poi[a].x < g.poi[b].x)
 	var initial:String=g.nearby if g.nearby!="" else g.target_id
-	if g.journey.track!="" or focus!="":initial=g.target_id
+	if g.journey.track!="" or focus!="" or g.gigs.target(g.journey)!="":initial=g.target_id
 	index=maxi(0,locators.find(initial))
 	path.rebuild(g)
 	if not locators.is_empty():path.preview(g,locators[index])

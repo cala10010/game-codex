@@ -8,8 +8,7 @@ static func panel(d,g)->void:
 	var names:={"river_hut":"屋檐下","river_stove":"芦湾暖炉" if s.stove else "熄了火的炉架",
 		"rain_tank":"雨水罐","steps_garden":"河边的玻璃房","plan":"芦湾营地"}
 	d.draw_rect(Rect2(0,0,1440,810),Color("03091372"))
-	d.draw_rect(Rect2(165,109,1110,592),Color("071521f4"))
-	d.draw_rect(Rect2(165,109,1110,3),d.GOLD)
+	d.Trim.frame(d,Rect2(165,109,1110,592))
 	d._txt(Vector2(213,164),"弥雨星     /     泵站南岸            "+f.clock_text()+"    "+f.WEATHER[f.weather()],18,d.ICE)
 	d._txt(Vector2(210,223),names[s.desk],36)
 	d._txt(Vector2(976,165),"水壶   %d / 3        热饭   %d"%( [s.flask,f.bag.meal] ),19)
@@ -25,8 +24,7 @@ static func panel(d,g)->void:
 		var chosen:bool=j==s.choice
 		var y:=291.+64*j
 		if chosen:
-			d.draw_rect(Rect2(211,y-29,391,57),Color("1e3548"))
-			d.draw_rect(Rect2(211,y-29,3,57),d.GOLD)
+			d.Trim.focus(d,Rect2(211,y-29,391,57))
 		d._txt(Vector2(237,y+7),"0%d"%(j+1),16,d.GOLD if chosen else d.MUTED)
 		d._txt(Vector2(298,y+8),rows[j][1],21,d.PEARL if chosen else d.MUTED)
 	var item:Array=rows[s.choice]

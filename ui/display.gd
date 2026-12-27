@@ -1,4 +1,5 @@
 extends Control
+const Trim=preload("res://ui/trim.gd")
 const Fleet=preload("res://ui/fleet.gd")
 const Pages=preload("res://ui/pages.gd")
 const Effects=preload("res://ui/effects.gd")
@@ -13,6 +14,7 @@ const PEARL := Color("fff9eb")
 const MUTED := Color("b5cddc")
 const INK := Color("081324ee")
 var game
+const NightPages=preload("res://ui/jobs.gd")
 const Work=preload("res://ui/salvage.gd")
 var objects:=preload("res://ui/objects.gd").new()
 var portrait := TextureRect.new()
@@ -94,10 +96,15 @@ func _show_portrait(person: String) -> void:
 
 
 func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void:
-	if center:
-		p.x -= FONT.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x * .5
-	draw_string_outline(FONT, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 5, Color("040a18b6"))
-	draw_string(FONT, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+	var face:Font = Trim.PIXEL if sz>=28 or (sz<=17 and s.to_upper()==s and s.is_valid_ascii_identifier()) else FONT
+	var px:=36 if sz>=32 else 30 if sz>=28 else sz
+	if center:p.x-=face.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
+	p=p.round()
+	if face==Trim.PIXEL:
+		draw_string(face,p+Vector2(2,3),s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color("030713db"))
+	else:
+		draw_string_outline(face,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color("040a18a8"))
+	draw_string(face,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
 
 
 func _draw() -> void:
@@ -109,6 +116,15 @@ func _draw() -> void:
 		return
 	Effects.weather(self,game)
 	draw_texture_rect(vignette, Rect2(0, 0, 1440, 810), false)
+	if game.panel=="jobs":
+		NightPages.board(self,game)
+		return
+	if game.panel=="window":
+		NightPages.window(self,game)
+		return
+	if game.panel=="ending":
+		NightPages.ending(self,game)
+		return
 	if game.panel=="shore":
 		preload("res://ui/shore.gd").panel(self,game)
 		return
@@ -152,19 +168,13 @@ func _draw() -> void:
 		return
 	draw_texture_rect(grad, Rect2(0, 0, 1440, 172), false, Color(.016, .037, .09, .81))
 	draw_texture_rect(grad, Rect2(0, 810, 1440, -96), false, Color(.008, .03, .067, .95))
-	_txt(Vector2(46, 44), game.Atlas.PLACES[game.journey.zone][2], 15, ICE)
-	_txt(Vector2(44, 86), game.Atlas.PLACES[game.journey.zone][0], 33)
-	_txt(Vector2(56+34*game.Atlas.PLACES[game.journey.zone][0].length(), 84), game.neighborhood(), 19, MUTED)
-	var width := FONT.get_string_size(game.objective(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	var tx := 1393. - width
-	_txt(Vector2(tx, 62), game.objective(), 21)
-	_diamond(Vector2(tx - 23, 54), 8, GOLD)
+	Trim.zone(self,game)
 	if game.on_planet:
 		Effects.status(self,game)
 	else:
 		if game.journey.stage==0 or game.anim_time<6.:
-			_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",17)
-	_txt(Vector2(1097,773),"V  地图      Tab  日志      F1  手册      Esc  菜单",16,MUTED)
+			Trim.controls(self,Vector2(42,773),[["WASD","移动"],["E","互动"],["C","镜头"]])
+	Trim.controls(self,Vector2(1006,773),[["V","地图"],["Tab","日志"],["F1","手册"],["Esc","菜单"]])
 	if game.target_id != "" and game.target_id != game.nearby:
 		_marker(game.target_id)
 	var lens_index:int=game.lens.ZONES.find(game.journey.zone)
@@ -184,32 +194,16 @@ func _draw() -> void:
 		var w:=FONT.get_string_size(voice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+28.
 		if Rect2(32.,136.,1376.,471.).has_point(anchor):
 			anchor.x=clampf(anchor.x,24.+w*.5,1416.-w*.5)
-			draw_rect(Rect2(anchor.x-w*.5,anchor.y-24.,w,35.),Color("0a1629e1"))
+			Trim.plaque(self,Rect2((anchor-Vector2(w*.5,29.)).round(),Vector2(w,45.)))
 			_txt(anchor,voice.text,18,PEARL,true)
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
 	if game.nearby != "" and (not game.watch.active or game.nearby=="repair"):
-		var who: String = game.nearby
-		var verb:String=Story.ACTIONS.get(who,"交谈")
-		if who in game.forage: verb="采集"
-		if who=="river_stove":verb="烹饪" if game.journey.shift.stove else "修复"
-		if who=="wreck" and game.journey.stage>1:verb="查看"
-		if who in Places.LINKS: verb="前往"
-		if who.begins_with("plot") or who.begins_with("base_"): verb="管理"
-		var text:String=verb+"  "+game.point_name(who)
-		if game.targets.size()>1:text+="    Y  切换"
-		var p := _pos(game.hero.position) + Vector2(0, 55)
-		p.x = clampf(p.x, 145, 1295)
-		p.y = minf(p.y, 625. if game.notice_life>0. else 698.)
-		var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 74
-		draw_rect(Rect2(p.x - w / 2, p.y - 27, w, 40), INK)
-		draw_rect(Rect2(p.x - w / 2 + 8, p.y - 21, 28, 28), GOLD)
-		draw_string(FONT, Vector2(p.x - w / 2 + 16, p.y - 1), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, INK)
-		_txt(Vector2(p.x - w / 2 + 47, p.y), text, 19)
+		Trim.prompt(self,game)
 	if game.journey.write_failed:_txt(Vector2(720,732),"存档未写入，请检查存储空间。",17,GOLD,true)
 	if game.notice_life > 0:
 		var w := FONT.get_string_size(game.notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_rect(Rect2(720 - w / 2 - 26, 667, w + 52, 48), INK)
+		Trim.plaque(self,Rect2(roundf(720-w*.5-26),667,w+52,48),Color("886b45"))
 		_txt(Vector2(720, 699), game.notice, 20, GOLD, true)
 
 
@@ -286,21 +280,12 @@ func _modal() -> void:
 			heading = "从头开始？"
 			subtitle = "迟星号    /    新航程"
 			msg = "本次航行的进度会被替换，包括你选择的灯位。"
-		"ending":
-			heading = "回信"
-			subtitle = "序章    /    灯塔七号"
-			msg = (
-				("你点亮了屋顶，乔音赶上了最后一碗面。" if q.lamp == "roof" else "你重新接通了断桥，乔音从邻港发来了平安电。")
-				+ "\n航线已解锁。去白塔中央站，查一查这封旧信的邮戳。"
-			)
-			tip = "首航完成       E   继续探索"
 		"down":
 			heading = "紧急回收"
 			subtitle = "迟星号    /    救援信标"
 			msg = "绫用牵引索把你拖回了落点。关键物品和设施已保留。"
 			tip = "E   回到着陆点"
-	draw_rect(Rect2(292, 209, 856, 401), INK)
-	draw_rect(Rect2(292, 209, 856, 3), GOLD)
+	Trim.frame(self,Rect2(292,209,856,401))
 	_txt(Vector2(349, 271), subtitle, 20, ICE)
 	_txt(Vector2(346, 334), heading, 39)
 	var y := 403

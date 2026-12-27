@@ -8,7 +8,6 @@ const GROW:=55.
 const RATE:=[.031,.061,0.,.014]
 const ROOF:=Shore.HUT+Vector2(0.,.26)
 const POTS:=Vector2(6.85,12.21)
-const HANDSET:=Vector2(-2.56,-.36)
 var stove:=false
 var seed_at:=-1.
 var flask:=0
@@ -55,7 +54,7 @@ func read_facts(data,clock:float)->bool:
 	if not Field.number(data.get("seed"),-1.,1.e9):return false
 	if data.seed<0 and data.seed!=-1:return false
 	if data.seed>clock+GROW+.001:return false
-	if data.work==-1 and data.step!=0:return false
+	if data.step>1 or (data.work==-1 and data.step!=0):return false
 	if data.get("sighting") not in ["","runner","gardens","barge"]:return false
 	work=int(data.work)
 	stove=data.stove
@@ -272,6 +271,7 @@ func perform(g,id:String)->void:
 			f.give({"fruit":4})
 			g.audio.chime("leaf")
 			g._note("四枚灯果。小的那枚也熟了。")
+			g.gigs.mark(g,2)
 		"tea":
 			if flask==0:
 				hint="去河对岸接点净水。"
@@ -296,6 +296,7 @@ func perform(g,id:String)->void:
 			meals+=1
 			g.audio.foley("bowl")
 			g._note("装好了一份热饭。按 H 吃。")
+			g.gigs.mark(g,0)
 		_:return
 	g.panel=""
 	g.environment(0.)

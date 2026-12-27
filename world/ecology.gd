@@ -35,6 +35,7 @@ const POSES={
 		" xx               xx "]
 }
 const PALETTE={"x":"141f36","i":"142642","w":"fffada","e":"f2c16d","o":"ee7339","p":"8ec64d","l":"c7ed67","g":"399d6c","b":"24616b","y":"fcdf49"}
+var shoal:=preload("res://world/shoal.gd").new()
 var fauna:=preload("res://world/fauna.gd").new()
 var reeds:={}
 var frogs:=[]
@@ -62,6 +63,7 @@ func load_area(g)->void:
 	}.get(g.journey.zone,[])
 	for home in homes: spawn_frog(g,home)
 	fauna.load_area(g)
+	shoal.load_area(g)
 
 func refresh(g)->void:
 	var f=g.journey.field
@@ -106,6 +108,7 @@ func spawn_frog(g,where:Vector2)->void:
 
 func update(g,dt:float)->void:
 	fauna.update(g)
+	shoal.update(g,dt)
 	half_tick-=dt
 	if half_tick<=0.:
 		half_tick=.28

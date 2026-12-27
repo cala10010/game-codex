@@ -2,9 +2,6 @@ extends RefCounted
 ## The chart shows destinations that are still surveys. The local map is
 ## derived from the walk mesh, current obstacles and actual interactables.
 const Atlas=preload("res://core/atlas.gd")
-const Strand=preload("res://world/strand.gd")
-const Quay=preload("res://world/quay.gd")
-const Intake=preload("res://world/intake.gd")
 const Grove=preload("res://world/grove.gd")
 const Places=preload("res://core/landmarks.gd")
 const SEP:=Color("60839a65")
@@ -20,7 +17,7 @@ const CALLOUTS={
 	"bank":"西边回镇，物资箱旁按 B 建造。东侧可值守，东南角前往风息原。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
 	"port":"北梯上去是观景廊和电台。西边小剧场，东边停着迟星号。",
-	"pump":"北梯通往旧滤池，池后有物资。巡检机守着中间的栈道，南渠会泄洪。",
+	"pump":"往北上旧滤池能绕开巡检机。往南下芦湾能修炉、过夜，走木桥也可到东岸。",
 	"haven":"南岸是开拓营地，北岸有旅店、工坊和水塔。过渠请走两座楼梯。",
 	"forest":"西南通泵站，东南进镇。跨过河流，从东北边登上云轨断崖。",
 	"dam":"西北和东南各有一只制动阀，南侧格栅通向水下。",
@@ -88,9 +85,8 @@ static func chart(h,g)->void:
 	var info:Array=Atlas.WORLDS[id]
 	var reason:String=Atlas.locked(id,q)
 	var travel:bool=g.panel=="travel"
-	h.draw_rect(Rect2(65,45,1310,719),Color("08182bf8"))
-	h.draw_rect(Rect2(65,45,1310,3),h.GOLD)
-	h.draw_rect(Rect2(899,48,476,716),Color("0b1d32eb"))
+	h.Trim.frame(h,Rect2(65,45,1310,719))
+	h.draw_rect(Rect2(899,65,456,678),Color("0b1d32a1"))
 	h.draw_line(Vector2(899,48),Vector2(899,763),SEP,1.)
 	h._txt(Vector2(110,108),"迟星号   /   "+("选择航线" if travel else "星图总览"),29)
 	h._txt(Vector2(664,101),"SECTOR  07      /      %02d   OF   %02d"%[g.route_index+1,Atlas.CHART.size()],15,h.ICE)
@@ -141,13 +137,12 @@ static func chart(h,g)->void:
 
 static func projected(g,v:Vector2)->Vector2:
 	var zone:String=g.journey.zone
+	if zone in g.survey.AREAS:return g.survey.project(g.at(v))
 	var span:Vector2=Atlas.EDGES[zone]
 	var yspan:=Vector2(-4.4,6.6)
 	if zone=="wild":yspan=Vector2(-33.,33.)
 	if zone=="bank": yspan=Vector2(-7.6,10.91)
 	if zone=="haven": yspan=Vector2(-10.,6.6)
-	if zone=="port": yspan=Vector2(Quay.BACK-.6,6.6)
-	if zone=="pump": yspan=Vector2(Intake.BACK-.6,Intake.FRONT+.6)
 	if zone=="forest": yspan=Vector2(-12.24,11.49)
 	var normalized:=Vector2(inverse_lerp(span.x,span.y,v.x),inverse_lerp(yspan.x,yspan.y,v.y))
 	return OUT.position+OUT.size*normalized
@@ -193,27 +188,6 @@ static func mask(h,g)->void:
 		if g.journey.log.done("wheel"):
 			var p:=projected(g,Vector2(2.97,Grove.stream(2.97)))
 			h.draw_rect(Rect2(p-Vector2(19,33),Vector2(38,66)),Color("73baba"))
-	if zone=="pump":
-		h.draw_rect(OUT,SHADOW)
-		var stream:=PackedVector2Array()
-		var shore:=Strand.SHORE
-		h.draw_rect(rect(g,shore.position.x,shore.position.y,shore.end.x,shore.end.y),Color("38594f"))
-		for i in range(43):
-			var z:=lerpf(Strand.LANDING,Strand.FRONT,i/42.)
-			stream.append(projected(g,Vector2(Strand.stream(z),z)))
-		h.draw_polyline(stream,WATER,2.*Strand.CHANNEL*OUT.size.x/40.)
-		h.draw_rect(rect(g,-2.28,15.61-Strand.SPAN,2.32,15.61+Strand.SPAN),Color("b68958"))
-		for x0 in Strand.STAIRS:
-			var r:=Strand.stairs(x0)
-			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("b68958"))
-		for r in Intake.DECKS+Intake.TERRACES+[Intake.POOL]:
-			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),WATER if r==Intake.POOL else (Color("406459") if r.position.y<Intake.JOIN else PATH))
-		for x0 in Intake.STAIRS:
-			var r:=Intake.stairs(x0)
-			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("b68958"))
-		h.draw_rect(rect(g,-7.26,-1.09,7.26,2.68),WATER)
-		if g.site.raised: h.draw_rect(rect(g,-7.26,-.12,7.26,1.68),Color("5d96a0"))
-		h.draw_rect(rect(g,-2.35,2.68,2.35,5.98),Color("c65d5488"))
 	if zone=="haven":
 		h.draw_rect(rect(g,-15.,-3.12,15.,-.84),WATER)
 		for center in [-7.2,3.2]:
@@ -222,14 +196,6 @@ static func mask(h,g)->void:
 				h.draw_rect(rect(g,center-1.61,-3.+i*.44,center+1.61,-2.94+i*.44),SHADOW)
 		for p in g.journey.field.SITES:
 			h.draw_rect(rect(g,p.x-.78,p.y-.79,p.x+.78,p.y+.79),Color("75a68e"),false,1.)
-	if zone=="port":
-		h.draw_rect(rect(g,-32.,Quay.BACK-.6,14.,Quay.JOIN),SHADOW)
-		h.draw_rect(rect(g,-25.48,-2.27,-16.53,1.38),Color("905365"))
-		for r in Quay.PARTS:
-			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("4c5773"))
-		for sx in Quay.STAIRS:
-			var r:=Quay.step_rect(sx)
-			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("c09965"))
 	for block in g.site.supports:
 		var a:Vector2=projected(g,block.position)
 		var b:Vector2=projected(g,block.end)
@@ -266,12 +232,13 @@ static func local(h,g)->void:
 	var m=g.menu
 	var items:Array=m.locators
 	var selected:String=items[m.index] if items else ""
-	h.draw_rect(Rect2(62,49,1316,709),Color("08182bf5"))
-	h.draw_rect(Rect2(62,49,1316,3),h.GOLD)
-	h._txt(Vector2(121,109),"LOCAL    /    "+Atlas.PLACES[q.zone][2],15,h.ICE)
-	h._txt(Vector2(118,166),Atlas.PLACES[q.zone][0]+"   ·   "+Atlas.PLACES[q.zone][1],33)
-	h._txt(Vector2(843,210),"↑   北",17,h.MUTED)
-	mask(h,g)
+	h.Trim.frame(h,Rect2(62,49,1316,709))
+	var live:bool=q.zone in g.survey.AREAS
+	h._txt(Vector2(114,115),Atlas.PLACES[q.zone][0]+"   ·   "+Atlas.PLACES[q.zone][1],33)
+	if live:g.survey.draw_map(h,g)
+	else:
+		h._txt(Vector2(843,210),"↑   北",17,h.MUTED)
+		mask(h,g)
 	var walk=m.path
 	if not walk.points.is_empty():
 		var path:=PackedVector2Array()
@@ -282,8 +249,12 @@ static func local(h,g)->void:
 			var frames:int=walk.points.size()
 			for i in range(posmod(int(h.t*6),10),frames,10):
 				h.draw_circle(path[i],3.2,h.PEARL)
-	if walk.message!="":h._txt(Vector2(124,211),walk.message,17,h.ICE)
-	for id in items:
+	if walk.message!="":h._txt(Vector2(117,151),walk.message,18,h.ICE)
+	var order:=items.duplicate() as Array
+	if selected!="":
+		order.erase(selected)
+		order.append(selected)
+	for id in order:
 		var loc:Vector3=g.poi[id]
 		var p:=projected(g,Vector2(loc.x,loc.z))
 		var c:=type_color(h,g,id)
@@ -294,7 +265,7 @@ static func local(h,g)->void:
 		else: h._diamond(p,6.6,c)
 		if id==selected:
 			h.draw_arc(p,15.+sin(h.t*3.),0.,TAU,26,h.GOLD,2.5,true)
-			var callout:=p+Vector2(0,-24 if p.y>260 else 44)
+			var callout:=p+Vector2(0,-24 if p.y>230 else 44)
 			var label:String=g.point_name(id)
 			var sz:Vector2=h.FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,18)
 			callout.x=clampf(callout.x,118.+sz.x*.5,935.-sz.x*.5)
@@ -307,11 +278,11 @@ static func local(h,g)->void:
 	h.draw_arc(pos,11.,0,TAU,24,Color("89c7ff"),1.6,true)
 	var keys:=[["自己","88bdff"],["航点与出口","ffcf83"],["居民","fff8e5"],["资源","b8ec85"],["设施","8ef4ea"]]
 	for i in range(keys.size()):
-		var at:=Vector2(143+i*160,609.)
+		var at:=Vector2(132+i*166,624.)
 		h.draw_circle(at,5.,Color(keys[i][1]))
 		h._txt(at+Vector2(15,6),keys[i][0],17,h.MUTED)
-	paragraph(h,Vector2(123,666),CALLOUTS[q.zone],803,19,h.PEARL)
-	h._txt(Vector2(122,719),"方向键  选点      PgUp / PgDn  翻页      F  回到目标      E  追踪或取消      V  返回",18,h.GOLD)
+	paragraph(h,Vector2(119,669),CALLOUTS[q.zone],840,18,h.PEARL)
+	h._txt(Vector2(122,719),"方向键或点击选点      PgUp / PgDn  翻页      F  定位      E  追踪或取消      V  返回",18,h.GOLD)
 	h.draw_line(Vector2(979,94),Vector2(979,705),SEP)
 	h._txt(Vector2(1025,117),"分区索引    /    %02d · %02d"%[m.index+1,items.size()],18,h.ICE)
 	var top:=clampi(m.index-6,0,maxi(0,items.size()-13))
@@ -319,7 +290,7 @@ static func local(h,g)->void:
 		var id:String=items[i]
 		var p:=Vector2(1027,171+(i-top)*42)
 		if id==selected:
-			h.draw_rect(Rect2(p-Vector2(15,27),Vector2(307,38)),Color("30475b"))
+			h.Trim.focus(h,Rect2(p-Vector2(15,27),Vector2(307,38)))
 		h.draw_circle(p+Vector2(3,-7),4.,type_color(h,g,id))
 		h._txt(p+Vector2(22,0),g.point_name(id),18,h.GOLD if id==selected else h.PEARL)
 		var distance:float=g.hero.position.distance_to(g.poi[id])

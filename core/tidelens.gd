@@ -182,7 +182,8 @@ func handle(g, key: int) -> void:
 		q.field.give(SUPPLIES[species])
 	if improved:
 		q.log.photos[id] = [elapsed, score, night]
-	if first or improved:
+	var errand:bool=species==0 and g.gigs.mark(g,1)
+	if first or improved or errand:
 		q.save()
 		g._update_targets()
 	g.audio.chime("found" if first else "leaf")

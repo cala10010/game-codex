@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var gigs:=preload("res://core/jobs.gd").new()
 var salvage:=preload("res://core/salvage.gd").new()
 var lens:=preload("res://core/tidelens.gd").new()
 var tracker:=preload("res://core/tracker.gd").new()
@@ -87,10 +88,13 @@ var on_planet := false
 var cam_target := Vector3(0, 0, .38)
 var zoom := 12.5
 @onready var camera: Camera3D = $Camera3D
+var survey:=preload("res://ui/survey.gd").new()
 var sky := Sprite3D.new()
 
 
 func _ready() -> void:
+	add_child(survey)
+	sky.layers=survey.SKY_LAYER
 	camera.add_child(sky)
 	sky.transparent = false
 	sky.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -444,6 +448,8 @@ func _update_targets() -> void:
 	if journey.zone=="tower" and journey.log.done("report") and not journey.log.done("manifest"):target_id="ledger"
 	if journey.zone=="zero" and journey.log.done("stored"):target_id="gate_link"
 	if journey.zone=="port" and journey.log.done("farewell") and hero.position.x>=-12. and not journey.log.done("return_beacon"):target_id="ship"
+	var errand:=gigs.target(journey)
+	if errand in poi:target_id=errand
 	tracker.refresh(self)
 	if tracker.waypoint in poi and not watch.active:target_id=tracker.waypoint
 	if menu.focus!="":
@@ -496,6 +502,8 @@ func objective() -> String:
 	if watch.active:return "守住信标，靠近后按 E 用合金修补"
 	if menu.focus in poi:return "追踪    /    "+point_name(menu.focus)
 	if tracker.caption!="":return tracker.caption
+	var task:=gigs.caption(self)
+	if task!="":return task
 	if journey.zone=="dam" and target_id=="dispatch_panel":return "在东侧调度台点亮归航灯"
 	if journey.zone=="port" and hero.position.x < -12. and hero.position.z >= -3.75:
 		return journey.log.theatre_step()
@@ -535,6 +543,7 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if gigs.use(self,id):return
 	if journey.shift.use(self,id):return
 	if id in lens.SITES:
 		lens.begin(self,id)
@@ -608,6 +617,7 @@ func _advance() -> void:
 		if not pages.is_empty():
 			nod_speaker()
 			return
+		gigs.after(self,action)
 		if accord.after(self,action):return
 		if Episodes.after(self,action): return
 		Ecology.after(self,action)
@@ -709,9 +719,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if panel=="" and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			select_next(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			key=KEY_UP if event.button_index==MOUSE_BUTTON_WHEEL_UP else KEY_DOWN
+		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if panel=="tidelens" and not lens.developed:lens.aim(event.position)
-			key = KEY_E if panel != "" or nearby != "" else KEY_J
+			key=preload("res://ui/pointer.gd").press(self,event.position) if panel!="" else (KEY_E if nearby!="" else KEY_J)
+			if key==0:return
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			key = KEY_ESCAPE if panel != "" else KEY_SPACE
 	else:
@@ -731,6 +744,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_M:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
+		return
+	if panel in ["jobs","window"]:
+		gigs.key(self,key)
 		return
 	if panel=="shore":
 		journey.shift.key(self,key)

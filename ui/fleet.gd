@@ -14,7 +14,7 @@ func _ready()->void:
 
 func _process(_dt:float)->void:
 	var g=get_parent().game
-	visible=g.panel in ["helm","flight"]
+	visible=g.panel in ["helm","flight","window"]
 	if visible:queue_redraw()
 
 func craft(id:String,center:Vector2,width:float,col:=Color.WHITE)->void:
@@ -24,6 +24,12 @@ func craft(id:String,center:Vector2,width:float,col:=Color.WHITE)->void:
 
 func _draw()->void:
 	var g=get_parent().game
+	if g.panel=="window":
+		var i:int=g.gigs.index
+		var t:float=get_parent().t
+		var center:=Vector2(738.+sin(.24*t)*111.,335.+sin(.88*t)*6.)
+		craft(["shuttle","ark","post"][i],center,[399.,585.,435.][i])
+		return
 	if g.panel=="helm":
 		var nav=g.nav
 		if g.destination=="ark" or g.journey.zone=="ark":

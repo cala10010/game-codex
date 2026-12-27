@@ -18,9 +18,9 @@ const GROUPS={
 	"guide":["船员手册","迟星号  /  随身终端","移动与界面","野外与战斗","生存与建造","格挡与特殊技能","原野与设施","改装和协作","水下相机与潮纹"]
 }
 const HELP=[
-	[["WASD  /  方向键","移动或切换菜单选项"],["E  /  回车","交谈、采集、确认"],["C","切换远、中、近三档镜头"],["Tab   V   N   O","委托、本区地图、星图、野外手记"],["F2   F3   F11","隐藏提示、景深、全屏"],["L   P   F","货运、宠物、在航线页手动驾驶"]],
+	[["WASD  /  方向键","移动或切换菜单选项"],["E  /  回车","互动或确认，Y 或滚轮切换身旁的目标"],["C","切换远、中、近三档镜头"],["Tab   V   N   O","委托、本区地图、星图、野外手记"],["F2   F3   F11","隐藏提示、景深、全屏"],["L   P   F","货运、宠物、在航线页手动驾驶"]],
 	[["J  /  左键","近距离挥刀，自动朝向敌人"],["K","脉冲射击，停火后回充"],["空格","沿移动方向冲刺，短暂无敌"],["预警","避开红线和闸蟹身边的橙圈"],["南渠","地面开始闪烁就撤出泄洪口"],["救援","回到本区入口，保留已获物品"]],
-	[["I   H","制作装备和热饭、直接进食"],["B","在滴水镇南岸选地建造"],["取暖","旅店、炉边、树下和飞船旁"],["夜晚","夜光蕨开放，可在帐篷等入夜"],["雷暴","失温更快，雨苇产量提高"],["驻地","靠近建筑按 E 使用或回收"]],
+	[["I   H","制作装备和热饭、直接进食"],["B","泵站找芦湾营地，滴水镇南岸可选地建造"],["取暖","进芦湾小屋烘干，修暖炉可煮汤和烧热水"],["温室","东岸接水，浇灌后等 55 秒收果，过夜也算"],["雷暴","失温更快，雨苇产量提高"],["驻地","靠近建筑按 E 使用或回收"]],
 	[["J  连击","连续命中三次，第三下会横扫"],["Q  格挡","举盾初段挡下攻击可返还能量、强化反击"],["普通格挡","消耗 22 点脉冲。不能抵挡失温或泄洪"],["完美闪避","穿过弹幕可充能并暂时强化近战"],["G  回潮","在秘库深处解锁，清除近身弹幕"],["值守","保卫信标，靠近按 E 用合金抢修"]],
 	[["南滩、风息原","按 B 进入建设。按 Tab 在两页图纸间切换"],["施工","方向键选地，数字选图纸，按 E 落成"],["改造","Y 搬迁，Z 转向，R 升级，X 回收"],["供电","为工作台、炮台等设施配备日光板"],["开采","对着辉铜矿按三次 E，修好井架可炼板"],["架桥","西桥常通。在东桥一侧使用合金和树脂"]],
 	[["I  基础制作","衬层、线圈、护板与灯具直接生效"],["R  改装","A D 分栏，W S 选择，E 制造或装卸"],["装备槽","近战、脉冲、外装各一件。工具常驻"],["Z  快捷物品","制作消耗品自动选用，也可在面板按 F"],["X  通信","完成个人任务并在改装台接通同伴"],["O  生物手记","观察四种野生动物后向伊芙汇报"]],
@@ -45,9 +45,7 @@ static func draw(h,g)->bool:
 	return true
 
 static func frame(h,r:Rect2,caption:String,title:String)->void:
-	h.draw_rect(r,NIGHT)
-	h.draw_rect(Rect2(r.position,Vector2(r.size.x,3)),h.GOLD)
-	h.draw_line(r.end-Vector2(r.size.x,1),r.end,LINE,2.)
+	h.Trim.frame(h,r)
 	var origin:=r.position+Vector2(46,43)
 	h._txt(origin,caption,16,h.ICE)
 	h._txt(origin+Vector2(-2,52),title,33)
@@ -56,8 +54,7 @@ static func frame(h,r:Rect2,caption:String,title:String)->void:
 static func row(h,p:Vector2,s:String,suffix:String,w:float,active:bool,height:=50.,number:="")->void:
 	var col:Color=h.GOLD if active else h.PEARL
 	if active:
-		h.draw_rect(Rect2(p,Vector2(w,height)),ACCENT)
-		h.draw_rect(Rect2(p,Vector2(3,height)),h.GOLD)
+		h.Trim.focus(h,Rect2(p,Vector2(w,height)))
 	var anchor:=p+Vector2(23,height*.5+7.)
 	if number!="":
 		h._txt(anchor,number,15,h.GOLD if active else h.MUTED)
@@ -86,15 +83,25 @@ static func logbook(h,g)->void:
 		var item:Array=logs[i]
 		row(h,Vector2(153,184+(i-top)*44),item[0],"完成" if item[1] else ("追踪中" if g.tracker.IDS[i]==q.track else ("主线" if i in [0,1,22,26] else "委托")),379,m.index==i,42,"%02d"%(i+1))
 	h.draw_line(Vector2(567,188),Vector2(567,663),LINE,1.)
-	h._txt(Vector2(617,221),"CHAPTER     /     %02d"%(m.index+1),16,h.ICE)
+	h._txt(Vector2(617,221),"航行记录     /     %02d"%(m.index+1),16,h.ICE)
+	var art:=["wick","logbook","tool_cart","hull","bloom","orrery","radio","case","thermos","telescope","rescue","cat","beacon","radio","rescue","lever","ramen","otter","oracle","stove","hoist","cargo","logbook","rescue","lunch","villa","gate","logbook","camera"]
+	if m.index<art.size():h.objects.icon(art[m.index],Vector2(1193,244),Vector2(126,107))
 	h._txt(Vector2(615,282),active[0],35)
 	h._diamond(Vector2(624,338),8.,h.GOLD)
 	Maps.paragraph(h,Vector2(650,346),active[2],595,21,h.GOLD)
 	Maps.paragraph(h,Vector2(617,437),active[3],614,21,h.PEARL)
 	h.draw_line(Vector2(617,555),Vector2(1263,555),LINE)
 	var who:String=q.log.partner()
-	h._txt(Vector2(617,597),"关系    /    "+("尚未确认恋爱关系" if who=="" else Story.NAME[who]+"   ·   恋人")+("    ·    夜市合照" if q.log.done("date") else ""),18,h.MUTED)
-	h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
+	var memory:="阿禾在面摊给乔音留了座。"
+	if q.stage>0:memory="还欠乔音一碗面。"
+	if q.log.done("late_meal"):
+		memory="阿禾给乔音另留了一碗面。" if q.lamp=="bridge" else "在面摊陪乔音吃过夜宵。"
+	h._txt(Vector2(617,597),memory if who=="" else "同行    /    "+Story.NAME[who]+"   ·   恋人"+("    ·    夜市合照" if q.log.done("date") else ""),18,h.MUTED)
+	if q.shift.work>=0:
+		var errand:String=g.gigs.caption(g)
+		if errand=="":errand="搭船去灯塔七号" if q.shift.step else "搭船去泵站"
+		h._txt(Vector2(617,633),"便条   /   "+g.gigs.TITLE[q.shift.work]+"   ·   "+errand,18,h.GOLD)
+	else:h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
 	if not active[1] and m.tip=="":
 		h._txt(Vector2(617,679),g.tracker.preview(g,m.index),17,h.ICE)
 	h._txt(Vector2(158,723),"方向键    选择委托       E    跨区追踪或取消       Tab    返回       V    步行路线       L    货运",17,h.MUTED)
@@ -140,13 +147,13 @@ static func inventory(h,g)->void:
 		if k=="coin" or n>=6:continue
 		var p:=Vector2(694+(n%2)*276,287+int(n/2)*72)
 		h.draw_rect(Rect2(p,Vector2(239,58)),Color("142d41"))
-		h._diamond(p+Vector2(26,29),7.,Color(["bbccce","83cf96","7febe9","ffb44b","bdb4ff","ff8463"][n]))
+		h.objects.icon(["scrap","reed","cache","berry","crystal","ramen"][n],p+Vector2(28,29),Vector2(44,44))
 		h._txt(p+Vector2(52,36),Field.MATERIALS[k],18,h.MUTED)
 		h._txt(p+Vector2(175,37),str(f.bag[k]),22,h.PEARL)
 		n+=1
 	h._txt(Vector2(695,539),"生命    %d / %d         体温    %d         饱腹    %d"%[g.health,f.max_hp(),f.heat,f.food],19,h.ICE)
 	h._txt(Vector2(695,634),"R   改装工具、特殊物资与药剂",17,h.ICE)
-	h._txt(Vector2(695,587),"营地    %d / 6         装备    %d / 4"%[f.builds.size(),f.gear.size()],19,h.MUTED)
+	h._txt(Vector2(695,587),"芦湾   %s       净水   %d / 3       装备   %d / 4"%["已生火" if g.journey.shift.stove else "未生火",g.journey.shift.flask,f.gear.size()] if g.journey.zone=="pump" else "营地    %d / 6         装备    %d / 4"%[f.builds.size(),f.gear.size()],19,h.MUTED)
 	footer(h,g,183,696,"方向键    选择        E    "+("交易" if shop else ("选择地块" if build else "制作        H    进食"))+"        Esc    返回")
 
 static func plots(h,g)->void:

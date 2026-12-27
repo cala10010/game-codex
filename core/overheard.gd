@@ -41,7 +41,13 @@ func update(g,dt:float)->void:
 			return
 		delay=.4
 		if q.zone=="port":
-			if q.lamp=="roof" and not q.log.done("late_meal"):
+			if q.shift.sighting=="gardens":
+				offer(g,"garden_ship",[["lin","窗户上那朵花少了一瓣。"],["su","没少。转到船背面去了。"]])
+			if queue.is_empty() and q.shift.work==1 and q.shift.step==1:
+				offer(g,"photo",[["xiaoye","快把那张洗出来，开播前还能赶得上。"]])
+			if queue.is_empty() and q.shift.meals>0:
+				offer(g,"cook",[["ahe","你袖子上这股味儿……芦湾那口炉子又能烧了？"]])
+			if queue.is_empty() and q.lamp=="roof" and not q.log.done("late_meal"):
 				offer(g,"stool",[["ahe","凳子翻过来坐，刚擦过。"],["pilot","你怎么不早说！"]])
 			if queue.is_empty() and q.lamp=="" and q.pet:
 				offer(g,"cat",[["aya","谁把我那卷胶带拿走了？"],["ahe","你看螺帽那条尾巴。"]])

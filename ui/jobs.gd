@@ -1,0 +1,66 @@
+extends RefCounted
+const Jobs=preload("res://core/jobs.gd")
+const Fleet=preload("res://ui/fleet.gd")
+const SIGHT:=Rect2(178,179,1084,356)
+const ROW:=Rect2(202,265,387,62)
+
+
+static func board(h,g)->void:
+	var s=g.journey.shift
+	var j=g.gigs
+	var i:int=j.index
+	var active:bool=s.work>=0
+	h.draw_rect(Rect2(0,0,1440,810),Color("04091496"))
+	h.Trim.frame(h,Rect2(152,100,1136,610))
+	h._txt(Vector2(203,165),"灯塔七号     /     夜班泊位",18,h.ICE)
+	h._txt(Vector2(201,219),"夹在值班簿里的便条",36)
+	h._txt(Vector2(1021,165),"已交班   %02d   次"%s.rotations,18,h.GOLD)
+	h.draw_rect(Rect2(201,241,1031,2),Color("3c5063"))
+	for n in range(4):
+		var p:=ROW.position+Vector2(0,n*77)
+		var on:bool=n==i
+		if on:h.Trim.focus(h,Rect2(p,ROW.size))
+		h._txt(p+Vector2(23,40),g.point_name(Jobs.CLIENT[n]),19,h.GOLD if on else h.MUTED)
+		h._txt(p+Vector2(121,41),Jobs.TITLE[n],21,h.PEARL if on else h.MUTED)
+		if active and not on:h.draw_rect(Rect2(p,ROW.size),Color("0b192caa"))
+	h.draw_rect(Rect2(630,269,2,285),Color("304858"))
+	h.objects.icon(Jobs.ICON[i],Vector2(950,346+roundf(2.*sin(h.t*2.))),Vector2(300,166))
+	for text in range(2):h._txt(Vector2(950,483+text*38),Jobs.LETTER[i].split("\n")[text],21,h.PEARL,true)
+	h.draw_rect(Rect2(201,583,1031,2),Color("3c5063"))
+	h._txt(Vector2(203,622),("手头的事    /    "+j.caption(g)) if active else "%s    /    %d 港币"%[Jobs.TASK[i],Jobs.PRICE[i]],19,h.GOLD)
+	var help:="E   继续差事       V   出门后查看路线       Y   放回便条" if active else "W  S   翻看便条       E   接下这趟差事       Esc   离开"
+	if j.returning:help="再按 Y 放弃进度并放回便条。Esc 保留差事。"
+	h._txt(Vector2(203,670),help,18,h.GOLD if j.returning else h.MUTED)
+	h._txt(Vector2(980,671),"交给    "+g.point_name(Jobs.CLIENT[i]),19,h.ICE)
+
+
+static func window(h,g)->void:
+	var i:int=g.gigs.index
+	h.draw_rect(Rect2(0,0,1440,810),Color("051020b3"))
+	h.Trim.frame(h,Rect2(146,85,1148,640))
+	h._txt(Vector2(198,149),"观景廊   /   近轨巡航",32)
+	h._txt(Vector2(1056,147),"镜位   0%d   /   03"%(i+1),19,h.ICE)
+	h.Trim.plaque(h,SIGHT.grow(4.),Color("8b937f"))
+	var y:int=[3,346,687][i]
+	h.draw_texture_rect_region(Fleet.SKY,SIGHT,Rect2(216+41.*sin(h.t*.12),y,1076,330),Color("c2d1ed"))
+	h.draw_texture_rect(h.grad,Rect2(178,535,1084,-137),false,Color("021024dd"))
+	h._txt(Vector2(214,505),Jobs.SHIPS[i],22,h.GOLD)
+	h._txt(Vector2(720,584),Jobs.LETTERS[i],21,h.PEARL,true)
+	var label:String=g.gigs.tip
+	if label=="":label="来电已录在泊位短波机上。" if g.journey.shift.sighting==Jobs.SIGNALS[i] else "按 E 发出两声短讯。"
+	h._txt(Vector2(720,625),label,18,h.ICE,true)
+	h._txt(Vector2(720,681),"←  →    切换镜位       E    呼叫这艘船       Esc    收起望远镜",19,h.GOLD,true)
+
+
+static func ending(h,g)->void:
+	var roof:bool=g.journey.lamp=="roof"
+	h.draw_rect(Rect2(0,0,1440,810),Color("060b18a6"))
+	h.Trim.frame(h,Rect2(199,146,1042,515))
+	h._txt(Vector2(262,218),"灯塔七号    /    首航结束",19,h.ICE)
+	h._txt(Vector2(260,290),"最后一碗面" if roof else "邻港来的电报",36)
+	h.objects.icon("ramen" if roof else "radio",Vector2(1012,348+roundf(2.*sin(h.t*2.))),Vector2(291,239))
+	var lines:=["你刚坐下，乔音就把半个煎蛋夹到你碗里。","「屋顶那盏灯，我在云上就看见了。」"] if roof else ["「桥那头的车过去了。看见没？最后那辆，","车顶捆了个大沙发。好啦，我也到邻港了。」"]
+	for i in range(2):h._txt(Vector2(263,366+40*i),lines[i],22,h.PEARL)
+	h.draw_rect(Rect2(261,486,915,2),Color("395568"))
+	h._txt(Vector2(263,540),"去白塔中央站查旧信的邮戳，或者到泊位的值班簿挑张便条。",20,h.MUTED)
+	h._txt(Vector2(263,606),"E    留在港口",19,h.GOLD)

@@ -7,8 +7,7 @@ const NIGHT := Color("081421ed")
 static func bench(d,g)->void:
 	var u=g.salvage
 	d.draw_texture_rect(d.grad,Rect2(0,0,1440,171),false,Color("030918bc"))
-	d.draw_rect(Rect2(70,106,745,602),NIGHT)
-	d.draw_rect(Rect2(70,106,745,3),BRASS)
+	d.Trim.frame(d,Rect2(70,106,745,602))
 	d.draw_rect(Rect2(98,230,689,1),Color("324254"))
 	d._txt(Vector2(114,161),"弥雨河运     /     旧渡船    ·    灯室",18,d.ICE)
 	d._txt(Vector2(111,211),"松开保险扣",35,d.PEARL)
@@ -49,8 +48,7 @@ static func bench(d,g)->void:
 static func choice(d,g)->void:
 	var bridge:bool=g.panel=="bridge"
 	d.draw_rect(Rect2(0,0,1440,810),Color("0309187d"))
-	d.draw_rect(Rect2(192,140,1056,530),NIGHT)
-	d.draw_rect(Rect2(192,140,1056,3),d.GOLD)
+	d.Trim.frame(d,Rect2(192,140,1056,530))
 	d._txt(Vector2(245,205),"泵站遗址     /     旧渡船上拆下的灯芯",20,d.ICE)
 	d._txt(Vector2(245,272),"接通桥头绞盘" if bridge else "点亮高台雾灯",39)
 	d._txt(Vector2(245,341),"天亮前，何伯的菜车就能过桥。" if bridge else "乔音能在雾里找到七号泊位。",24,d.PEARL)

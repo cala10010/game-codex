@@ -34,3 +34,7 @@ Godot 4.6 负责渲染和图集生成，GDToolkit 负责整理 GDScript 格式�
 ## 0.2.0 补充
 
 本版增加了原创植被与设施图集 uplands、solstice，远景 ring，居民 voyagers，装备 modules。素材通过图像生成辅助制作，使用工程中的图集区域与着色器显示。角色动作、怪物骨架轨迹和帧序在 tools 目录，运行时由 actors 目录调度。游戏风格参考未直接作为游戏素材使用。开发参考 Godot 官方示例 https://github.com/godotengine/godot-demo-projects 和官方文档 https://docs.godotengine.org/en/4.6/tutorials/io/saving_games.html 。
+
+## 0.3.0 的文字与界面
+
+标题、键帽和部分短标签采用 [TakWolf / Fusion Pixel Font 缝合像素字体](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10) 的 12 像素简体中文比例字宽 TTF 版本。保留原字体数据，授权和来源字体声明见 [licenses/FusionPixel](../licenses/FusionPixel)。长段对话与说明继续使用 Noto Sans CJK SC 子集。窗口、地图、背包与支线卡共用深色底、黄铜角钉、浅色键帽和青色状态提示。地图底图取自 Godot 的第二台正交相机，素材图标与场景道具共用图集。

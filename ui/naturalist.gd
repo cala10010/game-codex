@@ -40,8 +40,7 @@ static func page(h,g)->void:
 	var m=g.menu
 	var info:Array=Fauna.DATA[m.index]
 	var observed:=Fauna.observed(q,info[0])
-	h.draw_rect(Rect2(118,42,1204,722),Color("081b30f9"))
-	h.draw_rect(Rect2(118,42,1204,3),h.GOLD)
+	h.Trim.frame(h,Rect2(118,42,1204,722))
 	h._txt(Vector2(164,93),"弥雨星     /     野外手记        FIELD   NOTES",16,h.ICE)
 	h._txt(Vector2(162,145),"生物与旧机械",33)
 	h._txt(Vector2(1054,139),"已记录     %02d    /    %02d"%[Fauna.total(q),Fauna.DATA.size()],20,h.GOLD)
@@ -52,8 +51,7 @@ static func page(h,g)->void:
 		var data:Array=Fauna.DATA[i]
 		var found:=Fauna.observed(q,data[0])
 		if m.index==i:
-			h.draw_rect(Rect2(p,Vector2(355,43)),Color("204157"))
-			h.draw_rect(Rect2(p,Vector2(4,43)),h.GOLD)
+			h.Trim.focus(h,Rect2(p,Vector2(355,43)))
 		h._txt(p+Vector2(16,29),"%02d"%(i+1),16,h.ICE if found else h.MUTED)
 		h._txt(p+Vector2(66,30),data[1],20,h.PEARL if m.index==i else h.MUTED)
 		h._txt(p+Vector2(265,28),"已观察" if found else "待寻访",16,h.GOLD if found else h.MUTED)

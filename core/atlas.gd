@@ -79,6 +79,7 @@ static func locked(id: String, q) -> String:
 
 
 static func default_route(q) -> String:
+	if q.zone=="port" and q.shift.work>=0 and q.shift.step==0:return "pump"
 	if q.zone=="summer" and q.log.done("stored"):return "zero"
 	if q.zone=="tower" and q.log.done("manifest"):return "summer"
 	if q.zone=="port" and q.log.done("report") and not q.log.done("manifest"):return "tower"
