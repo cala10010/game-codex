@@ -17,6 +17,7 @@ var game
 const NightPages=preload("res://ui/jobs.gd")
 const Work=preload("res://ui/salvage.gd")
 var objects:=preload("res://ui/objects.gd").new()
+var pixels:=preload("res://ui/objects.gd").new(true)
 var portrait := TextureRect.new()
 var t := 0.
 var last_person := ""
@@ -48,6 +49,7 @@ func _ready() -> void:
 	portrait.material = ShaderMaterial.new()
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
 	add_child(objects)
+	add_child(pixels)
 	add_child(portrait)
 	add_child(Fleet.new())
 	add_child(preload("res://ui/blueprint.gd").new())
@@ -109,6 +111,7 @@ func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void
 
 func _draw() -> void:
 	objects.start()
+	pixels.start()
 	if not game or not game.hero:
 		return
 	if game.panel in ["tidelens","album"]:

@@ -323,7 +323,15 @@ func confirm(g) -> void:
 			g.refresh_forage()
 		"shop":
 			var item: String=Field.SHOP[index]
-			tip=("售出一件物品。" if item.begins_with("sell") else "已放入背包。") if f.trade(item) else "港币或材料不足，也可能背包已满。"
+			tip=f.trade_issue(item)
+			if tip!="":return
+			if not f.trade(item):return
+			if item in Field.SALES:
+				var deal:Array=Field.SALES[item]
+				tip="售出%s × 1，收到 %d 港币。"%[Field.MATERIALS[deal[0]],deal[1]]
+			else:
+				tip="买入%s × 1，花了 %d 港币。"%[Field.MATERIALS[item],Field.PRICES[item]]
+			g.audio.foley("relay",1.31,-17.)
 		"pack":
 			var recipe: String=Field.GEAR[index]
 			if f.craft(recipe):
@@ -331,7 +339,8 @@ func confirm(g) -> void:
 				tip="已烹饪一份热饭。" if recipe=="meal" else "制作完成，已自动装备。"
 				g.audio.chime("found")
 			else:
-				tip="已经装备。" if f.gear.has(recipe) else "材料不足或背包已满。"
+				tip=f.shortage(recipe)
+				return
 		"build":
 			if q.zone!="haven":
 				tip="请到弥雨星的滴水镇再施工。"
@@ -348,7 +357,7 @@ func confirm(g) -> void:
 				tip="这里已经有建筑。靠近建筑按 E 可回收。"
 				return
 			if q.zone!="haven" or not f.craft(subject,slot):
-				tip="材料不足。可到楼上的旅店购买。"
+				tip=f.shortage(subject) if q.zone=="haven" else "到滴水镇才能施工。"
 				return
 			g._rebuild_camp()
 			g.panel=""
@@ -356,9 +365,11 @@ func confirm(g) -> void:
 			g.audio.chime("found")
 		"plot":
 			if index==1:
-				if f.dismantle(slot):
-					g._rebuild_camp()
-					g._note("已回收全部建材。")
+				if not f.dismantle(slot):
+					tip="建材放不下，设施还在原处。"
+					return
+				g._rebuild_camp()
+				g._note("已回收全部建材。")
 				g.panel=""
 			elif subject=="tent": open_page(g,"sleep")
 			elif subject=="stove":

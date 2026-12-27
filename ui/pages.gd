@@ -40,7 +40,7 @@ static func draw(h,g)->bool:
 		"score": score(h,g)
 		"pass","lift": passage(h,g)
 		"slot": plots(h,g)
-		"pack","shop","build": inventory(h,g)
+		"pack","shop","build":preload("res://ui/inventory.gd").draw(h,g)
 		"plot","sleep","rest","guide": common(h,g)
 	return true
 
@@ -111,53 +111,6 @@ static func logbook(h,g)->void:
 	if g.menu.tip!="":
 		h.draw_rect(Rect2(127,653,1180,40),NIGHT)
 		h._txt(Vector2(616,681),g.menu.tip,18,h.GOLD)
-
-static func inventory(h,g)->void:
-	var f=g.journey.field
-	var m=g.menu
-	var mode:String=g.panel
-	var index:int=m.index
-	var shop:bool=mode=="shop"
-	var build:bool=mode=="build"
-	var entries:Array=Field.SHOP if shop else (Field.STRUCTURES if build else Field.GEAR)
-	var title:String="物资交易" if shop else ("开拓营地" if build else "背包与制作")
-	frame(h,Rect2(134,72,1172,666),"MIYU    /    FIELD KIT",title)
-	h._txt(Vector2(1054,156),"港币    %d"%f.bag.coin,21,h.GOLD)
-	var left:=176
-	for i in range(entries.size()):
-		var id:String=entries[i]
-		var name_id:String=Field.NAMES.get(id,"")
-		var suffix:=""
-		if shop:
-			if id in ["sell","sell_glass"]:
-				name_id="卖出"+("废合金" if id=="sell" else "回声晶")
-				suffix="+ 1 港币" if id=="sell" else "+ 10 港币"
-			else:
-				name_id="买入"+Field.MATERIALS[id]
-				suffix="%d 港币"%Field.PRICES[id]
-		else:
-			suffix="已装备" if id in f.gear else ("可制作" if f.can_pay(Field.RECIPES[id]) else "缺材料")
-		row(h,Vector2(left,220+i*52),name_id,suffix,418,i==index,50,"%02d"%(i+1))
-	if not shop:
-		var id:String=entries[index]
-		Maps.paragraph(h,Vector2(left+18,513 if not build else 430),Field.TIPS[id],403,20,h.ICE)
-		var y:=475 if build else 591
-		h._txt(Vector2(left+18,y),f.describe(Field.RECIPES[id]),18,h.GOLD)
-	h.draw_line(Vector2(644,226),Vector2(644,628),LINE,1.)
-	h._txt(Vector2(697,252),"随身物资",22)
-	var n:=0
-	for k in Field.MATERIALS:
-		if k=="coin" or n>=6:continue
-		var p:=Vector2(694+(n%2)*276,287+int(n/2)*72)
-		h.draw_rect(Rect2(p,Vector2(239,58)),Color("142d41"))
-		h.objects.icon(["scrap","reed","cache","berry","crystal","ramen"][n],p+Vector2(28,29),Vector2(44,44))
-		h._txt(p+Vector2(52,36),Field.MATERIALS[k],18,h.MUTED)
-		h._txt(p+Vector2(175,37),str(f.bag[k]),22,h.PEARL)
-		n+=1
-	h._txt(Vector2(695,539),"生命    %d / %d         体温    %d         饱腹    %d"%[g.health,f.max_hp(),f.heat,f.food],19,h.ICE)
-	h._txt(Vector2(695,634),"R   改装工具、特殊物资与药剂",17,h.ICE)
-	h._txt(Vector2(695,587),"芦湾   %s       净水   %d / 3       装备   %d / 4"%["已生火" if g.journey.shift.stove else "未生火",g.journey.shift.flask,f.gear.size()] if g.journey.zone=="pump" else "营地    %d / 6         装备    %d / 4"%[f.builds.size(),f.gear.size()],19,h.MUTED)
-	footer(h,g,183,696,"方向键    选择        E    "+("交易" if shop else ("选择地块" if build else "制作        H    进食"))+"        Esc    返回")
 
 static func plots(h,g)->void:
 	var f=g.journey.field

@@ -22,6 +22,9 @@ const YIELDS := {
 	"scrap":{"alloy":3}, "reed":{"fiber":2}, "cache":{"cell":1,"alloy":1},
 	"berry":{"fruit":2}, "crystal":{"glass":1}, "bloom":{"fiber":3,"fruit":1}
 }
+const SALES:={"sell":["alloy",1],"sell_glass":["glass",10]}
+const STOCK_LIMIT:=99
+const BAG_LIMIT:=99999
 const PRICES := {"meal":4,"alloy":2,"cell":4,"fiber":2,"fruit":2}
 const SHOP := ["meal","alloy","cell","fiber","fruit","sell","sell_glass"]
 const SITES := [Vector2(-5.6,3.55), Vector2(-3.45,3.55), Vector2(-1.3,3.55),
@@ -119,7 +122,7 @@ func can_pay(cost: Dictionary) -> bool:
 
 func give(items: Dictionary, factor := 1) -> void:
 	for id in items:
-		bag[id] = clampi(bag[id] + items[id]*factor,0,99999)
+		bag[id] = clampi(bag[id] + items[id]*factor,0,BAG_LIMIT)
 
 
 func describe(items: Dictionary) -> String:
@@ -129,8 +132,19 @@ func describe(items: Dictionary) -> String:
 	return "    ".join(parts)
 
 
+func shortage(id:String)->String:
+	if id not in RECIPES:return "找不到这张图纸。"
+	if gear.has(id):return "已经装备。"
+	if id=="meal" and bag.meal>=STOCK_LIMIT:return "饭盒满了，先按 H 吃一份。"
+	var parts:=PackedStringArray()
+	for k in RECIPES[id]:
+		var due:int=RECIPES[id][k]-bag[k]
+		if due>0:parts.append(MATERIALS[k]+" × "+str(due))
+	return "还差 "+"、".join(parts)+"。" if not parts.is_empty() else ""
+
+
 func craft(id: String, slot := -1) -> bool:
-	if id not in RECIPES or gear.has(id) or not can_pay(RECIPES[id]):
+	if shortage(id)!="":
 		return false
 	if id in STRUCTURES:
 		if slot < 0 or slot >= SITES.size() or builds.has(str(slot)):
@@ -139,8 +153,6 @@ func craft(id: String, slot := -1) -> bool:
 		if id == "garden":
 			next_harvest["plot"+str(slot)] = seconds + 80.
 	elif id == "meal":
-		if bag.meal >= 99:
-			return false
 		give({"meal":1})
 	else:
 		gear[id] = true
@@ -152,24 +164,35 @@ func dismantle(slot: int) -> bool:
 	var key := str(slot)
 	if not builds.has(key):
 		return false
-	give(RECIPES[builds[key]])
+	var refund:Dictionary=RECIPES[builds[key]]
+	for k in refund:
+		if bag[k]+refund[k]>BAG_LIMIT:return false
+	give(refund)
 	next_harvest.erase("plot"+key)
 	builds.erase(key)
 	return true
 
 
+func trade_issue(id:String)->String:
+	if id in SALES:
+		var stock:String=SALES[id][0]
+		if bag[stock]<=0:return "包里没有"+MATERIALS[stock]+"。"
+		if bag.coin+SALES[id][1]>BAG_LIMIT:return "港币放不下，东西还在包里。"
+	elif id in PRICES:
+		if bag[id]>=STOCK_LIMIT:return MATERIALS[id]+"已达限购数量，先用掉一些吧。"
+		if bag.coin<PRICES[id]:return "还差 %d 港币。"%(PRICES[id]-bag.coin)
+	else:return "这件东西不在货单里。"
+	return ""
+
+
 func trade(id: String) -> bool:
-	if id in ["sell","sell_glass"]:
-		var sell := "alloy" if id == "sell" else "glass"
-		if bag[sell] <= 0:
-			return false
-		bag[sell] -= 1
-		give({"coin":1 if sell == "alloy" else 10})
-		return true
-	if id not in PRICES or bag.coin < PRICES[id] or bag[id] >= 99:
-		return false
-	bag.coin -= PRICES[id]
-	bag[id] += 1
+	if trade_issue(id)!="":return false
+	if id in SALES:
+		bag[SALES[id][0]]-=1
+		bag.coin+=SALES[id][1]
+	else:
+		bag.coin-=PRICES[id]
+		bag[id]+=1
 	return true
 
 
@@ -222,7 +245,7 @@ func read_facts(data: Variant) -> bool:
 		if not number(data.get(k,0),0.,1.e9 if k=="clock" else 100.):
 			return false
 	for id in data.get("bag",{}):
-		if not MATERIALS.has(id) or not number(data.bag[id],0.,99999.) or data.bag[id]!=floor(data.bag[id]):
+		if not MATERIALS.has(id) or not number(data.bag[id],0.,BAG_LIMIT) or data.bag[id]!=floor(data.bag[id]):
 			return false
 		bag[id] = int(data.bag[id])
 	for id in data.get("gear",{}):

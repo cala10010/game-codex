@@ -66,6 +66,9 @@ static func pick(g,p:Vector2)->int:
 static func press(g,p:Vector2)->int:
 	var panel:String=g.panel
 	var m=g.menu
+	if panel in ["pack","shop","build"]:
+		var key:=preload("res://ui/inventory.gd").press(g,p)
+		if key!=0:return key
 	if panel=="shore":
 		if Shore.SUPPLY.has_point(p) and Shore.need(g)!="":return KEY_F
 		if Shore.EAT.has_point(p):return KEY_H
