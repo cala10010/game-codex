@@ -199,7 +199,12 @@ static func encounters(h,g)->void:
 			var width:=127. if mon.boss else 74.
 			var anchor:Vector2=from-Vector2(0,scale*(4.68 if mon.id=="oracle" else (3.08 if mon.boss else 1.98)))
 			h.draw_rect(Rect2(anchor-Vector2(width*.5+2.,2.),Vector2(width+4.,9.)),h.INK)
+			if mon.get("trail_hp",0.)>mon.hp:
+				h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*mon.trail_hp/mon.max,5.)),h.PEARL)
 			h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*float(mon.hp)/mon.max,5.)),ORANGE)
+			if mon.boss:
+				for tick in range(1,4):
+					h.draw_rect(Rect2(anchor+Vector2(width*(tick*.25-.5),0.),Vector2(1.5,5.)),h.INK)
 			var title:String={"ram":"机械角兽","jelly":"浮游电母","oracle":"潮汐守望者","guardian":"沉钟闸蟹"}.get(mon.id,"织电蛾")
 			h._txt(anchor-Vector2(0,10),mon.get("name",title),17,h.PEARL,true)
 	for shot in battle.shots:
@@ -262,6 +267,15 @@ static func status(h,g)->void:
 		h._txt(p,list[i][0],15,h.MUTED)
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89,5)),Color("193046dc"))
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
+	if g.motion.guard_cool>0. or g.dash_cool>0. or g.encounters.combo>0 or g.watch.active:
+		for i in range(2):
+			var time:float=g.motion.guard_cool if i==0 else g.dash_cool
+			var ratio:float=1.-clampf(time/(.79 if i==0 else (.54 if q.log.done("race") else .74)),0.,1.)
+			if i==1 and q.kit.has("boots") and g.motion.step_window>0. and g.dash<=0.:ratio=1.
+			var left:=Vector2(234+i*112,147)
+			h._txt(left+Vector2(0,4),"Q" if i==0 else "闪避",14,h.ICE if ratio>=1. else h.MUTED)
+			h.draw_rect(Rect2(left+Vector2(35,-5),Vector2(62,4)),h.INK)
+			h.draw_rect(Rect2(left+Vector2(35,-5),Vector2(62*ratio,4)),h.ICE if ratio>=1. else h.GOLD)
 	if q.log.done("watch") and q.zone not in ["vault","sanctum"]:
 		h._txt(Vector2(310,123),"下一阵  %s  ·  %d 秒"%[f.WEATHER[(f.weather()+1)%4],ceili(68.-fposmod(f.seconds,68.))],16,h.GOLD)
 	if g.watch.active:

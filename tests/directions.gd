@@ -33,6 +33,9 @@ func run()->void:
 	check(t.flight=="pump" and g.target_id=="ship","across stations")
 	key(KEY_V)
 	check(g.menu.locators[g.menu.index]=="ship" and not path.points.is_empty(),"map highlights tracked waypoint")
+	key(KEY_PAGEDOWN)
+	key(KEY_F)
+	check(g.menu.locators[g.menu.index]=="ship","return to hint")
 	key(KEY_ESCAPE)
 	g._interact("ship")
 	check(g.destination=="pump","ship selection")
@@ -67,13 +70,17 @@ func run()->void:
 				continue
 			check(g.nearest_target(g.at(path.points[-1]))==id,"finish "+id)
 			var valid:=true
+			var original:Vector3=g.hero.position
 			for i in range(1,path.points.size()):
 				var p:Vector2=path.points[i]
 				var prev:Vector2=path.points[i-1]
+				g._move(g.at(p)-g.hero.position)
 				if not g.site.can_stand(g.at(p)) or not g.site.can_stand(g.at((p+prev)*.5)):
 					if valid:print(id," cut ",p," <- ",prev)
 					valid=false
 			check(valid,"cross obstacle "+id)
+			check(g.nearest_target(g.hero.position)==id,"movement "+id)
+			g.hero.position=original
 		print("MAP ",zone," ",g.poi.size()," destinations, mesh ",elapsed," ms")
 		await process_frame
 	g._visit("wild")

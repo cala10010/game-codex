@@ -45,6 +45,7 @@ func _ready() -> void:
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
 	add_child(portrait)
 	add_child(Fleet.new())
+	add_child(preload("res://ui/blueprint.gd").new())
 	add_child(preload("res://ui/workshop.gd").new())
 	add_child(preload("res://ui/naturalist.gd").new())
 
@@ -200,7 +201,13 @@ func _marker(id: String) -> void:
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
 	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus or id==game.tracker.waypoint:
-		_txt(p + Vector2(-52 if p.x > 1250 else 52, 6), game.point_name(id), 16, GOLD, true)
+		var label:String=game.point_name(id)
+		if offscreen and (id==game.menu.focus or id==game.tracker.waypoint):
+			label+="   %.0f m"%game.hero.position.distance_to(game.poi[id])
+		var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+		var x:=p.x-w*.5-23. if p.x>1150. else p.x+w*.5+23.
+		draw_rect(Rect2(x-w*.5-7,p.y-14,w+14,27),Color("071326be"))
+		_txt(Vector2(x,p.y+6),label,16,GOLD,true)
 
 
 func _chat() -> void:

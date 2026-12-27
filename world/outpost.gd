@@ -9,6 +9,9 @@ const FURNISH:={
 const CYAN:=Color("80e8ef")
 const FIRE:=Color("ffc05c")
 
+static func piece_for(kind:String)->String:
+	return {"dome":"glasshouse","relay_pad":"relay","press":"derrick","store":"cache","light":"resonator"}.get(kind,kind)
+
 static func build(h,q)->void:
 	if q.log.answers.get("mandate","")=="open":
 		Props.place(h,"orrery",Vector3(9.36,.04,-6.63),2.11)
@@ -91,7 +94,7 @@ static func yard(g)->void:
 				var p:=Vector3((i%2-.5)*1.034,.0,(int(i/2)-.5)*1.08)
 				block(anchor,p,Vector3(1.01,.02,1.05),Color("63777a") if i%3 else Color("758584"))
 		else:
-			var piece:String={"dome":"glasshouse","relay_pad":"relay","press":"derrick","store":"cache","light":"resonator"}.get(kind,kind)
+			var piece:=piece_for(kind)
 			var powered:bool=kind not in ["turret","benchkit","press","dome","relay_pad"] or power
 			var hue:=Color.WHITE if powered else Color("6d7287")
 			Props.place(anchor,piece,Vector3.ZERO,FURNISH[kind],hue,.77)

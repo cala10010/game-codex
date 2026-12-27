@@ -94,6 +94,8 @@ func update(g,dt:float)->void:
 			dt*=.42
 		var body:Node3D=mon.body
 		var distance:=flat(body.position,g.hero.position)
+		if mon.get("trail_hp",0.)>mon.hp:
+			mon.trail_hp=move_toward(mon.trail_hp,mon.hp,dt*maxf(4.,mon.max*1.12))
 		mon.hit=maxf(0.,mon.hit-dt)
 		mon.timer=maxf(0.,mon.timer-dt)
 		mon.phase_time+=dt
@@ -230,6 +232,7 @@ func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 			g.audio.chime("found")
 		return
 	mon.hit=.17
+	mon.trail_hp=maxf(mon.hp,mon.get("trail_hp",0.))
 	mon.hp-=amount
 	if mon.hp>0: return
 	g.remains.end_pose(g,mon.sprite,p)

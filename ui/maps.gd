@@ -283,7 +283,7 @@ static func local(h,g)->void:
 		h.draw_circle(at,5.,Color(keys[i][1]))
 		h._txt(at+Vector2(15,6),keys[i][0],17,h.MUTED)
 	paragraph(h,Vector2(123,666),CALLOUTS[q.zone],803,19,h.PEARL)
-	h._txt(Vector2(122,719),"方向键    切换地点         E    追踪 / 取消         V    返回",18,h.GOLD)
+	h._txt(Vector2(122,719),"方向键  选点      PgUp / PgDn  翻页      F  回到目标      E  追踪或取消      V  返回",18,h.GOLD)
 	h.draw_line(Vector2(979,94),Vector2(979,705),SEP)
 	h._txt(Vector2(1025,117),"分区索引    /    %02d · %02d"%[m.index+1,items.size()],18,h.ICE)
 	var top:=clampi(m.index-6,0,maxi(0,items.size()-13))

@@ -51,6 +51,9 @@ func edit(g,key:int)->void:
 	var operation:=""
 	var source:=str(cell)
 	status=""
+	if moving>=0 and key in [KEY_X,KEY_R,KEY_Y]:
+		status="搬迁中，按 E 落下或按 Esc 取消。"
+		return
 	match key:
 		KEY_ESCAPE,KEY_B:
 			if moving!=-1:

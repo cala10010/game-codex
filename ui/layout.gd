@@ -18,9 +18,14 @@ static func grid(h,g)->void:
 		var hue:Color=(h.GOLD if occupied else h.ICE) if active else Color("cfefdf69")
 		if i in tool.blocked:hue=Color("cd73527d") if not active else Color("ff956b")
 		if active:
-			if tool.clearance(g,id)!="":hue=Color("ff956b")
+			if not occupied and (tool.clearance(g,id)!="" or (tool.moving<0 and not f.can_pay(H.COST[id]))):hue=Color("ff956b")
+			if tool.moving>=0 and occupied and tool.moving!=i:hue=Color("ff956b")
 			h.draw_rect(Rect2(top,end-top),Color(hue,.27))
-			h._diamond((top+end)*.5,11,hue)
+			if occupied or id in ["stone","floor"]:h._diamond((top+end)*.5,9,hue)
+			for corner in [top,end,Vector2(top.x,end.y),Vector2(end.x,top.y)]:
+				var u:Vector2=((top+end)*.5-corner).sign()
+				h.draw_line(corner,corner+Vector2(17*u.x,0),hue,5.)
+				h.draw_line(corner,corner+Vector2(0,13*u.y),hue,5.)
 			if id in ["wall","fence"]:
 				var delta:=Vector2(0,26) if tool.turn else Vector2(56,0)
 				h.draw_line((top+end)*.5-delta,(top+end)*.5+delta,hue,6.)
@@ -51,6 +56,17 @@ static func grid(h,g)->void:
 	var help:String=tool.status if tool.status!="" else H.TIP[name_id]
 	if tool.moving>=0 and tool.status=="":help="搬迁 "+H.LABEL[id]+"    /    E 落下，Esc 原地保留"
 	if tool.status=="" and plot.is_empty() and tool.clearance(g,id)!="":help=tool.clearance(g,id)
+	if tool.status=="" and not plot.is_empty() and tool.moving>=0 and tool.moving!=tool.cell:
+		help="目的地已有设施。按 Esc 可保留原来的位置。"
+	if tool.status=="" and plot.is_empty() and tool.moving<0 and tool.clearance(g,id)=="":
+		var shortage:={}
+		for k in H.COST[id]:
+			var lack:int=H.COST[id][k]-f.bag[k]
+			if lack>0:shortage[k]=lack
+		if not shortage.is_empty():help="还缺    /    "+f.describe(shortage)
+		else:
+			var load_after:int=base.demand()+{"turret":2,"benchkit":1,"relay_pad":1,"press":2,"dome":1}.get(id,0)
+			if load_after>base.supply() and load_after>base.demand():help="建好后还缺 %d 格电力。先建日光电池板，或升级已有电池板。"%(load_after-base.supply())
 	if page==9:h._txt(Vector2(993,99),"铜矿 %d      树脂 %d       Tab 返回"%[f.bag.ore,f.bag.resin],17,h.ICE)
 	h._txt(Vector2(44,744),help,20,h.GOLD)
 	h._txt(Vector2(44,786),"方向键  选格     1–9  选图     Tab  换页     E  安放     Y  移动     Z  旋转墙或护栏     R  升级     X  回收     B  离开",17,h.MUTED)

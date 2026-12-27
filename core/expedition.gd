@@ -198,6 +198,12 @@ func handle(g,key:int) -> bool:
 	if key in COMMANDS and g.panel in ["species","log","map","chart","pack","build","freight"]:
 		open_page(g,COMMANDS[key])
 		return true
+	if g.panel=="map" and not locators.is_empty() and key in [KEY_F,KEY_PAGEUP,KEY_PAGEDOWN]:
+		if key==KEY_F:index=maxi(0,locators.find(g.target_id))
+		else:index=clampi(index+(-12 if key==KEY_PAGEUP else 12),0,locators.size()-1)
+		path.preview(g,locators[index])
+		g.audio.chime("tick")
+		return true
 	var dir:=0
 	if key in [KEY_A,KEY_W,KEY_UP,KEY_LEFT]: dir=-1
 	if key in [KEY_D,KEY_S,KEY_DOWN,KEY_RIGHT]: dir=1
