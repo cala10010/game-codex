@@ -4,7 +4,8 @@ extends RefCounted
 const Props=preload("res://world/props.gd")
 const Grove=preload("res://world/grove.gd")
 const BACK:=-16.0
-const FRONT:=5.95
+const Strand:=preload("res://world/strand.gd")
+const FRONT:=Strand.FRONT
 const JOIN:=-3.75
 const LEVEL:=1.32
 const STEPS:=12
@@ -30,6 +31,7 @@ static func height(z:float)->float:
 	return clampi(roundi((JOIN-z)/RUN),0,STEPS)*LEVEL/STEPS
 
 static func contains(v:Vector2,opened:bool)->bool:
+	if v.y>=Strand.JOIN:return Strand.contains(v)
 	if v.y>=JOIN:
 		for r in DECKS:
 			if r.has_point(v):return true
@@ -104,10 +106,8 @@ static func build(h)->void:
 	h.supports.append(Rect2(1.79,-15.62,1.82,.58))
 	Props.make(h,"lamp",4.13,LEVEL,-15.,1.58)
 	h.glow(4.08,LEVEL+1.,-14.7,2.1,h.GOLD,.49)
-	# Lunch tin with a hinged lid and a folded slip, on the bench by the lamp.
-	h.box(2.7,LEVEL+.43,-14.88,.38,.17,.22,h.STEEL)
-	h.box(2.7,LEVEL+.6,-14.88,.41,.055,.26,Color("d1b988"))
-	h.box(2.74,LEVEL+.664,-14.85,.12,.019,.19,Color("fff4cc"))
+	# Lunch box on the north bench.
+	Props.place(h,"lunch",Vector3(2.7,LEVEL+.474,-14.88),.61,Color.WHITE,0.)
 	h.lamp_at(4.05,LEVEL+1.,-14.8,3.4,Color("f89647"))
 	h.cable(-5.36,5.4,4.53,5.25,-16.,1.11,h.DARK,.074)
 	for x in [-5.36,5.4]:h.box(x,.7,-16.,.14,4.68,.12,h.DARK)

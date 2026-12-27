@@ -2,7 +2,7 @@ extends RefCounted
 ## The map samples the same terrain and solid footprints as walking.
 ## A route ends at an actual interaction point, never inside a prop.
 const Atlas=preload("res://core/atlas.gd")
-const DEPTH={"pump":Vector2(preload("res://world/intake.gd").BACK,5.95),"wild":Vector2(-32.,32.),"bank":Vector2(-6.65,9.98),"haven":Vector2(-9.,5.95),"forest":Vector2(-11.1,10.47)}
+const DEPTH={"port":Vector2(preload("res://world/quay.gd").BACK,5.95),"pump":Vector2(preload("res://world/intake.gd").BACK,preload("res://world/intake.gd").FRONT),"wild":Vector2(-32.,32.),"bank":Vector2(-6.65,9.98),"haven":Vector2(-9.,5.95),"forest":Vector2(-11.1,10.47)}
 var grid:=AStarGrid2D.new()
 var step:=.23
 var points:=PackedVector2Array()

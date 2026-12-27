@@ -72,6 +72,22 @@ static func weather(h,g)->void:
 				if f.builds[key]=="stove": steam(h,h._pos(g.at(f.SITES[int(key)])+Vector3.UP*.93),10,t)
 	elif zone=="port":
 		steam(h,h._pos(Vector3(-7.18,1.25,.79)),17,t)
+	if zone=="pump":
+		var s=g.journey.shift
+		if s.soak>50. and g.panel=="":
+			var p:Vector2=h._pos(g.hero.position)
+			for i in range(4):
+				var u:=fposmod(t*1.16+.236*i,1.)
+				h.draw_rect(Rect2(p+Vector2((i%2*2-1)*14.,-47.+43.*u*u),Vector2(2.,5.)),Color(MOON,.5*sin(u*PI)))
+		if s.sparks>0.:
+			var p:Vector2=h._pos(g.at(g.Site.Strand.FIRE)+Vector3.UP*.64)
+			for i in range(19):
+				var u:float=fposmod(s.sparks*.89+i*.37,1.)
+				var r:=Vector2.from_angle(3.5+i*.135)
+				h.draw_rect(Rect2(p+r*81.*(1.-u),Vector2(3.,3.)),Color(GOLD,maxf(.0,sin(u*PI))*minf(s.sparks,1.)))
+	if zone=="pump" and g.journey.shift.stove:
+		var stove:Vector3=g.at(g.Site.Strand.FIRE)
+		steam(h,h._pos(stove+Vector3.UP*1.05),9,t)
 	if zone in ["forest","vault","zero","port","ridge","sanctum"] or f.night():
 		var tint:=MOON if zone in ["zero","vault","forest"] else GOLD
 		var speed:=.42 if zone=="zero" else .86
@@ -276,6 +292,7 @@ static func status(h,g)->void:
 		h._txt(p,list[i][0],15,h.MUTED)
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89,5)),Color("193046dc"))
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
+	if q.zone=="pump":preload("res://ui/shore.gd").state(h,g)
 	if g.motion.guard_cool>0. or g.dash_cool>0. or g.encounters.combo>0 or g.watch.active:
 		for i in range(2):
 			var time:float=g.motion.guard_cool if i==0 else g.dash_cool
@@ -296,7 +313,7 @@ static func status(h,g)->void:
 		h.draw_rect(Rect2(574,76,289,7),Color("283644"))
 		h.draw_rect(Rect2(574,76,289.*w.hp/maxf(1.,w.cap),7),h.ICE)
 	if g.encounters.combo>0 or g.encounters.overdrive>0:
-		h._txt(Vector2(52,215),"强化反击" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
+		h._txt(Vector2(52,250 if q.zone=="pump" else 215),"强化反击" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
 	var kit=q.kit
 	var timers:Dictionary=kit.timers
 	var badges:=[]

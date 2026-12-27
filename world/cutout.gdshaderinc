@@ -1,6 +1,7 @@
 uniform sampler2D page : source_color, filter_linear_mipmap;
 uniform float tile = 1.;
 uniform bool clean_alpha = false;
+uniform bool span_clip = false;
 uniform float animate = 0.;
 uniform vec2 anchor;
 uniform vec2 extent;
@@ -8,6 +9,7 @@ uniform vec2 extent;
 varying vec3 point;
 void vertex(){point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment() {
+	if (span_clip && abs(point.x)>7.13)discard;
 	vec2 dims = vec2(textureSize(page, 0));
 	vec2 uv = UV * dims;
 	vec2 local = (uv - anchor) / max(vec2(1.), extent);

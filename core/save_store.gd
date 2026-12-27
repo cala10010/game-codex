@@ -21,15 +21,18 @@ static func read(path:String)->Dictionary:
 	if sequence<0 or sequence>SERIAL_MAX or int(sequence)!=sequence:return {}
 	return obj
 
-## Older clients reject the new photo flags. Read the previous run once, never
-## rotate its primary or promote its temporary save into the old installation.
-static func load_profile(q,path:String,legacy:String)->bool:
-	for suffix in ["",".bak",".new"]:
-		if FileAccess.file_exists(path+suffix):
-			return load_best(q,path)
-	if not load_best(q,legacy,true):return false
-	q.primary_ok=false
-	return true
+## Read older runs without rotating or promoting their .new/.bak files.
+## If this version has any files of its own, never resurrect a retired slot.
+static func load_profile(q,path:String,legacy:String,earlier:="")->bool:
+	for candidate in [path,legacy,earlier]:
+		if candidate=="":continue
+		for suffix in ["",".bak",".new"]:
+			if not FileAccess.file_exists(candidate+suffix):continue
+			if candidate==path:return load_best(q,path)
+			if not load_best(q,candidate,true):return false
+			q.primary_ok=false
+			return true
+	return false
 
 static func load_best(q,path:String,read_only:=false)->bool:
 	var options:=[]

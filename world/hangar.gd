@@ -1,11 +1,14 @@
 extends Node3D
 ## Shared 3D geometry builder. Opaque industrial props share one mesh per level.
+const Strand=preload("res://world/strand.gd")
+const Quay=preload("res://world/quay.gd")
 const Intake=preload("res://world/intake.gd")
 const TERRAIN=preload("res://assets/terrain.png")
 var fixtures:=PackedVector4Array()
 var hues:=PackedVector3Array()
 
 func lamp_at(x:float,y:float,z:float,r:float,hue:Color)->void:
+	assert(fixtures.size()<16)
 	fixtures.append(Vector4(x,z,y,r))
 	hues.append(Vector3(hue.r,hue.g,hue.b))
 
@@ -42,7 +45,16 @@ var rng := RandomNumberGenerator.new()
 var mesh := SurfaceTool.new()
 var wet := false
 var raised := false
+var mechanism := preload("res://world/machinery.gd").new()
 var supports: Array[Rect2] = []
+var near_lamps:Array[MeshInstance3D]=[]
+var hide_window:=false
+
+func adjust_window(target_z:float)->void:
+	var obscure := target_z < -6.18
+	if hide_window==obscure:return
+	hide_window=obscure
+	for lamp in near_lamps:lamp.visible=not obscure
 
 
 func build(location: String, q) -> void:
@@ -66,9 +78,12 @@ func build(location: String, q) -> void:
 		Grove.ridge(self,q)
 	elif location == "pump":
 		_pump(lamp)
+		Strand.build(self,q)
+		mechanism.build(self,q)
 	elif location == "port":
 		_port(lamp)
 		West.build(self,q.log.done("show"))
+		Quay.concourse(self,q)
 	else:
 		District.build(self, q)
 	var lenses=preload("res://core/tidelens.gd")
@@ -77,18 +92,14 @@ func build(location: String, q) -> void:
 		var p:Vector2=lenses.SPOTS[station]
 		var z:float=p.y+(-.62 if location=="forest" else .62)
 		var y:=elevation(p.x,p.y)
-		box(p.x,y,z,.71,.1,.46,DARK)
-		box(p.x,y+.1,z,.13,.85,.18,BRASS)
-		box(p.x,y+.82,z,.62,.47,.35,STEEL)
-		box(p.x,y+.88,z+.18,.49,.32,.06,INK)
-		box(p.x,y+.92,z+.22,.34,.21,.03,TEAL)
-		box(p.x-.26,y+1.29,z,.04,.36,.04,BRASS)
-		_light(p.x-.26,y+1.62,z,TEAL,.45)
-		glow(p.x,y+1.,z+.2,1.46,TEAL,.49)
+		Props.place(self,"camera",Vector3(p.x,y+.024,z),.89)
+		glow(p.x-.054,y+1.07,z+.03,1.26,TEAL,.38)
+		supports.append(Rect2(p.x-.24,z-.18,.48,.26))
 	var structure := MeshInstance3D.new()
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://world/structure.gdshader")
 	mat.set_shader_parameter("terrain",TERRAIN)
+	if location=="port":mat.set_shader_parameter("orbital",true)
 	illuminate(mat)
 	for surface in surfaces:illuminate(surface)
 	for piece in get_children():
@@ -129,6 +140,8 @@ func deck(x: float, y: float, z: float, w: float, d: float) -> void:
 	shader.shader = DECK
 	shader.set_shader_parameter("terrain", TERRAIN)
 	shader.set_shader_parameter("rain", wet)
+	if zone=="port": shader.set_shader_parameter("apron",preload("res://assets/port_floor.png"))
+	if zone=="pump": shader.set_shader_parameter("apron",preload("res://assets/pump_floor.png"))
 	shader.set_shader_parameter("location", ["port","pump","haven","dam","tower","zero","vault","ark","sanctum","summer","gate"].find(zone))
 	surfaces.append(shader)
 	plane.material_override = shader
@@ -148,6 +161,8 @@ func glow(x: float, y: float, z: float, size: float, hue: Color, intensity: floa
 	sh.render_priority = 4
 	lamp.material_override = sh
 	lamp.position = Vector3(x, y, z + .12)
+	if zone=="port" and y>1.54 and z> -4.67 and z<-.9:
+		near_lamps.append(lamp)
 	lamp.rotation_degrees.x = -32
 	add_child(lamp)
 
@@ -229,7 +244,7 @@ func _port(lamp: String) -> void:
 	lamp_at(3.25,1.12,.57,2.57,Color("67eaff"))
 	lamp_at(7.21,.82,.95,3.5,Color("398bff"))
 	lamp_at(-9.42,1.22,.64,2.24,GOLD)
-	lamp_at(-1.77,1.25,-3.12,2.3,GOLD)
+	lamp_at(1.97,1.15,-1.67,2.4,GOLD)
 	lamp_at(-14.,1.,.22,3.,GOLD)
 	lamp_at(-21.,1.,.88,4.,GOLD)
 	deck(0, 0, 1.23, 28, 11.34)
@@ -243,7 +258,8 @@ func _port(lamp: String) -> void:
 		for y in [1.4, 4.82, 5.3]:
 			box(x, y, -4.46, .47, .1, .71, STEEL)
 			box(x, y + .02, -4.07, .22, .045, .05, TEAL)
-	railing(-13.9, 0, -4.1, 14, GOLD)
+	railing(-12.08, 0, -4.1, 5, GOLD)
+	railing(.84,0,-4.1,6,TEAL)
 	box(0, 4.74, -4.4, 28., .32, .62, DARK)
 	box(0, 4.74, -4.09, 28., .058, .05, EDGE)
 	for i in range(2):
@@ -282,20 +298,19 @@ func _port(lamp: String) -> void:
 	for z in [7.31, 7.55]:
 		box(0, -1.38, z, 30, .22, .21, DARK)
 	cable(-9., 7., -.15, -.15, 7.22, 1., INK, .125)
-	for x in [-10.6, 9.6, 13., -13.]:
+	for x in [-9.74,8.83,-14.01]:
 		Props.make(self, "cargo", x, -1.81, 9.45, 4.26, Color("8093b8"))
-	for x in [-7.2, 6.82]:
+	for x in [-6.2]:
 		Props.make(self, "lamp", x, -1.86, 9.13, 2.93, Color("c1d3f5"))
 		glow(x - .25, .46, 9.25, 3., GOLD, .66)
 	Props.make(self,"lamp",-8.96,.02,.26,1.8)
 	Props.make(self,"cargo",10.48,.02,.88,1.62)
-	Props.make(self, "lamp", 2.05, 0, -3.16, 1.81)
+	Props.place(self, "flowers",Vector3(.93,.02,-3.68),1.19)
 	Props.make(self, "cargo", -3.3, 0, -3.04, 1.89, Color("8aa4c0"))
-	Props.make(self, "lamp", -1.77, 0, -3.39, 1.62)
+	Props.place(self, "flowers",Vector3(-2.72,.02,-3.04),1.19)
 	Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("b7d8ef"))
 	Props.place(self,"bench",Vector3(-4.48,.02,-2.14),1.82)
 	Props.place(self,"flowers",Vector3(-4.78,.02,.67),.93)
-	Props.place(self,"flowers",Vector3(.85,.02,-3.11),1.48)
 	Props.place(self,"cart",Vector3(11.59,.02,2.18),1.32)
 	Props.place(self,"flowers",Vector3(7.94,.02,5.65),1.15)
 	supports.append_array([Rect2(-13.,-4.5,3.2,1.4),Rect2(-5.38,-2.61,1.82,.58),Rect2(-5.,.24,.55,.51),Rect2(11.,1.71,1.14,.54)])
@@ -312,16 +327,12 @@ func _pump(lamp: String) -> void:
 		lamp_at(side*7.5,1.14,-1.53,2.44,GOLD)
 		lamp_at(side*7.5,1.14,2.98,2.64,TEAL)
 		lamp_at(side*8.45,2.12,-8.,3.4,GOLD)
-	lamp_at(10.28 if lamp=="roof" else 7.78,1.55,-2.66 if lamp=="roof" else .57,3.4,TEAL if lamp!="" else GOLD)
+	lamp_at(10.28 if lamp=="roof" else 7.78,1.55,-2.66 if lamp=="roof" else .57,3.4,GOLD if lamp!="bridge" else TEAL)
 	for s in [-1., 1.]:
 		deck(s * 13.5, 0, 1., 13., 11.4)
 		railing(-19. if s<0. else 10.37, 0, -4.4, 4, BRASS)
 	deck(0, 0, -2.77, 14., 3.86)
 	deck(0, 0, 4.56, 14., 4.28)
-	if raised:
-		deck(0, .01, .8, 14., 2.5)
-		for i in [-.4, 1.99]:
-			box(0, .035, i, 14, .04, .08, TEAL)
 	railing(-6., 0, -4.36, 6, BRASS)
 	for x in [-18., -12., 13., 17.]:
 		var h := rng.randf_range(3.9, 7.7)
@@ -332,7 +343,7 @@ func _pump(lamp: String) -> void:
 		for k in range(4):
 			box(x, k * 1.32, -5., 1.47, .12, 1.5, DARK)
 			box(x, k * 1.32 + .18, -5., 1.44, .047, 1.52, STEEL)
-			for j in range(12):
+			for j in range(4):
 				var l := rng.randf_range(.28, 1.1)
 				box(
 					x + rng.randf_range(-.83, .83),
@@ -350,51 +361,53 @@ func _pump(lamp: String) -> void:
 	for s in [-1., 1.]:
 		bollard(s * 7.5, .0, -1.53, BRASS)
 		bollard(s * 7.5, .0, 2.98, TEAL)
-		for x in [9.4, 10.48, 17.9]:
+		for x in [12.9, 17.9]:
 			crate(s * x, 0, 6.32, .92, STEEL)
-		for i in range(4):
-			box(0, -.97 + i * .18, 1.04 - i * .21, 14., .16, .18, DARK if i % 2 else RUST)
+
+	for i in range(3):
+		box(0,-1.07+i*.14,.75-i*.17,14.,.16,.17,DARK if i%2 else RUST)
+	Grove.plane(self,Vector3(0.,-.48,.73),Vector2(15.,3.51),2)
 	for x in range(-19, 21, 2):
+		if absf(absf(x)-10.26)<1.68:continue
 		box(x, -6., 6.51, .54, 6., .41, DARK)
 		box(x, -1., 6.75, 1.22, .16, .25, STEEL)
 		_light(x, -.64, 6.85, TEAL, .53)
-	railing(-19., 0, 6.44, 19, BRASS)
+	railing(-19.84,0,6.43,4,BRASS)
+	railing(-8.,0,6.43,8,BRASS)
+	railing(11.84,0,6.43,4,BRASS)
 	billboard(-15.91,-.64,Rect2(737,189,782,681),Scale.SHIP_BEAM,22, Color("b7d3e0"))
 	Props.make(self, "hull", 14.84, .0, -.29, 6.38, Color("c6f2e8"))
 	for px in [-18., -12., 13., 17.]:
 		Props.make(self, "pier", px, -.22, -3.76, 4.65, Color("619695"))
-	for px in [-15., -8., 3., 13.]:
-		Props.make(self, "cargo", px, -1.67, 9.14, 3.55, Color("63788a"))
-	for px in [-18.3, -10., -5.7, 7., 16.4]:
-		Props.make(self, "pier", px, -3.41, 9.58, 3.94, Color("648888"))
+	for px in [-17.28, 16.74]:
+		Props.place(self,"girder",Vector3(px,-2.47,7.36),3.72,Color("6f9595"),0.)
+	Props.place(self,"hoist",Vector3(18.29,-.97,-6.61),5.16,Color("698589"),0.)
+	Props.place(self,"fig_tree",Vector3(-18.4,-.39,-5.25),6.8,Color("6a9e93"),0.)
 	glow(16., 1.34, -.23, 4., GOLD, .72)
 	supports = [Rect2(-19.51,-4.5,7.13,3.9), Rect2(11.8, -4.5, 6.78, 4.)]
-	crate(13.25, 0, .04, 1.18, RUST)
-	_light(13.25, .95, .12, GOLD, 1.8)
+	Props.place(self,"case",Vector3(13.49,.034,.14),1.07)
+
+	supports.append(Rect2(13.11,-.49,.81,.58))
+	Props.place(self,"tool_cart",Vector3(-8.09,.02,2.55),1.02,Color("abb6b0"))
+	Props.place(self,"logbook",Vector3(-7.94,.59,2.69),.59,Color.WHITE,0.)
+	supports.append(Rect2(-8.43,2.04,.77,.56))
+	Props.place(self,"sign",Vector3(-10.68,.019,-3.24),1.27,Color("b4d4d6"))
 	Intake.build(self)
 	for i in [11., 17.]:
 		crate(i, 0, -3.91, .97, STEEL)
 	Props.place(self,"sign",Vector3(18.25,.01,2.65),1.3,Color("b6dcea"))
-	Props.place(self,"bench",Vector3(-9.58,.01,-3.02),1.72,Color("91b3bf"))
+	Props.place(self,"reed",Vector3(-11.47,.01,-2.96),1.28,Color("91b3bf"))
 	Props.place(self,"flowers",Vector3(8.84,.01,5.78),1.22,Color("81a9b4"))
-	for x in [7.78, 10.28]:
-		var roof: bool = x > 9
-		var z := -2.66 if roof else .57
-		var active: bool = (roof and lamp == "roof") or (not roof and raised)
-		bollard(x, 0, z, TEAL if active else GOLD)
-		if active:
-			box(x, 1.3, z, .066, 1.01, .07, TEAL)
-			glow(x, 2., z, 2.15, TEAL,.21)
-			_light(x, 1.8, z, TEAL, .8)
-
 
 
 func elevation(x:float,z:float) -> float:
-	if zone=="pump":return Intake.height(z)
+	if zone=="pump":
+		if z>=Strand.JOIN:return Strand.height(x,z)
+		return Intake.height(z) if z<Intake.JOIN else mechanism.height(x,z)
 	if zone=="wild":return Frontier.elevation(x,z)
 	if zone=="forest": return Grove.ground(x,z)
 	if zone=="port":
-		return West.height_at(x,z)
+		return Quay.height(z) if z<Quay.JOIN else West.height_at(x,z)
 	if zone=="haven":
 		return .12*clampi(ceili((-z-.94)/.40),0,5)
 	return 0.
@@ -404,6 +417,7 @@ func on_ground(p: Vector3) -> bool:
 	var limits := Atlas.bounds(zone)
 	var v := Vector2(p.x,p.z)
 	if zone=="pump":return Intake.contains(v,raised)
+	if zone=="port" and p.z<Quay.JOIN:return Quay.above(v)
 	if zone=="wild":
 		if absf(p.z)>32. or not Frontier.dry(v,powered):return false
 	elif zone=="bank":

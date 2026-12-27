@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 #include "res://world/terrain.gdshaderinc"
 #include "res://world/lamplight.gdshaderinc"
 uniform int area;
+uniform sampler2D shore:source_color,filter_linear_mipmap,repeat_disable;
 uniform float sun = 1.;
 uniform float drizzle = 0.;
 varying vec3 world;
@@ -25,10 +26,19 @@ void fragment(){
 	float forest = value(p*.31+vec2(3.,.4));
 	vec3 c;
 	if(area==2 || area==8){
-		float water=value(p*vec2(.74,5.2)+vec2(TIME*.39,.1))+ .41*value(vec2(1.44,11.)*p-vec2(TIME*.62,0.));
-		c=mix(vec3(.015,.139,.19),vec3(.106,.47,.46),water*.75);
-		if(water>1.11)c+=vec3(.21,.34,.33);
-		if(water>1.24)c+=vec3(.32,.28,.19);
+		float drift=TIME*.41;
+		float swell=value(vec2(p.x*.55+drift,p.y*1.18-drift*.39));
+		float water=value(p*vec2(1.25,7.2)+vec2(-drift,swell*.96))+ .44*value(vec2(2.84,14.6)*p+vec2(drift,.2));
+		c=mix(vec3(.021,.125,.161),vec3(.088,.379,.385),swell*.67+.27*water);
+		float shade=1.-smoothstep(.05,1.54,abs(abs(p.x-.43-.93*sin(p.y*.68))-1.41));
+		if(area==2 && p.y>9.1){
+			c*=1.-.37*shade;
+			c*=1.-.47*(1.-smoothstep(.78,1.92,abs(p.y-15.83)));
+			c*=.89+.12*sin(p.x*2.+p.y+drift);
+			c+=vec3(.04,.18,.21)*smoothstep(.53,.96,water)*(1.-shade);
+		}
+		if(water>1.09)c+=vec3(.17,.26,.24)*smoothstep(1.09,1.28,water);
+		if(water>1.24)c+=vec3(.19,.19,.11);
 		if(area==8){
 			vec2 d=p+vec2(0.,11.06);
 			float shade=1.-smoothstep(.36,1.1,abs(d.y));
@@ -103,6 +113,15 @@ void fragment(){
 		float shade=value(p*.66+vec2(sin(TIME*.23)*.071,0.))+.42*value(p*1.66);
 		c*=mix(vec3(.62,.77,.91),vec3(1.09,1.05,.93),smoothstep(.44,.9,shade));
 		c+=vec3(.09,.068,.011)*smoothstep(.79,1.16,shade)*sun;
+	}
+	if(area==9){
+		vec2 uv=(p-vec2(-18.42,9.95))/vec2(36.84,12.05);
+		uv.y+=.091*exp(-pow(abs(p.x)*.3,2.))*sin(uv.y*3.14);
+		c=textureLod(shore,uv,.38).rgb*vec3(.84,.92,1.1);
+		float shade=value(p*.39+vec2(sin(TIME*.24)*.12,.09));
+		c*=mix(vec3(.65,.84,1.),vec3(1.13,1.08,.97),smoothstep(.29,.8,shade));
+		c+=vec3(.06,.03,.019)*smoothstep(.75,1.03,shade)*sun;
+		c+=vec3(.042,.062,.08)*(1.-sun)+vec3(.02,.048,.022);
 	}
 	ALBEDO=bounce(world)*(.11+.43*c)+c*mix(vec3(.57,.7,.91),vec3(1.03,1.,.96),sun);
 }

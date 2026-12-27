@@ -41,7 +41,7 @@ static func open(g, id: String) -> bool:
 			elif not log.done("radio"):
 				event="radio"
 				lines=[[id,"……你什么时候来的？\n帮我听听，左边耳机里有声儿吗？"],
-				[id,"又在报时？这段带子比我妈年纪还大。\n你去弥雨星吧？帮我录点雨声。话筒找知夏借，她在面摊东边。"]]
+				[id,"又在报时？这段带子比我妈年纪还大。\n你去弥雨星吧？帮我录点雨声。话筒找知夏借，她就在右边的工作台。"]]
 			elif not log.answers.has("archive"):
 				lines=[[id,log.audio_step()+"。有些声音得等很久，不过我们刚好值夜班。"]]
 			elif not log.done("show"):
@@ -194,19 +194,19 @@ static func open(g, id: String) -> bool:
 				lines=[[id,"盒盖上那一小块已经擦干净了。底下刻着一个歪歪扭扭的「禾」字。"]]
 			else:
 				event="intake_book"
-				lines=[[id,"长椅底下搁着个铝饭盒。盖子上压着一张送餐条。"],[id,"「夜班两份。老陈的不要葱。\n上星期的盒子麻烦还我，我店里就剩仨了。」"],["hero","这字我怎么在哪儿见过……"]]
+				lines=[[id,"长椅上有个开着盖的铝饭盒，底下压了张送餐条。"],[id,"「夜班两份。老陈的不要葱。\n上星期的盒子麻烦还我，我店里就剩仨了。」"],["hero","这字我怎么在哪儿见过……"]]
 		"note":
 			if log.done("gift") and not log.done("model"):
 				event="model"
 				lines=[[id,"书脊里掉出一张泛黄的草图。\n左舷窗，改大两寸。原因一栏写的是‘小孩够不着’。"]]
 			else:
 				lines=Story.talk(id,q)
-				lines.append([id,"翻到背面是张航测图，北栈道能走到萤川林，旧舰再往东是滴水镇。"])
+				lines.append([id,"翻到背面是张航测图，往北是旧滤池，往南走能进芦湾。西边岔路去萤川林，渡船再往东是滴水镇。"])
 		"ahe":
 			if log.answers.has("aya") and not log.done("dinner"):
 				event="dinner"
 				lines=[[id,"绫订了两碗。蛋在你那一边，筷子在她那一边。\n好好吃，我去后厨待一会儿。"],
-				["aya","我练了一路怎么开口，结果你先说了。\n咱们的第一次约会，居然连班都没换。" if log.answers.aya=="love" else "你果然还记得我不吃葱。\n那就一言为定，做全宇宙最有默契的搭档。"]]
+				["aya","我练了一路怎么开口，结果你先说了。\n咱们的第一次约会，居然连班都没换。" if log.answers.aya=="love" else "你果然还记得我不吃葱。\n那就一言为定，回去把副驾驶那张椅子也修修。你一个人坐倒是舒服。"]]
 			else:
 				lines=Story.talk(id,q)
 				if q.lamp!="" and not log.done("late_meal") and log.done("intake_book"):
@@ -297,6 +297,7 @@ static func after(g,event:String) -> bool:
 		log.mark("intake_book")
 		q.save()
 	if event=="pantry":
+		g.audio.foley("bowl",.91,-14.)
 		if q.lamp!="":log.mark("late_meal")
 		g.health=f.max_hp()
 		f.heat=100.

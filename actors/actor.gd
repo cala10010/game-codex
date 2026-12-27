@@ -113,6 +113,23 @@ var gesture := 0.
 var acting := false
 var paused := false
 var shade: MeshInstance3D
+var contact: MeshInstance3D
+var previous_frame:=Rect2()
+var previous_flip:=false
+
+func face_partner(x:float) -> void:
+	if kind=="hero" or kind=="drone" or kind=="cat":return
+	var left:=kind in ["mian","su","courier","lizi","zhixia","sana","post","pilot"]
+	if absf(x-position.x)>.22:
+		sprite.flip_h=left!=(x<position.x)
+
+func _project()->void:
+	if contact==null:return
+	if sprite.region_rect!=previous_frame or sprite.flip_h!=previous_flip:
+		preload("res://actors/grounding.gd").fit(contact,sprite)
+		previous_frame=sprite.region_rect
+		previous_flip=sprite.flip_h
+
 
 
 func setup(who: String, spot: Vector3) -> void:
@@ -265,6 +282,7 @@ func _process(dt: float) -> void:
 	sprite.modulate = Color(1.8, 1., .68) if flash > 0 else Color.WHITE
 	if kind == "cat":
 		_cat_pose()
+		_project()
 		return
 	if kind == "drone":
 		sprite.position.y = .24 + sin(age * 4.) * .085
@@ -277,7 +295,9 @@ func _process(dt: float) -> void:
 		if attack > 0. or moving or clip_index>=0:
 			breath = 0.
 		sprite.material_override.set_shader_parameter("lift", breath)
+		_project()
 		return
+	_project()
 	sprite.material_override.set_shader_parameter("lift", breath)
 	var nod := sin(PI * gesture / .51) * -1.45 if gesture > 0. else 0.
 	if acting:

@@ -37,7 +37,7 @@ func _physics_process(_dt: float) -> void:
 			Input.action_release("ui_left")
 		141:
 			key(KEY_E)
-		180, 211, 246, 299, 347:
+		180, 211, 246, 281, 313, 347:
 			key(KEY_E)
 		354:
 			Input.action_press("ui_down")
@@ -89,7 +89,7 @@ var phase := 0
 var wait_until := 0
 var want := ""
 var tour := [
-	Vector2(10.5, -2.55),
+	Vector2(10.5, -2.48),
 	Vector2(10.5, .64),
 	Vector2(12.81, .64),
 	"wreck",
@@ -131,6 +131,13 @@ func play_through() -> void:
 			phase = tour.size() - 1
 			tour[phase] = "end"
 			g.set_meta("finished_demo", true)
+			return
+		if g.panel == "ignition":
+			return
+		if g.panel=="tuner":
+			var lock=g.salvage
+			key(KEY_E if lock.aligned() else (KEY_D if lock.row==0 else KEY_A))
+			wait_until=ticks+21
 			return
 		if g.panel == "flight":
 			return

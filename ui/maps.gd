@@ -2,6 +2,8 @@ extends RefCounted
 ## The chart shows destinations that are still surveys. The local map is
 ## derived from the walk mesh, current obstacles and actual interactables.
 const Atlas=preload("res://core/atlas.gd")
+const Strand=preload("res://world/strand.gd")
+const Quay=preload("res://world/quay.gd")
 const Intake=preload("res://world/intake.gd")
 const Grove=preload("res://world/grove.gd")
 const Places=preload("res://core/landmarks.gd")
@@ -17,7 +19,7 @@ const CALLOUTS={
 	"wild":"西桥常通，修东桥需 3 合金、2 树脂。北岸有井架、营火、灯菌和气象塔。",
 	"bank":"西边回镇，物资箱旁按 B 建造。东侧可值守，东南角前往风息原。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
-	"port":"向西经过茶摊是小剧场，东边停着迟星号。",
+	"port":"北梯上去是观景廊和电台。西边小剧场，东边停着迟星号。",
 	"pump":"北梯通往旧滤池，池后有物资。巡检机守着中间的栈道，南渠会泄洪。",
 	"haven":"南岸是开拓营地，北岸有旅店、工坊和水塔。过渠请走两座楼梯。",
 	"forest":"西南通泵站，东南进镇。跨过河流，从东北边登上云轨断崖。",
@@ -144,7 +146,8 @@ static func projected(g,v:Vector2)->Vector2:
 	if zone=="wild":yspan=Vector2(-33.,33.)
 	if zone=="bank": yspan=Vector2(-7.6,10.91)
 	if zone=="haven": yspan=Vector2(-10.,6.6)
-	if zone=="pump": yspan=Vector2(Intake.BACK-.6,6.55)
+	if zone=="port": yspan=Vector2(Quay.BACK-.6,6.6)
+	if zone=="pump": yspan=Vector2(Intake.BACK-.6,Intake.FRONT+.6)
 	if zone=="forest": yspan=Vector2(-12.24,11.49)
 	var normalized:=Vector2(inverse_lerp(span.x,span.y,v.x),inverse_lerp(yspan.x,yspan.y,v.y))
 	return OUT.position+OUT.size*normalized
@@ -192,6 +195,17 @@ static func mask(h,g)->void:
 			h.draw_rect(Rect2(p-Vector2(19,33),Vector2(38,66)),Color("73baba"))
 	if zone=="pump":
 		h.draw_rect(OUT,SHADOW)
+		var stream:=PackedVector2Array()
+		var shore:=Strand.SHORE
+		h.draw_rect(rect(g,shore.position.x,shore.position.y,shore.end.x,shore.end.y),Color("38594f"))
+		for i in range(43):
+			var z:=lerpf(Strand.LANDING,Strand.FRONT,i/42.)
+			stream.append(projected(g,Vector2(Strand.stream(z),z)))
+		h.draw_polyline(stream,WATER,2.*Strand.CHANNEL*OUT.size.x/40.)
+		h.draw_rect(rect(g,-2.28,15.61-Strand.SPAN,2.32,15.61+Strand.SPAN),Color("b68958"))
+		for x0 in Strand.STAIRS:
+			var r:=Strand.stairs(x0)
+			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("b68958"))
 		for r in Intake.DECKS+Intake.TERRACES+[Intake.POOL]:
 			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),WATER if r==Intake.POOL else (Color("406459") if r.position.y<Intake.JOIN else PATH))
 		for x0 in Intake.STAIRS:
@@ -209,7 +223,13 @@ static func mask(h,g)->void:
 		for p in g.journey.field.SITES:
 			h.draw_rect(rect(g,p.x-.78,p.y-.79,p.x+.78,p.y+.79),Color("75a68e"),false,1.)
 	if zone=="port":
+		h.draw_rect(rect(g,-32.,Quay.BACK-.6,14.,Quay.JOIN),SHADOW)
 		h.draw_rect(rect(g,-25.48,-2.27,-16.53,1.38),Color("905365"))
+		for r in Quay.PARTS:
+			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("4c5773"))
+		for sx in Quay.STAIRS:
+			var r:=Quay.step_rect(sx)
+			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("c09965"))
 	for block in g.site.supports:
 		var a:Vector2=projected(g,block.position)
 		var b:Vector2=projected(g,block.end)

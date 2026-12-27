@@ -1,8 +1,9 @@
 extends RefCounted
 ## Save facts only. All map and inventory consequences are derived from these facts.
 enum Stage { PORT, HIRED, SALVAGED, LIT, HOME }
-const PATH := "user://journey-tide.json"
-const LEGACY_PATH := "user://journey.json"
+const PATH := "user://journey-night.json"
+const LEGACY_PATH := "user://journey-tide.json"
+const EARLY_PATH := "user://journey.json"
 var stage := Stage.PORT
 var lamp := ""
 const Atlas = preload("res://core/atlas.gd")
@@ -20,6 +21,7 @@ var settlement:Habitat:
 var freight:=Freight.new()
 var log := Chronicle.new()
 var field := Field.new()
+var shift := preload("res://core/night_shift.gd").new()
 var zone := "port"
 var wet: bool:
 	get: return zone in Atlas.SURFACE
@@ -118,7 +120,7 @@ func objective() -> String:
 	if zone == "zero": return "返回西侧的迟星号" if log.done("reply") else log.next_step()
 	if wet:
 		if stage == Stage.HIRED:
-			return "沿栈桥或下层通道前往东侧旧舰"
+			return "去东岸旧渡船，打开应急箱"
 		if stage == Stage.SALVAGED:
 			return "选一处装灯    /    桥头或高台"
 		return "回到西侧的迟星号" if stage==3 else "北栈道往萤川林，东侧往滴水镇"
@@ -137,7 +139,7 @@ func objective() -> String:
 
 func facts() -> Dictionary:
 	return {
-		"version":2,"tracking":track,"kit":kit.facts(), "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
+		"version":3,"shift":shift.facts(),"tracking":track,"kit":kit.facts(), "habitat":base.facts(),"wild":wilderness.facts(),"freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -157,11 +159,11 @@ func save() -> void:
 
 
 func restore() -> bool:
-	return false if test_mode else Store.load_profile(self,PATH,LEGACY_PATH)
+	return false if test_mode else Store.load_profile(self,PATH,LEGACY_PATH,EARLY_PATH)
 
 
 func read_facts(data: Variant) -> bool:
-	if not data is Dictionary or not Field.number(data.get("version"),1.,2.) or floor(data.version)!=data.version:
+	if not data is Dictionary or not Field.number(data.get("version"),1.,3.) or floor(data.version)!=data.version:
 		return false
 	if typeof(data.get("stage")) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
@@ -197,6 +199,13 @@ func read_facts(data: Variant) -> bool:
 	if not land.read_facts(data.get("wild",{}),new_field):return false
 	var task=data.get("tracking","")
 	if not task is String or (task!="" and task not in Tracker.IDS):return false
+	var next_shift:=preload("res://core/night_shift.gd").new()
+	if data.version>=3:
+		if not next_shift.read_facts(data.get("shift"),new_field.seconds):return false
+		if next_shift.work>=0 and s<4:return false
+	else:
+		next_shift.last_rain=new_field.seconds
+	shift=next_shift
 	track=task
 	kit=gear
 	wilderness=land

@@ -21,7 +21,7 @@ static func height_at(x: float, z: float) -> float:
 
 static func build(h, evening: bool) -> void:
 	h.deck(-23., 0., 1.23, 18., 11.34)
-	h.railing(-31.92,0,-4.1,9,h.GOLD)
+	h.railing(-31.92,0,-4.1,8,h.GOLD)
 	h.railing(-32.,0,6.72,9,h.GOLD)
 	for x in range(-32,-14):
 		h.box(x,-2.6,6.74,.98,2.56,.48,h.STEEL if x%4==0 else h.DARK)

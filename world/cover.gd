@@ -35,6 +35,8 @@ func update(g,dt:float,immediate:bool)->void:
 		var canopy:bool=absf(d.x)<info[2]*.43+.19 and dy>-.04 and dy<info[3]-.11 and d.z>.03
 		if not canopy and sprite not in alpha:continue
 		var value:=move_toward(float(alpha.get(sprite,1.)),.23 if canopy else 1.,step)
+		if sprite.has_meta("projection"):
+			sprite.get_meta("projection").material_override.set_shader_parameter("opacity",value)
 		if value>=1.:
 			alpha.erase(sprite)
 			sprite.material_override=sprite.get_meta("solid")

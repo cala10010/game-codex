@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var salvage:=preload("res://core/salvage.gd").new()
 var lens:=preload("res://core/tidelens.gd").new()
 var tracker:=preload("res://core/tracker.gd").new()
 var accord:=preload("res://core/accord.gd").new()
@@ -45,12 +46,16 @@ var route_index := 0
 const Sound = preload("res://core/sound.gd")
 var overheard:=preload("res://core/overheard.gd").new()
 var transcript:Array=[]
+var blocking:=preload("res://core/blocking.gd").new()
 var journey := Quest.new()
 var sentry := Sentry.new()
 var hud := Overlay.new()
 var audio := Sound.new()
 var poi: Dictionary = {}
 var nearby := ""
+var targets:Array[String]=[]
+var picked:=""
+var picked_at:=Vector3.ZERO
 var target_id := ""
 var pages: Array = []
 var action := ""
@@ -138,11 +143,15 @@ func _load_site(zone: String) -> void:
 	if zone=="ark": sky.texture=preload("res://assets/convoy.png")
 	sky.region_rect = Atlas.photo(zone)
 	sky.material_override.set_shader_parameter("panorama",sky.texture)
+	sky.material_override.set_shader_parameter("orbital",zone=="port")
 	fixed_points=Places.points(zone,journey)
 	forage=Site.Frontier.resources() if zone=="wild" else Places.FORAGE[zone]
 	camp_nodes.clear()
 	_rebuild_camp()
 	rebuild_yard()
+	blocking.reset(self)
+	if zone in ["port","pump"]:
+		preload("res://actors/grounding.gd").install(self)
 	ecology.load_area(self)
 	encounters.spawn(self)
 	_camera(1., true)
@@ -210,7 +219,8 @@ func _camera(dt: float, snap: bool = false) -> void:
 	elif journey.zone=="bank" and zoom>=10.:
 		target.z=clampf(p.z-1.46,-4.,5.69)
 	elif journey.zone=="pump" and zoom>=10.:
-		target.z=clampf(p.z-1.05,-13.17,.93)
+		target.z=clampf(p.z-1.05,-13.17,18.82)
+		if p.z>4.1:target.z-=minf(1.,(p.z-4.1)*.83)
 		target.y=p.y*.74
 	elif journey.zone=="forest" and zoom>=10.:
 		target.z=clampf(p.z-1.12,-6.4,6.52)
@@ -218,15 +228,29 @@ func _camera(dt: float, snap: bool = false) -> void:
 	elif zoom < 10.:
 		target = p + Vector3(0, 0, -1.19)
 	elif journey.zone=="port":
-		target.x = lerpf(p.x*.44,p.x,smoothstep(1.9,11.65,-p.x))
+		target.x = lerpf(p.x*.44,p.x,maxf(smoothstep(1.9,11.65,-p.x),smoothstep(4.9,10.,p.x)))
+		var upper:=smoothstep(1.2,7.1,-p.z)
+		target.z = lerpf(target.z,clampf(p.z-1.15,-13.58,.94),upper)
+		target.y = p.y*.76
+		target.x = lerpf(target.x,p.x,upper)
 	elif journey.zone=="haven":
 		target.z = clampf(p.z-1.5,-6.38,1.27)
 		target.y = p.y*.76
-	var border := zoom * .887
+	var desired:=zoom
+	if panel=="chat":
+		desired=blocking.shot_size
+		target=blocking.anchor
+	if panel=="tuner":
+		desired=7.26
+		target=Vector3(10.31,.49,-.25)
+	if panel=="ignition":
+		desired=site.mechanism.frame()
+		target=site.mechanism.shot()
+	var border := desired * .887
 	target.x = clampf(target.x, span.x+border,span.y-border)
-	var rate := 1. if snap else 1. - exp(-dt * 6.)
+	var rate := 1. if snap else 1. - exp(-dt * (5.2 if panel=="chat" else 6.))
 	cam_target = cam_target.lerp(target, rate)
-	camera.size = lerpf(camera.size, zoom, rate)
+	camera.size = lerpf(camera.size, desired, rate)
 	$Lens/Focus.material.set_shader_parameter("wide_view", smoothstep(5.7, 12.5, camera.size))
 	# Snap the camera on its own projection plane so all static scenery
 	# travels in whole screen pixels. Actor movement and collisions stay smooth.
@@ -236,6 +260,7 @@ func _camera(dt: float, snap: bool = false) -> void:
 	frame.x = snappedf(frame.x,step)
 	frame.y = snappedf(frame.y,step)
 	camera.position = camera.basis * (frame + Vector3.BACK * 30.)
+	if journey.zone=="port":site.adjust_window(cam_target.z)
 	# The sky sits at fixed angular size and moves more slowly than the deck.
 	var wide := journey.zone in ["port","pump","dam"]
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
@@ -284,6 +309,7 @@ func _enter(wet: bool) -> void:
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	overheard.quiet(2.)
 	menu.focus=""
+	picked=""
 	tracker.clear()
 	watch.clear()
 	backcountry.reset()
@@ -409,10 +435,10 @@ func _update_targets() -> void:
 		target_id=""
 	elif journey.zone=="dam" and journey.log.done("guardian") and journey.log.done("recital") and journey.log.done("lift") and journey.log.done("convoy") and not journey.log.done("defense"):
 		target_id="dispatch_panel"
-	if journey.zone=="port" and hero.position.x < -12.:
+	if journey.zone=="port" and hero.position.x < -12. and hero.position.z >= -3.75:
 		target_id="stage" if journey.log.done("baili") and journey.log.done("lizi") else ("lizi" if journey.log.done("baili") else "baili")
 		if journey.log.done("show"): target_id="" if journey.log.done("air") else "xiaoye"
-	if journey.zone=="port" and journey.log.done("report") and not journey.log.done("farewell") and hero.position.x> -12.:
+	if journey.zone=="port" and journey.log.done("report") and not journey.log.done("farewell") and (hero.position.x> -12. or hero.position.z< -3.75):
 		target_id="captain" if not journey.log.done("convoy") or journey.log.done("defense") else "ship"
 	if journey.zone in ["summer","gate"]:target_id=accord.suggested(journey)
 	if journey.zone=="tower" and journey.log.done("report") and not journey.log.done("manifest"):target_id="ledger"
@@ -423,26 +449,43 @@ func _update_targets() -> void:
 	if menu.focus!="":
 		if menu.focus in poi: target_id=menu.focus
 		else: menu.focus=""
-	nearby=nearest_target(hero.position)
+	nearby=nearest_target(hero.position,true)
+	if picked!="" and picked in targets and picked_at.distance_to(hero.position)<.75:
+		nearby=picked
+	else:
+		picked=""
 
 
-func nearest_target(pos:Vector3)->String:
+func nearest_target(pos:Vector3,record:=false)->String:
+	if record:targets.clear()
 	var best:=INF
 	var found:=""
 	for key in poi:
 		var d:float=pos.distance_to(poi[key])
 		var reach := 1.13 if key in forage else 1.48
-		if key.begins_with("plot"): reach=.98
+		if key.begins_with("plot"):reach=.98
 		if key=="cat" and journey.freight.following:
 			d+=.46
 			reach=1.74
-		if d<reach and d<best:
+		if d>=reach:continue
+		if record:targets.append(key)
+		if key in forage:d+=.19
+		if d<best:
 			best=d
 			found=key
 	return found
 
 
+func select_next(dir:int)->void:
+	if targets.size()<2:return
+	picked=targets[posmod(targets.find(nearby)+dir,targets.size())]
+	picked_at=hero.position
+	nearby=picked
+	audio.chime("tick")
+
+
 func point_name(id: String) -> String:
+	if id=="river_stove" and not journey.shift.stove:return "旧炉架"
 	if id.begins_with("base_"): return journey.settlement.LABEL[journey.settlement.plots[id.substr(5)].kind]
 	if forage.has(id): return Places.SOURCE[forage[id][0]]
 	if id.begins_with("plot"): return journey.field.NAMES[journey.field.builds[id.substr(4)]]
@@ -454,10 +497,29 @@ func objective() -> String:
 	if menu.focus in poi:return "追踪    /    "+point_name(menu.focus)
 	if tracker.caption!="":return tracker.caption
 	if journey.zone=="dam" and target_id=="dispatch_panel":return "在东侧调度台点亮归航灯"
-	if journey.zone=="port" and hero.position.x < -12.:
+	if journey.zone=="port" and hero.position.x < -12. and hero.position.z >= -3.75:
 		return journey.log.theatre_step()
 	return journey.objective()
 
+
+
+func neighborhood() -> String:
+	var p:=hero.position
+	match journey.zone:
+		"port":
+			if p.z<Site.Quay.LANDING:return "夜航电台" if p.x < -11.36 else ("观景廊" if p.x> -5.68 else "空中连廊")
+			if p.z<Site.Quay.JOIN:return "西梯" if p.x< -6. else "观景廊入口"
+			if p.x< -12.:return "星灯小剧场"
+			if p.x< -4.38:return "阿禾面摊"
+		"pump":
+			if p.z>=Site.Strand.LANDING:return "芦湾小屋" if p.x<0. else "东岸苗圃"
+			if p.z>=Site.Strand.JOIN:return "芦湾石阶"
+			if p.z<Site.Intake.LANDING:return "旧滤池"
+			if p.z<Site.Intake.JOIN:return "滤池木梯"
+			if p.x>11.:return "搁浅的渡船"
+			if p.x < -10.:return "西岸停机坪"
+			if absf(p.x)<7.25:return "巡检栈道" if p.z< -.95 else ("泄洪渠" if p.z>=2.62 else "折叠桥")
+	return Atlas.PLACES[journey.zone][1]
 
 
 func _note(text: String) -> void:
@@ -473,6 +535,7 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if journey.shift.use(self,id):return
 	if id in lens.SITES:
 		lens.begin(self,id)
 		return
@@ -503,14 +566,12 @@ func _interact(id: String) -> void:
 			destination = Atlas.CHART[route_index]
 			panel = "travel"
 		"wreck":
-			if not journey.salvage():
-				_note("应急箱已经空了。")
-				return
-			audio.chime("found")
-			fixed_points=Places.points(journey.zone,journey)
-			_update_targets()
-			_dialog(Story.talk(id, journey), id)
+			salvage.begin(self)
+			return
 		"bridge", "roof":
+			if journey.stage<2:
+				_note("灯座是空的。东边那艘渡船上或许还有灯芯。")
+				return
 			if journey.lamp != "":
 				_note("这盏灯还亮着。" if journey.lamp == id else "只有一枚灯芯，另一处已经点亮。")
 				return
@@ -529,12 +590,12 @@ func _dialog(lines: Array, id: String) -> void:
 	pages = lines.duplicate(true)
 	action = id
 	panel = "chat"
+	blocking.begin(self)
 	nod_speaker()
 
 
 func nod_speaker()->void:
-	if not pages.is_empty() and pages[0][0] in cast:
-		cast[pages[0][0]].gesture=.51
+	blocking.beat(self)
 
 
 func _advance() -> void:
@@ -608,8 +669,12 @@ func _advance() -> void:
 		if journey.build(panel):
 			refresh_scenery()
 			sentry = Sentry.new()
-			_note("桥面已展开，可沿中央通道返回。" if panel == "bridge" else "雾里传来两声短笛。巡检艇看见灯了。")
-			audio.chime("found")
+			site.mechanism.flood(flood)
+			site.mechanism.start(self)
+			return
+	elif panel=="ignition":
+		site.mechanism.finish(self)
+		return
 	elif panel == "reset":
 		var test_mode := journey.test_mode
 		var last_save:=journey.serial
@@ -625,6 +690,7 @@ func _advance() -> void:
 		zoom = 12.5
 		_enter(false)
 	elif panel == "down":
+		journey.shift.soak=0.
 		journey.field.heat=85.
 		journey.field.food=maxf(50.,journey.field.food)
 		_visit(journey.zone,Vector2.INF,true)
@@ -640,6 +706,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		key = event.keycode
 	elif event is InputEventMouseButton and event.pressed:
+		if panel=="" and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			select_next(-1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if panel=="tidelens" and not lens.developed:lens.aim(event.position)
 			key = KEY_E if panel != "" or nearby != "" else KEY_J
@@ -662,6 +731,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_M:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
+		return
+	if panel=="shore":
+		journey.shift.key(self,key)
+		return
+	if panel=="tuner":
+		salvage.key(self,key)
+		return
+	if panel=="ignition":
+		if key in salvage.ACCEPT or key==KEY_ESCAPE:site.mechanism.finish(self)
 		return
 	if panel=="species" and key==KEY_F:
 		lens.album_page(journey,0)
@@ -695,6 +773,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if panel=="plan":
 		builder.edit(self,key)
+		return
+	if field_menu and key==KEY_B and journey.zone=="pump":
+		journey.shift.page(self)
 		return
 	if field_menu and key==KEY_B and journey.zone in ["bank","wild"]:
 		builder.enter(self)
@@ -732,6 +813,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key:
 		KEY_E, KEY_ENTER:
 			_interact(nearby)
+		KEY_Y:select_next(1)
 		KEY_P:toggle_pet()
 		KEY_Z:fieldcraft.use_quick(self)
 		KEY_X:fieldcraft.support(self)
@@ -774,7 +856,7 @@ func _sheltered() -> bool:
 	var p:=hero.position
 	if journey.zone=="wild" and p.distance_to(at(Site.Frontier.LOGS.wild_home))<3.5:return true
 	if journey.zone in ["bank","wild"]:return journey.settlement.protected_at(p)
-	if journey.zone=="pump": return (p.x < -11.6 and p.z<2.15) or (p.z < -13.7 and p.x > 1.)
+	if journey.zone=="pump": return journey.shift.inside(p) or (p.x < -11.6 and p.z<2.15) or (p.z < -13.7 and p.x > 1.)
 	if journey.zone=="forest" and p.x < -11.1 and (p.z < -6.11 or absf(p.z-3.2)<1.21): return true
 	if journey.zone=="ridge" and p.x < -9.1: return true
 	if journey.zone!="haven": return false
@@ -789,7 +871,10 @@ func _sheltered() -> bool:
 func environment(dt:float)->void:
 	var f=journey.field
 	f.insulated=journey.log.done("sightings")
-	if f.climate(dt,journey.zone,_sheltered()):
+	var protected:=_sheltered()
+	var damage:=f.climate(dt,journey.zone,protected)
+	journey.shift.update(self,dt,protected)
+	if damage:
 		_hurt(false)
 		_note("饥饿或失温    /    H 吃热饭，去树下、旅店或暖炉边保温")
 	var underground:=journey.zone in ["vault","sanctum"]
@@ -858,10 +943,14 @@ func _hurt(blockable:=true) -> void:
 
 
 func _physics_process(dt: float) -> void:
+	blocking.tick(self,dt)
+	if panel=="chat":_camera(dt)
 	if panel in ["","down"]:remains.update(dt)
 	if panel=="down":motion.update(self,dt)
 	if panel != "":
-		hero.moving = false
+		if panel!="chat" or blocking.step_to==Vector3.INF:hero.moving = false
+		if panel=="tuner":salvage.tick(self,dt)
+		if panel=="ignition":site.mechanism.tick(self,dt)
 		if panel=="tidelens":lens.update(self,dt)
 		if panel=="helm":nav.update(self,dt,_direction().z)
 		if panel == "flight":
@@ -902,19 +991,31 @@ func _physics_process(dt: float) -> void:
 	footfall+=walked
 	if footfall>=.55 and dash<=0.:
 		footfall=0.
-		if is_instance_valid(audio):audio.foley("step",.83 if on_planet else 1.25,-24.)
+		if is_instance_valid(audio):audio.tread(journey.zone, hero.position)
 	motion.update(self,dt)
 	encounters.update(self,dt)
 	watch.update(self,dt)
 	if panel!="":return
 	if journey.zone=="pump":
+		var previous_mode := sentry.mode
 		if drone and sentry.update(dt, drone, hero):
 			_hurt()
+		if drone and sentry.mode != previous_mode:
+			if sentry.mode == Sentry.Mode.LOCK: audio.chime("alert")
+			elif sentry.mode == Sentry.Mode.CHARGE: audio.foley("swing", .78)
+			elif sentry.mode == Sentry.Mode.COOL: audio.foley("relay", 1.15, -15.)
+		var last_level := flood
 		flood = fmod(anim_time, 7.)
-		if flood > 6. and absf(hero.position.x) < 2.35 and hero.position.z > 2.55 and invincible <= 0:
+		site.mechanism.flood(flood)
+		site.mechanism.sweep(anim_time)
+		if absf(hero.position.x)<8. and 1.<hero.position.z and hero.position.z<8.:
+			if flood>=4.92 and last_level<4.92:audio.foley("horn",1.25,-15.)
+			if flood>=5.74 and last_level<5.74:audio.foley("surge",1.,-9.)
+		if flood > 6. and absf(hero.position.x) < 2.35 and hero.position.z > 2.55 and hero.position.z<=Site.Strand.JOIN and invincible <= 0:
 			_hurt(false)
+			journey.shift.drench(self)
 			hero.position.x = -2.56 if hero.position.x < 0 else 2.56
-			_note("排水渠泄洪！等水退去，或用空格闪避。")
+			_note("被水冲湿了。H 吃饭回温，南岸小屋能烘干。")
 	if cat and journey.freight.following:
 		trail.advance(cat,hero,dt)
 	elif cat and cat.happy < 1.35:

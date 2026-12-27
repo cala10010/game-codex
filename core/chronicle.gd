@@ -157,16 +157,16 @@ func audio_step() -> String:
 	if done("air"):
 		return "节目已播出，再和小夜聊聊"
 	if not done("radio"):
-		return "到剧场左边找电台的小夜"
+		return "西梯上楼，去电台找小夜"
 	if not done("microphone"):
-		return "向面摊东边的知夏借录音机"
+		return "向电台右边的知夏借录音机"
 	if not done("rain_song"):
 		return "在滴水镇的雨水塔下录音"
 	if not answers.has("archive"):
 		return "把雨声交给知夏，商量剪辑"
 	if not done("show"):
 		return "完成星灯剧场的演出"
-	return "去剧场左侧找小夜播出节目"
+	return "到楼上电台找小夜播出节目"
 
 
 func mechanic_step() -> String:

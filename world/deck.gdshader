@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 #include "res://world/terrain.gdshaderinc"
 #include "res://world/lamplight.gdshaderinc"
 uniform bool rain;
+uniform sampler2D apron:source_color,filter_linear_mipmap,repeat_disable;
 uniform int location = 0;
 uniform float sun = 1.;
 uniform float drizzle = 1.;
@@ -56,12 +57,58 @@ void fragment(){
   float cafe=length((p-vec2(-6.72,-.49))/vec2(3.,1.76));
   color*=1.-.81*(1.-smoothstep(.42,1.1,ship))-.72*(1.-smoothstep(.57,1.1,cafe));
  }
- if(location==0 && p.x < -10.) {
-  vec2 b = p-vec2(-21., .9);
-  color=mix(color,vec3(.22,.13,.19)+.11*vec3(.4,.58,1.)*streak(b,vec2(4.,3.)),smoothstep(10.,15.,-p.x));
-  color+=vec3(.73,.31,.08)*rough*streak(b-vec2(0.,.5),vec2(3.8,2.7));
-  color+=vec3(.9,.33,.11)*rough*streak(t-vec2(-14.,-.4),vec2(1.1,4.6));
-  if(abs(length(b/vec2(1.,1.8))-2.9)<.035)color=vec3(.93,.64,.33);
+ if(location==0){
+  if(p.y < -4.48){
+   vec3 planks=surface(p/vec2(7.44,5.65)+vec2(.12,.27),vec2(1.,0.),1.58);
+   float rim=1.-smoothstep(-16.52,-14.,p.y);
+   color=planks*vec3(.56,.58,.78)+vec3(.02,.036,.09);
+   color+=vec3(.046,.152,.32)*pow(rim,1.7);
+   color+=vec3(.34,.14,.036)*streak(t-vec2(-17.26,-13.91),vec2(2.78,2.37));
+   color+=vec3(.25,.125,.011)*streak(t-vec2(3.2,-11.98),vec2(1.32,3.1));
+   color+=vec3(.057,.155,.27)*streak(t-vec2(-6.51,-13.45),vec2(2.73,1.61));
+   grain=.50;
+  }else if (p.x < -14.){
+   vec3 floorboards=surface(p/vec2(7.35,6.7),vec2(1.,0.),1.58);
+   color=floorboards*vec3(.54,.46,.58)+vec3(.05,.018,.066);
+   color+=vec3(.73,.31,.08)*rough*streak(t-vec2(-21.,.6),vec2(3.8,2.7));
+   color+=vec3(.82,.29,.11)*rough*streak(t-vec2(-14.,-.4),vec2(1.1,4.6));
+   grain=.5;
+  }else{
+   // One continuous hand-laid apron. Pin the timber panel to the kitchen
+   // and the stencilled circle to its actual landing gear.
+   float u = p.x < -6.76 ? mix(.01,.319,(p.x+14.)/7.24) : (p.x<6.71 ? mix(.319,.776,(p.x+6.76)/13.47) : mix(.776,.995,(p.x-6.71)/7.29));
+   vec3 plates=textureLod(apron,vec2(u,(p.y+4.44)/11.34),.47).rgb;
+   vec2 q=t-vec2(-6.69,1.16);
+   vec3 indirect=vec3(.71,.81,.96)+.31*vec3(.42,.74,1.)*streak(p+vec2(0.,2.51),vec2(4.1,5.55));
+   color=plates*indirect;
+   color+=plates*(.023*wave*rough+.054*(grain-.48));
+   color+=vec3(.075,.15,.32)*streak(t-vec2(.11,-2.33),vec2(1.42,4.49))*.66;
+   color+=vec3(.32,.13,.044)*streak(q,vec2(2.32,2.67));
+   color+=vec3(.57,.325,.16)*rough*(streak(q-vec2(1.02,.87),vec2(.49,2.17))+streak(q-vec2(-1.1,1.04),vec2(.36,2.63)));
+   color+=vec3(.028,.27,.61)*rough*streak(t-vec2(6.73,1.35),vec2(1.14,3.2));
+   color+=vec3(.03,.24,.49)*rough*streak(t-vec2(3.27,1.26),vec2(.32,2.24));
+   color+=vec3(.35,.16,.045)*rough*streak(t-vec2(-3.91,.86),vec2(.53,1.45));
+   float ship=length((p-vec2(6.5,-.5))/vec2(4.,2.02));
+   float cafe=length((p-vec2(-6.67,-.42))/vec2(3.,1.77));
+   color*=1.-.77*(1.-smoothstep(.35,1.17,ship))-.64*(1.-smoothstep(.56,1.2,cafe));
+   color*=1.-.21*(1.-smoothstep(.26,1.,length((p-vec2(-3.42,-.28))/vec2(2.,1.21))));
+   grain=clamp(.47+.18*(luma(plates)-.24),.22,.68);
+  }
+ }
+ if(location==1){
+  vec2 uv=vec2((p.x+20.)/40.,(p.y+4.7)/11.4);
+  vec3 concrete=textureLod(apron,uv,.42).rgb;
+  vec2 trim=vec2(.63,2.51);
+  vec3 reflection=vec3(.047,.27,.29)*streak(t-vec2(-1.26,-2.82),vec2(2.33,2.95));
+  reflection+=vec3(.034,.24,.21)*streak(t-vec2(7.64,.41),trim);
+  reflection+=vec3(.06,.37,.37)*streak(t-vec2(-7.62,2.61),trim);
+  reflection+=vec3(.69,.39,.067)*streak(t-vec2(15.49,.37),vec2(.89,2.78));
+  float cloud=.8+.19*sin(.73*sin(p.x*.41)+p.x*.66+.64*p.y+.21*sin(TIME*.46));
+  color=concrete*vec3(.79,.94,1.)*cloud+reflection*(.47+.04*wave)+vec3(.016,.052,.063);
+  float hull=length((p-vec2(14.74,-.62))/vec2(3.65,1.72));
+  float ship=length((p-vec2(-15.34,-1.95))/vec2(4.1,1.71));
+  color*=1.-.73*(1.-smoothstep(.44,1.16,ship))-.71*(1.-smoothstep(.28,1.19,hull));
+  grain=.50+clamp(.006*wave+(luma(concrete)-.34)*.27,-.15,.15);
  }
  if(location==2){
   vec3 timber=surface(p/vec2(6.7,4.58),vec2(1.,0.),1.38);
@@ -143,6 +190,7 @@ void fragment(){
   color+=vec3(.26,.148,.236)*streak(p-vec2(10.,.15),vec2(1.25,3.26));
  }
  float finish = mix(.34,1.61,grain);
+ if(location==0)pool *= vec3(.58,.59,.62);
  if(location==4) finish=mix(.98,finish,.64);
  vec3 indirect=pool*(.16+.088*rough);
  ALBEDO=edge*(color+indirect)*finish*m+vec3(.012,.022,.036);

@@ -13,6 +13,8 @@ const PEARL := Color("fff9eb")
 const MUTED := Color("b5cddc")
 const INK := Color("081324ee")
 var game
+const Work=preload("res://ui/salvage.gd")
+var objects:=preload("res://ui/objects.gd").new()
 var portrait := TextureRect.new()
 var t := 0.
 var last_person := ""
@@ -43,6 +45,7 @@ func _ready() -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.material = ShaderMaterial.new()
 	portrait.material.shader = preload("res://ui/portrait.gdshader")
+	add_child(objects)
 	add_child(portrait)
 	add_child(Fleet.new())
 	add_child(preload("res://ui/blueprint.gd").new())
@@ -57,6 +60,8 @@ func _process(dt: float) -> void:
 	if speaker != last_person:
 		last_person = speaker
 		_show_portrait(speaker)
+	if portrait.visible and game.panel=="chat":
+		portrait.position.y=810.-portrait.size.y+roundf(13.*pow(1.-minf(1.,game.blocking.spoken*7.1),2.))
 
 
 func _show_portrait(person: String) -> void:
@@ -83,7 +88,9 @@ func _show_portrait(person: String) -> void:
 		return
 	var tex_height: float = portrait.texture.get_height()
 	portrait.material.set_shader_parameter("step_size", maxf(1., tex_height / 205.))
-	portrait.position = Vector2(43, 810 - portrait.size.y)
+	if person=="hero":portrait.flip_h=not portrait.flip_h
+	portrait.size*=.933
+	portrait.position=Vector2(1412.-portrait.size.x if person=="hero" else 13.,810.-portrait.size.y)
 
 
 func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void:
@@ -94,6 +101,7 @@ func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void
 
 
 func _draw() -> void:
+	objects.start()
 	if not game or not game.hero:
 		return
 	if game.panel in ["tidelens","album"]:
@@ -101,6 +109,18 @@ func _draw() -> void:
 		return
 	Effects.weather(self,game)
 	draw_texture_rect(vignette, Rect2(0, 0, 1440, 810), false)
+	if game.panel=="shore":
+		preload("res://ui/shore.gd").panel(self,game)
+		return
+	if game.panel=="tuner":
+		Work.bench(self,game)
+		return
+	if game.panel=="ignition":
+		Work.cut(self,game)
+		return
+	if game.panel in ["bridge","roof"]:
+		Work.choice(self,game)
+		return
 	if game.panel in ["flight","helm"]:
 		Fleet.background(self,game)
 		return
@@ -131,10 +151,10 @@ func _draw() -> void:
 	if game.cinematic:
 		return
 	draw_texture_rect(grad, Rect2(0, 0, 1440, 172), false, Color(.016, .037, .09, .81))
-	draw_texture_rect(grad, Rect2(0, 810, 1440, -123), false, Color(.008, .03, .067, .95))
+	draw_texture_rect(grad, Rect2(0, 810, 1440, -96), false, Color(.008, .03, .067, .95))
 	_txt(Vector2(46, 44), game.Atlas.PLACES[game.journey.zone][2], 15, ICE)
 	_txt(Vector2(44, 86), game.Atlas.PLACES[game.journey.zone][0], 33)
-	_txt(Vector2(56+34*game.Atlas.PLACES[game.journey.zone][0].length(), 84), "星灯小剧场" if game.journey.zone=="port" and game.hero.position.x < -12. else game.Atlas.PLACES[game.journey.zone][1], 19, MUTED)
+	_txt(Vector2(56+34*game.Atlas.PLACES[game.journey.zone][0].length(), 84), game.neighborhood(), 19, MUTED)
 	var width := FONT.get_string_size(game.objective(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 	var tx := 1393. - width
 	_txt(Vector2(tx, 62), game.objective(), 21)
@@ -142,9 +162,10 @@ func _draw() -> void:
 	if game.on_planet:
 		Effects.status(self,game)
 	else:
-		_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",18)
-	_txt(Vector2(770,773),"I 背包    R 改装    B 建造    V 地图    N 星图    Tab 日志    F1 帮助    Esc 菜单",18,MUTED)
-	if game.target_id != "":
+		if game.journey.stage==0 or game.anim_time<6.:
+			_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",17)
+	_txt(Vector2(1097,773),"V  地图      Tab  日志      F1  手册      Esc  菜单",16,MUTED)
+	if game.target_id != "" and game.target_id != game.nearby:
 		_marker(game.target_id)
 	var lens_index:int=game.lens.ZONES.find(game.journey.zone)
 	if lens_index>=0 and not game.watch.active:
@@ -154,7 +175,7 @@ func _draw() -> void:
 			if Rect2(112,240,1216,397).has_point(marker):
 				draw_rect(Rect2(marker-Vector2(64,23),Vector2(128,32)),INK)
 				_txt(marker,"水下相机",17,ICE,true)
-	if game.journey.zone=="pump" and game.journey.stage == 2:
+	if game.journey.zone=="pump" and game.journey.stage == 2 and game.nearby!="roof" and game.target_id!="roof":
 		_marker("roof")
 	var voice=game.overheard
 	if voice.who in game.cast and game.notice_life<=0 and not game.watch.active:
@@ -167,16 +188,19 @@ func _draw() -> void:
 			_txt(anchor,voice.text,18,PEARL,true)
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
-	if game.nearby != "" and game.notice_life <= 0 and (not game.watch.active or game.nearby=="repair"):
+	if game.nearby != "" and (not game.watch.active or game.nearby=="repair"):
 		var who: String = game.nearby
 		var verb:String=Story.ACTIONS.get(who,"交谈")
 		if who in game.forage: verb="采集"
+		if who=="river_stove":verb="烹饪" if game.journey.shift.stove else "修复"
+		if who=="wreck" and game.journey.stage>1:verb="查看"
 		if who in Places.LINKS: verb="前往"
 		if who.begins_with("plot") or who.begins_with("base_"): verb="管理"
 		var text:String=verb+"  "+game.point_name(who)
+		if game.targets.size()>1:text+="    Y  切换"
 		var p := _pos(game.hero.position) + Vector2(0, 55)
 		p.x = clampf(p.x, 145, 1295)
-		p.y = minf(p.y, 713)
+		p.y = minf(p.y, 625. if game.notice_life>0. else 698.)
 		var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 74
 		draw_rect(Rect2(p.x - w / 2, p.y - 27, w, 40), INK)
 		draw_rect(Rect2(p.x - w / 2 + 8, p.y - 21, 28, 28), GOLD)
@@ -231,24 +255,7 @@ func _marker(id: String) -> void:
 
 
 func _chat() -> void:
-	var s: String = game.pages[0][0]
-	var x := 477. if portrait.visible else 168.
-	draw_texture_rect(grad, Rect2(0, 810, 1440, -457), false, Color(.007, .022, .063, .94))
-	draw_rect(Rect2(0, 569, 1440, 241), Color("071326ef"))
-	draw_line(Vector2(0, 569), Vector2(1440, 569), Color("daae70"), 2.)
-	_txt(Vector2(x, 623), Story.NAME.get(s, s), 28, GOLD)
-	var typeset:=preload("res://ui/typeset.gd")
-	var font_size:=24
-	var lines:=typeset.lines(game.pages[0][1],int(1360-x),font_size)
-	while lines.size()>3 and font_size>20:
-		font_size-=1
-		lines=typeset.lines(game.pages[0][1],int(1360-x),font_size)
-	var dy:=mini(37,floori(111./maxi(1,lines.size()-1)))
-	for i in range(lines.size()):
-		_txt(Vector2(x,674+i*dy),lines[i],font_size)
-	if not game.transcript.is_empty():_txt(Vector2(1057,778),"↑   上一句",18,MUTED)
-	_txt(Vector2(1190, 778), "E   继续" if game.pages.size() > 1 else "E   收起", 18, MUTED)
-	_diamond(Vector2(1298, 771 + sin(t * 3) * 3), 6, GOLD)
+	preload("res://ui/conversation.gd").draw(self,game)
 
 
 func _modal() -> void:
@@ -259,14 +266,6 @@ func _modal() -> void:
 	var tip := "E   确认          Esc   取消"
 	var q = game.journey
 	match game.panel:
-		"bridge", "roof":
-			heading = "给断桥供电" if game.panel == "bridge" else "点亮高台天线"
-			subtitle = "安装引航灯    /    灯芯 × 1    合金 × 2"
-			msg = (
-				("展开折叠桥，永久开通近路。巡检艇将改停邻港。" if game.panel == "bridge" else "给巡检艇指路，让乔音今晚回家。断桥将保持关闭。")
-				+ "\n只有一枚灯芯，安装后无法改动。"
-			)
-			tip = "E   安装          Esc   先看看别处"
 		"pause":
 			heading = "暂歇"
 			subtitle = "星海拓荒     /     灯塔七号"
@@ -366,20 +365,9 @@ func _combat() -> void:
 		if not game.cinematic and (game.sentry.mode != 0 or game.sentry.hp < 3):
 			draw_rect(Rect2(a.x - 31, a.y - camera_scale()*1.86, 62, 5), INK)
 			draw_rect(Rect2(a.x - 30, a.y - camera_scale()*1.86+1., 20 * game.sentry.hp, 3), Color("ff7853"))
-	if game.flood > 4.48:
-		var corner := _pos(Vector3(-2.35, 0, 2.52))
-		var other := _pos(Vector3(2.35, 0, 6.12))
-		draw_rect(
-			Rect2(corner, other - corner),
-			Color(1., .53, .22, .22) if game.flood < 6. else Color(.16, .84, 1., .69)
-		)
-		_txt(
-			corner + Vector2((other.x - corner.x) / 2, 38),
-			"泄洪预警" if game.flood < 6. else "泄洪中",
-			19,
-			PEARL,
-			true
-		)
+	if game.flood > 4.48 and game.journey.zone=="pump" and not game.cinematic:
+		var alert:=_pos(Vector3(0,.29,2.54))
+		_txt(alert,"泄洪   %.1f 秒"%maxf(.0,6.-game.flood) if game.flood < 6. else "水闸已开",17,GOLD,true)
 
 
 func camera_scale() -> float:

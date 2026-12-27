@@ -44,7 +44,7 @@ func update(g,dt:float)->void:
 			if q.lamp=="roof" and not q.log.done("late_meal"):
 				offer(g,"stool",[["ahe","凳子翻过来坐，刚擦过。"],["pilot","你怎么不早说！"]])
 			if queue.is_empty() and q.lamp=="" and q.pet:
-				offer(g,"cat",[["aya","谁把我那卷胶带拿走了？"],["zhixia","……它还粘在猫尾巴上。"]])
+				offer(g,"cat",[["aya","谁把我那卷胶带拿走了？"],["ahe","你看螺帽那条尾巴。"]])
 			if queue.is_empty() and q.stage==0:
 				offer(g,"radio",[["aya","乔音？听得见吗？"]])
 			if queue.is_empty() and not q.log.done("show"):

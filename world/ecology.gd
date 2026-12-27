@@ -58,7 +58,7 @@ func load_area(g)->void:
 	var homes:Array={
 		"forest":[Vector2(-9.1,2.44),Vector2(4.7,-5.),Vector2(-14.19,-7.24),Vector2(13.33,5.97)],
 		"haven":[Vector2(-4.12,-.24),Vector2(-7.92,4.69)],
-		"dam":[Vector2(-9.83,3.4)],"pump":[Vector2(-4.74,4.41)]
+		"dam":[Vector2(-9.83,3.4)],"pump":[Vector2(-4.74,4.41),Vector2(-3.92,18.14),Vector2(4.37,12.48)]
 	}.get(g.journey.zone,[])
 	for home in homes: spawn_frog(g,home)
 	fauna.load_area(g)

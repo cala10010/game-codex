@@ -10,10 +10,10 @@ const CAST = {
 	"ark":{"mia":Vector2(-4.16,3.42),"clock":Vector2(7.71,1.12),"singer":Vector2(2.12,2.11)},
 	"port":{
 		"aya":Vector2(-3.42,1.42),"ahe":Vector2(-7.95,1.37),"cat":Vector2(.25,2.84),
-		"lin":Vector2(1.41,-1.35),"su":Vector2(-.51,-1.63),"tang":Vector2(-2.88,-1.35),
-		"mian":Vector2(4.01,4.18),"captain":Vector2(8.42,2.35),"baili":Vector2(-22.40,.02),
-		"lizi":Vector2(-19.60,.02),"xiaoye":Vector2(-25.99,1.13),"yun":Vector2(-14.,.87),
-		"zhixia":Vector2(-5.16,4.62)
+		"lin":Vector2(-2.27,-12.71),"su":Vector2(-.23,-13.56),"tang":Vector2(2.39,-11.14),
+		"mian":Vector2(5.67,3.5),"captain":Vector2(8.34,1.46),"baili":Vector2(-22.40,.02),
+		"lizi":Vector2(-19.60,.02),"xiaoye":Vector2(-18.21,-13.95),"yun":Vector2(-14.,.87),
+		"zhixia":Vector2(-13.46,-13.63)
 	},
 	"pump":{},
 	"haven":{"ferryman":Vector2(-9.48,-4.41),"sana":Vector2(-1.26,-4.4)},
@@ -36,7 +36,9 @@ const GATES = {
 		"to_ridge":Vector2(15.13,-9.72)},
 	"ridge":{"ridge_wild":Vector2(12.7,5.04),"from_ridge":Vector2(-12.,2.62),"ruin":Vector2(6.84,-.8),"sprout":Vector2(11.13,3.31)},
 	"port":{"ship":Vector2(4.63,1.38),"stage":Vector2(-21.,.83),"notice":Vector2(-10.23,1.4)},
-	"pump":{"intake_book":Vector2(2.7,-14.71),"to_forest":Vector2(-9.27,-2.84),"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
+	"pump":{"river_hut":Vector2(-7.29,14.12),"river_stove":Vector2(-4.75,14.94),
+		"rain_tank":Vector2(10.27,14.85),"steps_garden":Vector2(6.85,12.21),
+		"intake_book":Vector2(2.7,-14.71),"to_forest":Vector2(-9.27,-2.84),"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
 		"to_haven":Vector2(18.3,2.23)},
 	"haven":{"to_bank":Vector2(7.29,5.25),"town_forest":Vector2(-13.85,-4.07),"to_pump":Vector2(-12.5,1.47),"to_dam":Vector2(12.84,3.12),
 		"lift":Vector2(9.18,1.99),"rainwell":Vector2(7.1,-4.65),"supply":Vector2(-11.34,-4.77),
@@ -66,9 +68,13 @@ const FORAGE = {
 		"r3":["cache",Vector2(9.8,-2.58)],"r4":["crystal",Vector2(-4.32,-2.12)]},
 	"pump":{"p1":["scrap",Vector2(-8.9,1.25)],"p2":["cache",Vector2(-5.4,4.42)],
 		"p3":["reed",Vector2(-3.12,5.38)],"p4":["berry",Vector2(4.89,3.57)],
-		"p5":["reed",Vector2(7.97,-2.23)],"p6":["scrap",Vector2(15.6,4.31)],
+		"p5":["reed",Vector2(6.29,-3.09)],"p6":["scrap",Vector2(15.6,4.31)],
 		"p7":["bloom",Vector2(-1.4,-3.22)],"p8":["cache",Vector2(-4.66,-14.67)],
-		"p9":["reed",Vector2(5.41,-11.06)],"p10":["berry",Vector2(-6.31,-10.01)]},
+		"p9":["reed",Vector2(5.41,-11.06)],"p10":["berry",Vector2(-6.31,-10.01)],
+		"p11":["berry",Vector2(-11.69,17.33)],"p12":["reed",Vector2(-4.08,17.81)],
+		"p13":["scrap",Vector2(-12.43,11.27)],"p14":["cache",Vector2(-7.17,19.38)],
+		"p15":["berry",Vector2(4.35,13.68)],"p16":["bloom",Vector2(14.34,15.67)],
+		"p17":["reed",Vector2(4.72,18.51)],"p18":["scrap",Vector2(13.62,11.87)]},
 	"haven":{"t1":["reed",Vector2(-8.34,4.7)],"t2":["berry",Vector2(-10.6,4.32)],
 		"t3":["scrap",Vector2(.55,-4.38)],"t4":["cache",Vector2(5.54,1.4)],
 		"t5":["bloom",Vector2(-5.32,-7.66)],"t6":["berry",Vector2(11.98,-5.38)],
@@ -101,9 +107,9 @@ static func people(zone: String, q) -> Dictionary:
 	if zone == "port":
 		var here: bool = q.lamp==""
 		list["clock" if here else "eve"] = Vector2(-8.97,3.65)
-		list["courier" if here else "mia"] = Vector2(9.83,4.12)
+		list["courier" if here else "mia"] = Vector2(10.98,2.73)
 		if not here:
-			list.singer=Vector2(2.4,4.49)
+			list.singer=Vector2(-19.78,-10.09)
 			list.cat=Vector2(-4.61,2.65) if q.lamp=="roof" else Vector2(-2.52,1.73)
 		if q.lamp=="roof":
 			list.pilot=Vector2(-5.44,1.57)
@@ -126,7 +132,7 @@ static func points(zone:String, q) -> Dictionary:
 	if zone=="tower":list.ledger=Vector2(6.15,4.22)
 	if zone=="zero":list.gate_link=Vector2(11.92,2.55)
 	if zone=="haven" and q.log.done("writ"):list.arrival_book=Vector2(-7.25,-4.54)
-	if zone=="port" and q.log.done("empty_bowl"):list.spare_bowl=Vector2(-6.84,3.18)
+	if zone=="port" and q.log.done("empty_bowl"):list.spare_bowl=Vector2(-7.26,3.71)
 	if zone=="bank" and q.log.answers.get("mandate","")=="open":list.gate_harbor=Vector2(9.36,-5.74)
 	if zone=="pump" and q.stage>=2:
 		list["bridge"]=Vector2(7.78,.57)

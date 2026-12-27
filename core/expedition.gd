@@ -142,6 +142,7 @@ func eat(g) -> void:
 		return
 	if g.journey.log.done("kettle"): f.heat=minf(100.,f.heat+20.)
 	g.health=mini(g.health+3,f.max_hp())
+	g.audio.foley("bowl",1.12,-16.)
 	g._note("吃下热饭，恢复生命、饱腹和体温。")
 	g.audio.chime("leaf")
 	g.journey.save()

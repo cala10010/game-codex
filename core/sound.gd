@@ -1,11 +1,12 @@
 extends Node
-## Procedural station bells / rain. Cache the short generated samples.
+## Short, cached spot sounds over location-specific beds.
 var buffer: Dictionary = {}
 var bed := AudioStreamPlayer.new()
-var time_left := 1.
+var scene := preload("res://core/soundscape.gd").new()
 var planet := false
 var step := 0
-var pending: Array[Vector2] = []
+var hush := 0.
+var pending: Array[Vector3] = []
 var silent := false
 var location:=""
 var air:=0.
@@ -34,6 +35,7 @@ func _ready() -> void:
 	silent = get_parent().has_meta("check") or DisplayServer.get_name() == "headless"
 	if silent:
 		return
+	scene.setup(self)
 	var n := PackedByteArray()
 	n.resize(44100 * 2)
 	var last := 0.
@@ -63,9 +65,7 @@ func arrive(wet: bool) -> void:
 		bed.play()
 	else:
 		bed.stop()
-	chime("pump" if wet else "port")
 	step = 0
-	time_left = 2.
 
 
 func set_air(zone:String,rain:float)->void:
@@ -73,41 +73,29 @@ func set_air(zone:String,rain:float)->void:
 	location=zone
 	air=rain
 	if planet:
-		bed.volume_db=lerpf(-43.,-15.,rain)
+		bed.volume_db=lerpf(-54.,-24.,rain)
 		bed.pitch_scale=1.09 if zone=="forest" else (.69 if zone=="ridge" else 1.)
 
 func _process(delta: float) -> void:
 	if silent:
 		return
+	scene.update(get_parent(), delta)
+	hush = maxf(0., hush - delta)
 	for idx in range(pending.size() - 1, -1, -1):
 		pending[idx].x -= delta
 		if pending[idx].x <= 0.:
-			_play(pending[idx].y, -13., false)
+			_play(pending[idx].y, pending[idx].z)
 			pending.remove_at(idx)
-	time_left -= delta
-	if time_left < 0:
-		var note: float = [
-			146.83,
-			220.,
-			277.18,
-			329.63,
-			392.,
-			329.63,
-			246.94,
-			220.,
-			130.81,
-			196.,
-			246.94,
-			293.66,
-			329.63,
-			293.66,
-			246.94,
-			196.
-		][step % 16]
-		var pitch:float={"forest":.75,"ridge":.84,"zero":.56,"vault":.37,"tower":1.122,"haven":.95}.get(location,.5 if planet else 1.)
-		_play(note * pitch, -23., true)
-		step += 1
-		time_left = 2.81 if location in ["zero","vault"] else (2.1 if planet else 1.22)
+
+
+func tread(zone: String, at: Vector3) -> void:
+	if silent: return
+	var wet := zone == "pump" and at.z > 2.68 and at.z<6. and absf(at.x)<7.4
+	var dirt := zone in ["bank","forest","ridge","wild"] or (zone=="pump" and (at.z < -8. or at.z>10.))
+	var wood := (zone=="port" and at.x < -13.) or (zone=="pump" and (at.y > .06 or (at.z>6. and at.z<10.) or (absf(at.z-15.61)<1.31 and absf(at.x+.43)<2.68)))
+	var sound := "wade" if wet else ("plank" if wood else ("step" if dirt else "heel"))
+	step += 1
+	foley(sound, .96 if step % 2 else 1.045, -16. if wet else -18.)
 
 
 func foley(id:String,pitch:=1.,db:=-10.)->void:
@@ -124,21 +112,27 @@ func foley(id:String,pitch:=1.,db:=-10.)->void:
 func chime(id: String) -> void:
 	if silent:
 		return
+	if id=="ui" or id=="tick":
+		if hush <= 0.:
+			foley("paper" if id=="ui" else "switch", 1., -22. if id=="ui" else -18.)
+			hush = .07
+		return
+	var volume := -20. if id in ["leaf","found","travel","build"] else -15.
 	for i in range(TUNES[id].size()):
-		pending.append(Vector2(.132 * i, TUNES[id][i]))
+		pending.append(Vector3(.132 * i, TUNES[id][i], volume))
 
 
-func _play(frequency: float, db: float, long_note: bool) -> void:
-	var key := Vector2(frequency, float(long_note))
+func _play(frequency: float, db: float) -> void:
+	var key := frequency
 	if not buffer.has(key):
 		var bytes := PackedByteArray()
-		var count := 48510 if long_note else 7560
+		var count := 8350
 		bytes.resize(count * 2)
 		for i in range(count):
 			var t := float(i) / 22050.
 			var phase := t * frequency * TAU
 			var v := sin(phase) + .16 * sin(phase * 2.001) + .08 * sin(phase * 3.005)
-			var env := minf(1., t * (13. if long_note else 148.)) * exp(-t * (2.6 if long_note else 16.))
+			var env := minf(1., t * 125.) * exp(-t * 14.)
 			bytes.encode_s16(i * 2, int(v * env * 21500.))
 		buffer[key] = _sample(bytes)
 	var node := AudioStreamPlayer.new()

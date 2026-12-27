@@ -1,12 +1,18 @@
 # 星海拓荒 · 灯塔七号
 
-Godot 4.6 stable · 中文单机试玩版 0.2.3 · Windows / Linux x86_64
+Godot 4.6 stable · 中文单机试玩版 0.3.0 · Windows / Linux x86_64
 
 驾驶迟星号，找出一封沉睡了三百年的信要送给谁。弥雨星可着陆，九处地表和地下区域相通。还有灯塔七号、白塔中央站、零号观测站、洄游号与长夏号。共 15 个可进入场景。星图其余六颗星球目前提供档案。
 
 [换电脑继续开发](docs/handoff.md) · [全部策划档案](docs/README.md) · [初版 PDF](docs/starfall-gdd-v0.1.pdf) · [补充策划](docs/design-log.md) · [试玩攻略](docs/guide.md)
 
 [![泵站旧滤池 · v0.2.3 实机画面](docs/screens/123-water.png)](docs/river-plan.md)
+
+## 芦湾的夜班 · 0.3.0
+
+从面摊旁接起短波，开船去泵站。东岸的旧渡船上有一只应急箱，按 A、D 对齐两个铜扣，按 E 逐一拧开，也可以用 F 辅助。决定给桥头绞盘还是高台雾灯供电，回港后去面摊听听发生了什么。
+
+泵站往南有两道石阶。按 B 找芦湾小屋、温室、雨水罐和暖炉。多个物品靠在一起时，按 Y 或滚轮切换目标。回到七号，北面楼梯通往观景廊和夜航电台。见 [试玩路线](docs/guide.md)。
 
 ## 旧滤池的夜班饭盒 · 0.2.3
 
@@ -42,6 +48,6 @@ Godot 4.6 stable · 中文单机试玩版 0.2.3 · Windows / Linux x86_64
 
 ## 存档
 
-自动保存任务、已取得的材料、装备、天气时间、聚落和当前区域。读档从区域入口出发，战斗会重新开始。Windows 存档位于 `%APPDATA%\BeaconSeven`，Linux 默认在 `~/.local/share/BeaconSeven`。保留 journey-tide.json 与 journey-tide.json.bak。0.2.3 沿用 0.2.2 存档，切回旧版保存会丢失饭盒和夜宵两段对话记忆。首次运行 0.2.2 时，若没有新版存档，会读取此前的 journey.json 或有效备份，在新文件中继续游戏。旧版存档原样保留。此后两个版本的进度各自独立。升级前先关闭旧版。暂停菜单中 R 进入重开确认，Q 保存退出。
+自动保存任务、已取得的材料、装备、天气时间、聚落和当前区域。读档从区域入口出发，战斗会重新开始。Windows 存档位于 `%APPDATA%\BeaconSeven`，Linux 默认在 `~/.local/share/BeaconSeven`。新版使用 journey-night.json 和 journey-night.json.bak。第一次启动会先尝试从 journey-tide.json 导入，更早的版本读取 journey.json。原文件及其备份保留，旧版本与新版本各自继续。升级前先关闭旧版。暂停菜单中 R 进入重开确认，Q 保存退出。
 
 详见《试玩路线》。源码目录 docs 中另有初版策划和技术说明。

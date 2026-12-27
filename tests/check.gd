@@ -80,12 +80,18 @@ func test_all() -> void:
 		game._update_targets()
 		check(game.nearby == "wreck", "Salvage is reachable")
 		game._interact("wreck")
+		check(game.panel=="tuner" and game.journey.stage==1,"Manual salvage first")
+		for k in [KEY_D,KEY_D,KEY_E,KEY_A,KEY_A,KEY_E]:
+			game.salvage.key(game,k)
 		complete(game)
 		check(game.journey.stage == 2 and not game.journey.salvage(), "No duplicate materials")
 		game._interact(branch)
 		check(game.journey.lamp == "", "Preview is free")
 		game._advance()
 		check(game.journey.lamp == branch and game.journey.stage == 3, "Commit build")
+		check(game.panel=="ignition","Deployment")
+		game._advance()
+		check(game.panel=="","Skip deployment")
 		check(
 			game.site.can_stand(Vector3(0, 0, .8)) == (branch == "bridge"),
 			"Bridge visibility and collision"

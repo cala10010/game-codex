@@ -42,7 +42,30 @@ const Scale = preload("res://world/scale.gd")
 const FIXTURES = preload("res://assets/fixtures.png")
 const THEATRE = preload("res://assets/theatre.png")
 # Texture cutout and the last visible row. Store both to keep soles on the floor.
+const SHIFT = preload("res://assets/night_shift.png")
+const NIGHT_PIECES := ["tool_cart","radio","rescue","girder","hoist","wick"]
+const SHORE := preload("res://assets/shore_kit.png")
+const SHORE_PIECES := ["camera","lunch","ramen","case","logbook","dispatch"]
+const BOOTHS := preload("res://assets/booths.png")
+const SIGNAL := preload("res://assets/signal.png")
+const SIGNAL_PIECES := ["blackout","beacon","lever","clamp","traffic","thermos"]
+const CREEK := preload("res://assets/creek.png")
+const CREEK_PIECES := ["willow_rock","iris","lily","footrail","footboard","footedge"]
 const PIECES = {
+	"span":[Rect2(16,109,1742,397),496],"winch":[Rect2(11,576,1750,259),820],
+	"willow_rock":[Rect2(32,515,475,312),810],"iris":[Rect2(594,490,563,341),817],
+	"lily":[Rect2(1233,574,495,252),811],"footrail":[Rect2(49,56,1680,185),236],
+	"footboard":[Rect2(126,234,1526,158),392],"footedge":[Rect2(32,393,1712,86),462],
+	"blackout":[Rect2(95,2,336,504),495],"beacon":[Rect2(607,2,336,504),495],
+	"lever":[Rect2(1102,26,353,470),479],"clamp":[Rect2(3,616,501,314),915],
+	"traffic":[Rect2(629,515,270,495),1002],"thermos":[Rect2(1084,529,385,475),988],
+	"booth":[Rect2(22,26,845,811),816],"shelter":[Rect2(881,182,876,652),815],
+	"camera":[Rect2(121,26,291,466),480],"lunch":[Rect2(569,67,390,390),442],
+	"ramen":[Rect2(1071,13,400,447),449],"case":[Rect2(44,533,423,454),975],
+	"logbook":[Rect2(512,580,490,355),922],"dispatch":[Rect2(1032,524,480,473),986],
+	"tool_cart":[Rect2(35,20,439,453),461], "radio":[Rect2(562,3,395,464),451],
+	"rescue":[Rect2(1032,71,481,317),369], "girder":[Rect2(92,505,347,496),989],
+	"hoist":[Rect2(504,514,501,488),986], "wick":[Rect2(1124,506,311,506),996],
 	"villa":[Rect2(22,6,457,494),485],"citrus":[Rect2(546,10,438,488),486],
 	"parlor":[Rect2(1025,3,505,496),485],"fountain":[Rect2(19,516,471,493),993],
 	"telescope":[Rect2(564,513,416,496),993],"orrery":[Rect2(1077,525,406,481),989],
@@ -109,7 +132,7 @@ static func place(
 		sprite.material_override.set_shader_parameter("animate",.044 if id=="reed" else .017)
 	if id in ["moth","goldwing"]:
 		sprite.material_override.set_shader_parameter("animate",-.02)
-	if width>=1.43 and id not in ["moth","oracle","warden","crystal","resonator","ore","nursery","reed","flowers"]:
+	if width>=1.43 and id not in ["rescue","hoist","moth","oracle","warden","crystal","resonator","ore","nursery","reed","flowers"]:
 		sprite.add_to_group("foreground")
 	parent.add_child(sprite)
 	if footprint > 0.:
@@ -118,6 +141,12 @@ static func place(
 
 
 static func sheet_for(id: String) -> Texture2D:
+	if id in ["span","winch"]:return preload("res://assets/drawspan.png")
+	if id in ["booth","shelter"]:return BOOTHS
+	if id in CREEK_PIECES:return CREEK
+	if id in SIGNAL_PIECES:return SIGNAL
+	if id in SHORE_PIECES:return SHORE
+	if id in NIGHT_PIECES:return SHIFT
 	if id in ["villa","citrus","parlor","fountain","telescope","orrery"]:return preload("res://assets/solstice.png")
 	if id in ["maple","fungus","derrick","ore","glasshouse","dish"]:return preload("res://assets/uplands.png")
 	if id in ["turret","catcher","solar","hut","benchkit","nursery"]: return preload("res://assets/works.png")
@@ -147,3 +176,14 @@ static func shade(parent: Node3D, pos: Vector3, w: float, depth: float) -> void:
 	m.material_override = sh
 	m.position = pos + Vector3(-.03, .016, 0.)
 	parent.add_child(m)
+
+
+## Horizontal textured boards keep collision geometry independent of the
+## viewing angle. The authored fascia and back rail are upright separate parts.
+static func plank(parent:Node3D,id:String,pos:Vector3,span:Vector2,tint:=Color.WHITE)->Sprite3D:
+	var board:=place(parent,id,pos,span.x,tint,0.)
+	board.offset=Vector2.ZERO
+	board.rotation_degrees.x=-90.
+	board.scale.y=span.y/(board.pixel_size*board.region_rect.size.y)
+	board.remove_from_group("foreground")
+	return board

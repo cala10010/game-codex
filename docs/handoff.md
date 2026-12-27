@@ -24,12 +24,14 @@ git log -3 --oneline
 - 离开前，在 GitHub Desktop 检查改动、提交并点 **Push origin**。记录分支和最新提交。只有本机提交、没有推送时，另一台设备看不到改动。
 - 回来时，切到相同分支并点 **Fetch origin → Pull origin**。命令行可先 `git status -sb`，工作区干净时使用 `git pull --ff-only`。若出现分叉或本地改动，先保留各自的工作再合并。
 - 若使用工作分支，明确写出分支名并推到远端。不要在两个设备上同时改同一分支的同一文件。旧标签可供回看，最新的交接资料在主分支。
-- **开发进度和玩家存档分别保存。** 新版的 `journey-tide.json` 和 `journey-tide.json.bak` 位于本机，见[存档位置](../README.md#存档)。要迁移游戏进度，先关闭游戏，备份目标设备原档，再私下复制这两个文件。不要把个人存档上传到仓库。
+- **开发进度和玩家存档分别保存。** 新版的 `journey-night.json` 和 `journey-night.json.bak` 位于本机，见[存档位置](../README.md#存档)。要迁移游戏进度，先关闭游戏，备份目标设备原档，再私下复制这两个文件。不要把个人存档上传到仓库。
 - 同一 GitHub 仓库可以在不同客户端中打开。原对话是否可见由对话所在的产品、账号、工作区和客户端控制，Git 不同步聊天记录。
 
 ## 当前交接点
 
-- 当前版本 **v0.2.3 旧滤池的夜班饭盒**，主分支 main。[改造记录](river-plan.md)中区分了实机与概念图。先逐块验收，保留已有角色和任务。下一块优先做滴水镇小范围的码头与修理铺，先测回路、遮挡和居民日常。大河谷不作为近期工程量。
+- 当前版本 **v0.3.0 芦湾的夜班**，main。继续优先完善七号泊位和泵站。序章经 tests/movie.gd 的 --demo --movie --full 路径用按键跑通，覆盖借扳手、巡检机、打捞、雾灯、回港和旧信。新存档用 journey-night.json，导入早期版本时保留旧文件。
+- 重点文件为 world/quay.gd、strand.gd、machinery.gd，core/salvage.gd、night_shift.gd 和 ui/shore.gd。测试新增 tests/night.gd，含中断、物资、浇水过夜、救援、灯位和存档。重新导入后先跑 check，再跑 night、storage、intake、directions、routes、expansion、kit、balance、tidelens。每次改地图都要实测近邻互动，温室门口曾被采集物挡住。
+- 上一版本 **v0.2.3 旧滤池的夜班饭盒**，主分支 main。[改造记录](river-plan.md)中区分了实机与概念图。先逐块验收，保留已有角色和任务。下一块优先做滴水镇小范围的码头与修理铺，先测回路、遮挡和居民日常。大河谷不作为近期工程量。
 - 泵站见 world/intake.gd，角色闲聊见 core/overheard.gd。正式交谈按 ↑ 回看。新记忆使用 journal.memories，与旧任务标记分开。沿用 0.2.2 的存档路径，回退旧版写档不会保留两条新记忆。
 - Godot 4.6 已跑 check、intake、tidelens、storage、kit、balance、directions、expansion、routes，228 条路线通过。用图形环境检查 15 区，含面摊两个分支。近似灯光仍有穿透，部分地面有重复，NPC 暂无完整日程，Linux 导出包用模拟输入跑到序章 stage 4，Windows 未实机验证。
 - 上一版本 **v0.2.2 逆流的星光**，主分支 main。新增三处水下观察点、最佳影像相册、伊芙回访、精准格挡潮纹和冲撞提示。玩家可随时按 O → F → E 开始追踪。详见 [攻略](guide.md)。
