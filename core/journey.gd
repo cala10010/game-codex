@@ -9,6 +9,8 @@ const Field = preload("res://core/field.gd")
 const Chronicle = preload("res://core/chronicle.gd")
 const Freight=preload("res://core/freight.gd")
 const Encore=preload("res://core/encore.gd")
+const Habitat=preload("res://core/habitat.gd")
+var base:=Habitat.new()
 var freight:=Freight.new()
 var log := Chronicle.new()
 var field := Field.new()
@@ -66,6 +68,11 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone=="bank":
+		if not base.first_kit:return "领取西侧补给箱里的建材"
+		if base.plots.is_empty():return "按 B 选择地块，建造第一座设施"
+		if not base.powered():return "电力不足，建造日光电池板"
+		return "南滩营地    /    B 建设，东侧可值守"
 	if zone=="ark":
 		if log.done("tea_party") and not log.done("date"): return "去东侧观景座赴约"
 		if not log.done("snack"):return "到烤鱼铺给螺帽带份礼物"
@@ -105,7 +112,7 @@ func objective() -> String:
 
 func facts() -> Dictionary:
 	return {
-		"version": 2, "freight":freight.facts(),
+		"version":2, "habitat":base.facts(),"freight":freight.facts(),
 		"zone":zone, "field":field.facts(),"journal":log.facts(),
 		"rocket": rocket,
 		"boat": boat,
@@ -172,6 +179,9 @@ func read_facts(data: Variant) -> bool:
 	if area == "zero" and not journal.done("address"): return false
 	if area in ["tower","ark"] and s<4:return false
 	if new_freight.following and not journal.done("cat_trip"):return false
+	var new_base:=Habitat.new()
+	if not new_base.read_facts(data.get("habitat",{}),new_field):return false
+	base=new_base
 	freight=new_freight
 	log = journal
 	field = new_field

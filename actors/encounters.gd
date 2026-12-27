@@ -12,9 +12,15 @@ var hits: Array=[]
 var beams: Array=[]
 var energy:=100.
 var gun_cool:=0.
+var combo:=0
+var combo_time:=0.
+var overdrive:=0.
 
 func spawn(g)->void:
 	mobs.clear()
+	combo=0
+	combo_time=0.
+	overdrive=0.
 	shots.clear()
 	beams.clear()
 	hits.clear()
@@ -35,16 +41,20 @@ func add(g,id:String,where:Vector2)->void:
 	var root:=Node3D.new()
 	g.site.add_child(root)
 	root.position=g.at(where)
-	var size:=3.14 if boss else 1.33
-	var mon:=Props.place(root,"warden" if boss else "moth",Vector3.ZERO,size,Color.WHITE,0.)
+	var kind:String={"guardian":"warden","ram":"ram","jelly":"jelly","oracle":"oracle"}.get(id,"moth")
+	var size:float={"warden":3.14,"ram":1.69,"jelly":1.23,"oracle":3.98}.get(kind,1.33)
+	var mon:=Props.place(root,kind,Vector3.ZERO,size,Color.WHITE,0.)
 	Props.shade(root,Vector3.ZERO,size*1.07,.84 if boss else .43)
-	var hp:=WARDEN_HP if boss else 4
+	var hp:int={"warden":WARDEN_HP,"jelly":3,"ram":4,"oracle":23}.get(kind,4)
 	mobs.append({"body":root,"sprite":mon,"id":id,"home":root.position,"hp":hp,"max":hp,
-		"boss":boss,"windup":0.,"hit":0.,"timer":1.4,"target":root.position,"phase":0,
+		"boss":boss,"rush":0.,"origin":root.position,"windup":0.,"hit":0.,"timer":1.4,"target":root.position,"phase":0,
 		"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
 
 func update(g,dt:float)->void:
-	energy=minf(100.,energy+dt*14.7)
+	combo_time=maxf(0.,combo_time-dt)
+	if combo_time<=0.:combo=0
+	overdrive=maxf(0.,overdrive-dt)
+	energy=minf(100.,energy+dt*(14.7+mini(3,g.journey.base.active("benchkit"))*4.45))
 	gun_cool=maxf(0.,gun_cool-dt)
 	for group in [hits,beams]:
 		for i in range(group.size()-1,-1,-1):
@@ -55,7 +65,14 @@ func update(g,dt:float)->void:
 		shot.pos+=shot.velocity*dt
 		shot.life-=dt
 		if flat(shot.pos,g.hero.position)<.48:
-			g._hurt()
+			if g.dash>0.:
+				energy=minf(100.,energy+18.)
+				overdrive=2.4
+				g.audio.chime("leaf")
+			else:g._hurt()
+			shots.remove_at(i)
+		elif shot.get("light",false) and g.watch.active and flat(shot.pos,g.watch.target)<.8:
+			g.watch.hp=maxi(0,g.watch.hp-1)
 			shots.remove_at(i)
 		elif shot.life<=0.: shots.remove_at(i)
 	for mon in mobs:
@@ -64,6 +81,9 @@ func update(g,dt:float)->void:
 		mon.hit=maxf(0.,mon.hit-dt)
 		mon.timer=maxf(0.,mon.timer-dt)
 		mon.phase_time+=dt
+		if mon.id in ["ram","jelly"]:
+			g.watch.act(g,mon,dt)
+			continue
 		var in_range:bool=distance<(9.15 if mon.boss else 6.45)
 		mon.awake=in_range or mon.hp<mon.max
 		var idle:float=sin(mon.phase_time*(2.7 if mon.boss else 5.44))
@@ -136,11 +156,26 @@ func closest(g, radius:float)->Dictionary:
 			target=mon
 	return target
 
-func hit(g,mon:Dictionary,amount:int)->void:
+func slash(g)->void:
+	var enemy:=closest(g,2.34)
+	if enemy.is_empty():return
+	combo=combo%3+1
+	combo_time=.92
+	energy=minf(100.,energy+7.)
+	var strength:=2 if combo==3 or overdrive>0. else 1
+	hit(g,enemy,strength)
+	if combo==3:
+		hits.append({"pos":g.hero.position,"life":.32,"type":"combo"})
+		for extra in mobs.duplicate():
+			if extra!=enemy and flat(extra.body.position,g.hero.position)<2.64:
+				hit(g,extra,1,false)
+
+func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
 	var p:Vector3=mon.body.position
 	var dx:float=p.x-g.hero.position.x
-	if absf(dx)>.01: g.strike_dir=signf(dx)
-	g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
+	if turn:
+		if absf(dx)>.01:g.strike_dir=signf(dx)
+		g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
 	hits.append({"pos":p+Vector3.UP*1.22,"life":.34,"type":"hit"})
 	if mon.id=="drone":
 		g.drone.flash=.17
@@ -157,7 +192,12 @@ func hit(g,mon:Dictionary,amount:int)->void:
 	mon.hit=.13
 	mon.hp-=amount
 	if mon.hp>0: return
-	if mon.boss:
+	if mon.id in ["ram","jelly"]:
+		mon.body.queue_free()
+		mobs.erase(mon)
+		energy=minf(100.,energy+13.)
+		g.audio.chime("leaf")
+	elif mon.boss:
 		stop_guardian(g,false)
 	else:
 		g.journey.log.mark(mon.id)

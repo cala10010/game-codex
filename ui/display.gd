@@ -98,6 +98,9 @@ func _draw() -> void:
 	if game.panel in ["flight","helm"]:
 		Fleet.background(self,game)
 		return
+	if game.panel=="plan":
+		preload("res://ui/layout.gd").grid(self,game)
+		return
 	if game.panel == "chat":
 		_chat()
 		return
@@ -128,12 +131,12 @@ func _draw() -> void:
 		_marker("roof")
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
-	if game.nearby != "" and game.notice_life <= 0:
+	if game.nearby != "" and game.notice_life <= 0 and (not game.watch.active or game.nearby=="repair"):
 		var who: String = game.nearby
 		var verb:String=Story.ACTIONS.get(who,"交谈")
 		if who in game.forage: verb="采集"
 		if who in Places.LINKS: verb="前往"
-		if who.begins_with("plot"): verb="管理"
+		if who.begins_with("plot") or who.begins_with("base_"): verb="管理"
 		var text:String=verb+"  "+game.point_name(who)
 		var p := _pos(game.hero.position) + Vector2(0, 55)
 		p.x = clampf(p.x, 145, 1295)
@@ -227,6 +230,17 @@ func _modal() -> void:
 			subtitle = "星海拓荒     /     灯塔七号"
 			msg = "F1  船员手册    P  宠物    L  货运    C  镜头    N  星图\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度会自动保存，继续时从当前区域入口出发。"
 			tip = "Esc   继续          R   重新开始          Q   退出游戏"
+			if game.watch.active:tip="Esc   继续          Y   撤退          Q   退出游戏"
+		"watch":
+			heading="南滩值守" if game.watch.training else "点亮归航灯"
+			subtitle="船队调度    /    三波来袭"
+			msg="机械角兽会冲撞信标。拦住电母的飞弹，或冲刺穿过飞弹积蓄能量。\nJ 三连击可横扫。K 远射。信标旁按 E 用合金修补。\n营地援护    炮台 %d    木屋 %d    电力 %s"%[q.base.active("turret"),q.base.units("hut"),"正常" if q.base.powered() else "不足"]
+			tip="E   点亮信标        Esc   暂不开始"
+		"victory","retry":
+			heading="航道安全" if game.panel=="victory" else "信号中断"
+			subtitle="航道值守     /     累计守住 %d 次"%q.base.wins
+			msg=game.watch.results
+			tip="E   返回探索"
 		"reset":
 			heading = "从头开始？"
 			subtitle = "迟星号    /    新航程"
@@ -250,8 +264,7 @@ func _modal() -> void:
 	_txt(Vector2(346, 334), heading, 39)
 	var y := 403
 	for s in msg.split("\n"):
-		_txt(Vector2(349, y), s, 22)
-		y += 37
+		y+=Pages.Maps.paragraph(self,Vector2(349,y),s,739,21,PEARL)*32
 	_txt(Vector2(349, 564), tip, 20, GOLD)
 
 

@@ -11,6 +11,7 @@ const SHADOW:=Color("061526")
 const PALE:=Color("8be0dc")
 const OUT:=Rect2(126,239,802,326)
 const CALLOUTS={
+	"bank":"西边可回镇，领取物资箱后按 B 建造。值守台在东侧。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
 	"port":"向西经过茶摊是小剧场，东边停着迟星号。",
 	"pump":"北道经过巡检机，南道会泄洪。泵站西北通往树林，东边通往镇上。",
@@ -116,6 +117,7 @@ static func projected(g,v:Vector2)->Vector2:
 	var zone:String=g.journey.zone
 	var span:Vector2=Atlas.EDGES[zone]
 	var yspan:=Vector2(-4.4,6.6)
+	if zone=="bank": yspan=Vector2(-7.6,10.91)
 	if zone=="haven": yspan=Vector2(-10.,6.6)
 	if zone=="forest": yspan=Vector2(-12.24,11.49)
 	var normalized:=Vector2(inverse_lerp(span.x,span.y,v.x),inverse_lerp(yspan.x,yspan.y,v.y))
@@ -126,6 +128,8 @@ static func mask(h,g)->void:
 	var zone:String=g.journey.zone
 	h.draw_rect(OUT,PATH)
 	var x:Vector2=Atlas.EDGES[zone]
+	if zone=="bank":
+		h.draw_rect(rect(g,-11.76,-5.,11.76,8.57),Color("416758"))
 	if zone=="forest":
 		h.draw_rect(OUT,Color("254e4a"))
 		var contour:=PackedVector2Array()

@@ -99,6 +99,7 @@ static func village(h,q) -> void:
 	fixture(h,"elevator",9.26,1.45,3.68,2.24,Color.WHITE if q.log.done("lift") else Color("81828d"))
 	if q.log.done("lift"):
 		h.glow(9.26,1.43,1.61,2.88,SKY,.62)
+	fixture(h,"sign",7.31,5.86,1.17,.32)
 	fixture(h,"bench",3.06,5.45,1.65,.62)
 	fixture(h,"flowers",5.34,5.55,1.83,.74)
 	for pt in q.field.SITES:

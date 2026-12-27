@@ -78,7 +78,7 @@ func max_hp() -> int:
 
 func climate(dt: float, zone: String, sheltered: bool) -> bool:
 	seconds += dt
-	var outdoors := zone in ["pump","haven","dam","vault","forest","ridge"]
+	var outdoors := zone in preload("res://core/atlas.gd").SURFACE
 	safe = not outdoors or sheltered
 	if outdoors:
 		food = maxf(0.,food - dt * (.045 if safe else .20))
@@ -88,7 +88,7 @@ func climate(dt: float, zone: String, sheltered: bool) -> bool:
 		return false
 	var rate: float = [.61,1.25,-.38,.34][weather()]
 	if zone=="ridge": rate+=.23
-	if zone == "vault":
+	if zone in ["vault","sanctum"]:
 		rate = .68 if not gear.has("lantern") else .18
 	elif night():
 		rate += .24

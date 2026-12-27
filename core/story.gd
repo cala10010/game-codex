@@ -1,6 +1,8 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"repair":"调度信标",
+	"kit":"物资箱","patrol":"值守台","back_town":"滴水镇","to_bank":"南滩营地",
 	"fish":"鲸尾烤鱼铺","trader":"航图商店","board":"货运台","lookout":"观景座","dispatch_panel":"船队调度台",
 	"to_forest":"萤川林","forest_pump":"泵站遗址","forest_town":"滴水镇","town_forest":"萤川林",
 	"wheel":"旧水车","survey":"观测箱","roost":"树蛙巢","to_ridge":"云轨断崖","from_ridge":"萤川林",
@@ -36,6 +38,8 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"repair":"修补",
+	"kit":"查看","patrol":"启动",
 	"fish":"探访","trader":"交易","board":"查看","lookout":"入座","dispatch_panel":"检查",
 	"stage":"打灯","notice":"阅读","rainwell":"倾听","supply":"入住","camp":"建设","brake1":"制动",
 	"brake2":"制动","basin":"敲响","tone_high":"敲响","tone_low":"敲响","vendor":"交易",

@@ -44,6 +44,13 @@ void fragment(){
 		if (s<width+.047 && edge>.77) c=mix(c,vec3(.62,.62,.50),.51);
 		if (area==3) c=mix(c*vec3(1.3,.92,.76),vec3(.88,.65,.27),forest*.23);
 		if (area!=3 && forest<.36 && s>width) c=mix(c,vec3(.04,.19,.25),.25*drizzle);
+		if(area==4) {
+			vec2 q = abs(p-vec2(0.,1.8));
+			float rim=max(q.x/11.75,q.y/6.78);
+			c=mix(mix(vec3(.22,.35,.23),vec3(.40,.45,.25),floor(rock*3.)*.333),grass,smoothstep(.91,1.05,rim));
+			c=mix(c,dirt*.88,smoothstep(1.,1.08,rim)*(1.-smoothstep(1.11,1.26,rim)));
+			c*=.86+.30*forest;
+		}
 		// Slow moving canopy shadows preserve the size of the pixel clusters.
 		float shade=value(p*.66+vec2(sin(TIME*.23)*.071,0.))+.42*value(p*1.66);
 		c*=mix(.76,1.15,smoothstep(.51,.72,shade));

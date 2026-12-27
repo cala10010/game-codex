@@ -17,7 +17,7 @@ static func weather(h,g)->void:
 	var f=g.journey.field
 	var zone:String=g.journey.zone
 	var t:float=h.t
-	if zone in ["pump","haven","forest","ridge","dam"]:
+	if zone in ["pump","haven","forest","ridge","dam","bank"]:
 		var state:int=f.weather()
 		var haze:float=[.086,.14,.025,.32][state]
 		h.draw_texture_rect(h.grad,Rect2(0,0,1440,620),false,Color(.14,.34,.42,haze))
@@ -102,7 +102,7 @@ static func activity(h,g)->void:
 		Maps.star(h,p+Vector2(0,a*2.),3.8+a*1.2,Color(MOON,.69+a*.20))
 	for id in g.fixed_points:
 		if id==g.target_id or id==g.menu.focus or id==g.nearby: continue
-		if id in Places.LINKS or id in ["survey","bell","note","brake1","brake2","roost","basin","rainwell","stage","supply","vendor","wheel"]:
+		if id in Places.LINKS or id in ["survey","bell","note","brake1","brake2","roost","basin","kit","patrol","dispatch_panel","rainwell","stage","supply","vendor","wheel"]:
 			var p:Vector2=h._pos(g.poi[id]+Vector3.UP*1.89)
 			if p.x<25 or p.x>1420 or p.y>728 or p.y<116:continue
 			var gate:bool=id in Places.LINKS
@@ -113,6 +113,11 @@ static func activity(h,g)->void:
 			var distance:float=g.hero.position.distance_to(g.poi[id])
 			if distance<4.1 or gate:
 				h._txt(p+Vector2(0,-16),g.point_name(id),15,tint,true)
+	if zone=="bank":
+		for k in g.journey.base.plots:
+			if g.journey.base.cycle(int(k))<=0. or g.journey.base.remaining(int(k),f)>0:continue
+			var anchor:Vector3=g.at(g.journey.base.location(int(k)))
+			Maps.star(h,h._pos(anchor+Vector3.UP*1.99),6.,GOLD)
 	if g.cat and g.journey.freight.following and g.cat.happy<.2:
 		for key in g.forage:
 			if key in g.poi and g.cat.position.distance_to(g.poi[key])<2.5:
@@ -136,7 +141,12 @@ static func encounters(h,g)->void:
 		var from:Vector2=h._pos(mon.body.position)
 		if mon.windup>0.:
 			var phase:float=1.-mon.windup/mon.period
-			if mon.attack==1:
+			if mon.attack==3:
+				var hit:Vector2=h._pos(mon.target)
+				h.draw_line(from,hit,Color(1.,.25,.15,.35),30.)
+				h.draw_line(from,hit,ORANGE,3.)
+				h.draw_circle(hit,11.+phase*10.,ORANGE,false,2.)
+			elif mon.attack==1:
 				ellipse(h,from,battle.DAMAGE_RADIUS*scale,ORANGE,3.)
 				ellipse(h,from,battle.DAMAGE_RADIUS*phase*scale,Color(ORANGE,.66),4.)
 				if not g.cinematic: h._txt(from+Vector2(0,44),"重钳    /    闪避",17,ORANGE,true)
@@ -151,7 +161,8 @@ static func encounters(h,g)->void:
 			var anchor:Vector2=from-Vector2(0,scale*(3.08 if mon.boss else 1.98))
 			h.draw_rect(Rect2(anchor-Vector2(width*.5+2.,2.),Vector2(width+4.,9.)),h.INK)
 			h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*float(mon.hp)/mon.max,5.)),ORANGE)
-			h._txt(anchor-Vector2(0,10),"沉钟闸蟹" if mon.boss else "织电蛾",17,h.PEARL,true)
+			var title:String={"ram":"机械角兽","jelly":"浮游电母","oracle":"潮汐守望者","guardian":"沉钟闸蟹"}.get(mon.id,"织电蛾")
+			h._txt(anchor-Vector2(0,10),title,17,h.PEARL,true)
 	for shot in battle.shots:
 		var at:Vector2=h._pos(shot.pos)
 		h.draw_line(at,h._pos(shot.pos-shot.velocity*.091),Color("ff683ed1"),5.,true)
@@ -164,7 +175,9 @@ static func encounters(h,g)->void:
 		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
 	for impact in battle.hits:
 		var p:Vector2=h._pos(impact.pos)
-		if impact.type=="wave":
+		if impact.type=="combo":
+			ellipse(h,p,scale*2.54*(1.-impact.life),Color(MOON,impact.life*2.),4.)
+		elif impact.type=="wave":
 			ellipse(h,p,scale*battle.DAMAGE_RADIUS*(1.-impact.life),Color(ORANGE,impact.life*2.),6.)
 		else:
 			for i in range(11):
@@ -188,6 +201,16 @@ static func status(h,g)->void:
 		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
 	if q.log.done("watch") and q.zone!="vault":
 		h._txt(Vector2(310,123),"下一阵  %s  ·  %d 秒"%[f.WEATHER[(f.weather()+1)%4],ceili(68.-fposmod(f.seconds,68.))],16,h.GOLD)
+	if g.watch.active:
+		var w=g.watch
+		var target:Vector2=h._pos(w.target)
+		ellipse(h,target,h.camera_scale()*.97,h.ICE,1.9)
+		h.draw_rect(Rect2(546,20,350,87),h.INK)
+		h._txt(Vector2(574,55),"值守   %d / 3      信标   %d / %d"%[w.wave,w.hp,w.cap],19,h.GOLD)
+		h.draw_rect(Rect2(574,76,289,7),Color("283644"))
+		h.draw_rect(Rect2(574,76,289.*w.hp/maxf(1.,w.cap),7),h.ICE)
+	if g.encounters.combo>0 or g.encounters.overdrive>0:
+		h._txt(Vector2(52,215),"闪避充能" if g.encounters.overdrive>0 else "%d 连击"%g.encounters.combo,17,h.GOLD)
 	if q.zone=="dam":
 		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)
 	h._txt(Vector2(46,773),"J   刀击     K   脉冲     空格   闪避     H   进食",18)
