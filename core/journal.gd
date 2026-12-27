@@ -1,0 +1,76 @@
+extends RefCounted
+## Log rows contain the next visible step and optional on-site track target.
+const Story=preload("res://core/story.gd")
+const Atlas=preload("res://core/atlas.gd")
+static func entries(g)->Array:
+	var q=g.journey
+	var log=q.log
+	var signal_target:String="aya"
+	if q.zone=="port" and q.stage in [1,2]: signal_target="ship"
+	if q.zone=="pump": signal_target=["","wreck","bridge","ship","ship"][q.stage]
+	if q.zone=="dam":signal_target="to_town"
+	if q.zone=="haven":signal_target="to_pump"
+	if q.zone=="forest":signal_target="forest_pump"
+	if q.zone=="ridge": signal_target="from_ridge"
+	if q.zone=="vault":signal_target="exit"
+	var current:String=[
+		"夜班泊位  /  找面摊旁的绫领一把扳手",
+		"弥雨星  /  调查泵站东侧的旧舰",
+		"泵站  /  在桥头或高台安放唯一的灯芯",
+		"灯塔七号  /  找绫交付旧信",
+		"乔音赶上了面摊的夜宵" if q.lamp=="roof" else "折叠桥从此常开，乔音已报平安"
+	][q.stage]
+	var second: String="post" if not log.done("address") else ("green" if not log.done("garden") else "console")
+	if log.done("reply"): second="aya"
+	if second not in g.poi: second="ship"
+	var tea:String="先去星灯小剧场东侧的茶摊找云笙"
+	if log.done("tea"): tea="夜晚采集一簇夜光蕨，带给云笙"
+	if log.done("fig"): tea="把蕨叶带回灯塔七号的茶摊"
+	if log.done("kettle"): tea="保温壶让热饭能多恢复 20 点体温"
+	var clues:String="泵站东北和南侧各有一条路。北边有会冲撞的巡检机，南边会定时泄洪。"
+	if q.stage==4: clues="装灯位置和当晚的回忆已经记入航海日志。"
+	var pillar:String="低潮进秘库，听何伯讲一讲回港船笛"
+	if log.done("tide"): pillar="按高、低、中三声船笛的顺序敲响音柱"
+	if log.done("vault"): pillar="打开大厅东边的古种箱"
+	if log.done("seed"): pillar="回滴水镇，告诉何伯船的下落"
+	if log.done("uncle"): pillar="第十二条渡船的名牌已经挂回来了"
+	var eco:String="从泵站北栈道进林，查看南岸的观测箱"
+	var eco_target:String="survey"
+	if log.done("survey"):
+		eco="过河修水车，带上废合金 × 2、电池 × 1"
+		eco_target="wheel"
+	if log.done("wheel"):
+		eco="在林子西北的老树下找树蛙"
+		eco_target="roost"
+	if log.done("roost"):
+		eco="去东北断崖修好信号塔，把云苔种进花圃"
+		eco_target="sprout" if log.done("ruin") else "ruin"
+	if log.done("garden_ledge"):
+		eco="回到灯塔七号，向伊芙分享观测记录"
+		eco_target="eve"
+	if log.done("samples"): eco="伊芙把你的名字写进了野外图鉴"
+	var stage_target:String="stage" if log.done("baili") and log.done("lizi") else ("lizi" if log.done("baili") else "baili")
+	var radio_target:String="xiaoye"
+	if log.done("radio") and not log.answers.has("archive"):
+		radio_target="rainwell" if log.done("microphone") and not log.done("rain_song") else "zhixia"
+	var terra:String="sana"
+	if log.done("sana") and not log.done("guardian"): terra="to_dam" if q.zone!="dam" else ("brake2" if log.done("brake1") else "brake1")
+	if log.done("beacon"): terra="lift"
+	var aya_target:String="aya"
+	if log.done("gift") and not log.done("model"): aya_target="note"
+	if log.answers.has("aya") and not log.done("dinner"): aya_target="ahe"
+	return [
+		["灯塔七号",q.stage==4,current,clues,signal_target],
+		["三百年的回信",log.done("report"),log.next_step() if q.stage==4 else "交付旧信后，白塔的邮路会开放","白塔中央站的邮务员能辨认旧邮戳。零号站空无一人，长椅下还存着最后一班撤离船留下的口粮。",second],
+		["闸蟹与修理工",log.done("lift"),log.town_step(),"从泵站东口去滴水镇，沿楼梯过渠。东边的水闸有两只制动阀，西北一只，东南一只。",terra],
+		["第十二条船",log.done("uncle"),pillar,"入口在沉钟水闸南侧的格栅下。可以在入口等到退潮。探洞灯能照出音柱下方的刻记。","ferryman" if q.zone=="haven" else ("hatch" if q.zone=="dam" else ("cache_vault" if log.done("vault") else "tone_high"))],
+		["蛙声从哪里来",log.done("samples"),eco,"林子西南通往泵站，东南通往镇上。木桥跨河，修好水车后中央的踏板也会通电。",eco_target],
+		["谁把夜色带回来",log.done("show"),log.theatre_step(),"从面摊一直向左走。星灯剧场的舞台可以走上去，演出以后也能重新点灯。",stage_target],
+		["夜航频率",log.answers.has("xiaoye"),log.audio_step() if not log.answers.has("xiaoye") else "录音归档，夜航频率重新开播","小夜在剧场西侧，知夏在面摊东南。雨水塔在滴水镇右侧的楼梯上方。",radio_target],
+		["舷窗的尺寸",log.done("dinner"),log.mechanic_step(),"交信之后，绫还有件私事想拜托你。值班簿在弥雨星泵站西边、迟星号以东。",aya_target],
+		["夜色泡的茶",log.done("kettle"),tea,"入夜后，到泵站北栈道、林间河岸或滴水镇北部采摘。白天只剩下闭合的花苞。","yun"],
+		["纸船也能航行",q.boat==3,["去找灯塔七号舷窗边的小铃","请戴星星帽子的苏遥画张图","把星图带回给小铃","你得到了一颗纸星星"][q.boat],"小铃要做一艘不怕迷路的纸船。","su" if q.boat==1 else "lin"],
+		["兔子船长",q.rocket==3,["去找灯塔七号舷窗边的阿棠","向飞船旁的棉棉借一位船长","把画像交给阿棠","你得到了一枚玩具火箭徽章"][q.rocket],"阿棠的玩具火箭缺一位宇航员。","mian" if q.rocket==1 else "tang"],
+		["螺帽",q.pet,"在七号泊位摸摸猫" if not q.pet else "螺帽已经认得你的脚步声了","喜欢在温暖的地方打盹，有时会从泊位一路跟到面摊。","cat"]
+	]
+

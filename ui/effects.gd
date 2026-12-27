@@ -1,0 +1,179 @@
+extends RefCounted
+## Effects are anchored to map coordinates, not to the HUD. Screen weather
+## is a different layer and can be reduced independently.
+const Atlas=preload("res://core/atlas.gd")
+const Places=preload("res://core/landmarks.gd")
+const Maps=preload("res://ui/maps.gd")
+const MOON:=Color("89edf2")
+const ORANGE:=Color("ff9666")
+const GOLD:=Color("ffd27a")
+
+static func steam(h,p:Vector2,n:int,t:float)->void:
+	for i in range(n):
+		var phase:=fposmod(t*.43+i*.079,1.)
+		h.draw_circle(p+Vector2(sin(t*2.+i*.7)*7.*phase,-phase*54.),2.+8.*phase,Color(.9,.96,1.,.117*(1.-phase)))
+
+static func weather(h,g)->void:
+	var f=g.journey.field
+	var zone:String=g.journey.zone
+	var t:float=h.t
+	if zone in ["pump","haven","forest","ridge","dam"]:
+		var state:int=f.weather()
+		var haze:float=[.086,.14,.025,.32][state]
+		h.draw_texture_rect(h.grad,Rect2(0,0,1440,620),false,Color(.14,.34,.42,haze))
+		if state==3:
+			for i in range(4):
+				var level:=255.+39.*i+sin(t*.17+i)*33.
+				h.draw_texture_rect(h.grad,Rect2(0,level,1440,209.),false,Color(.47,.64,.71,.057))
+				h.draw_texture_rect(h.grad,Rect2(0,level,1440,-170.),false,Color(.47,.64,.71,.057))
+		if state==1:
+			var flash:=maxf(0.,1.-absf(fposmod(t,12.7)-.37)*3.6)
+			h.draw_rect(Rect2(0,0,1440,810),Color(.68,.79,1.,flash*.13))
+		var count:int=[189,396,0,79][state]
+		var gale:=state==1
+		for i in range(count):
+			var v:float=(.72+fmod(i*3.32,.84))*(1.44 if gale else 1.)
+			var l:float=(3.+float(i%5)*3.)*v
+			var p:=Vector2(fposmod(i*91.129-t*(308. if gale else 68.)*v,1450.),fposmod(i*i*1.919+t*593.*v,851.)-24.)
+			var c:=Color(.68,.87,1.,(.043+float(i%4)*.032) * (1.15 if gale else .77))
+			h.draw_line(p,p+Vector2(l*(-.50 if gale else -.15),l),c,1.,true)
+		for i in range(int(count*.137)):
+			var p:=Vector2(fposmod(i*177.91,1440.),fposmod(i*135.919,330.)+266.)
+			var phase:=fposmod(t*1.8+i*.739,1.)
+			h.draw_arc(p,phase*6.,0.,PI,8,Color(.56,.9,.91,.28*(1.-phase)),1.)
+		if zone=="haven":
+			steam(h,h._pos(Vector3(-1.82,5.26,-5.52)),14,t)
+			for key in f.builds:
+				if f.builds[key]=="stove": steam(h,h._pos(g.at(f.SITES[int(key)])+Vector3.UP*.93),10,t)
+	elif zone=="port":
+		steam(h,h._pos(Vector3(-7.18,1.25,.79)),17,t)
+	if zone in ["forest","vault","zero","port","ridge"] or f.night():
+		var tint:=MOON if zone in ["zero","vault","forest"] else GOLD
+		var speed:=.42 if zone=="zero" else .86
+		for i in range(39 if zone!="forest" else 60):
+			var p:=Vector2(fposmod(i*317.12+sin(t*.5+i)*24.,1440.),fposmod(i*179.62-t*(6.+i%8)*speed,805.))
+			var a:float=.23+.21*sin(t+i*2.71)
+			if zone=="forest" and f.night(): a*=1.95
+			h.draw_rect(Rect2(p.round(),Vector2.ONE*(1+i%3)),Color(tint,a))
+	if g.show_time>0. or (zone=="port" and g.journey.log.done("show")):
+		constellation(h,g)
+	# A subdued halo makes wild pickups distinguishable from scenery.
+	if g.panel=="" and not g.cinematic: activity(h,g)
+
+static func constellation(h,g)->void:
+	var t:float=h.t
+	var zone:String=g.journey.zone
+	if zone not in ["port","vault"]:return
+	var c:=Vector3(-21.,2.53,-1.36) if zone=="port" else Vector3(.5,2.89,-1.33)
+	var center:Vector2=h._pos(c)
+	if center.x< -270 or center.x>1800: return
+	var amp:=clampf(g.show_time/1.8,.24,1.)
+	var color:=GOLD if zone=="port" else MOON
+	var last:=Vector2.ZERO
+	for k in range(11):
+		var a:=k*.82+t*.37
+		var p:Vector2=center+h.camera_scale()*Vector2((k-5)*.39,.22*sin(a)+.06*cos(t*2.73+k*.6))
+		if k>0: h.draw_line(last,p,Color(color,.38*amp),1.45,true)
+		Maps.star(h,p,(4.+2.*cos(t*1.6+k*.76))*amp,Color(color,amp))
+		last=p
+	if g.show_time<=0: return
+	for i in range(47):
+		var u:=fposmod(t*.30+i*.37,1.)
+		var p:Vector2=center+h.camera_scale()*Vector2(sin(i*17.+u)*(1.+u*2.6),u*3.05-1.56)
+		h.draw_rect(Rect2(p.round(),Vector2(3,5)),Color(color,sin(u*PI)*amp))
+
+static func activity(h,g)->void:
+	var zone:String=g.journey.zone
+	var f=g.journey.field
+	for id in g.forage:
+		if not g.poi.has(id): continue
+		var kind:String=g.forage[id][0]
+		var y:float={"berry":1.15,"reed":1.25,"bloom":1.22}.get(kind,.95)
+		var p:Vector2=h._pos(g.poi[id]+Vector3.UP*y)
+		if p.x<0 or p.x>1440 or p.y>743 or p.y<114: continue
+		var a:float=sin(h.t*2.45+g.poi[id].x)
+		Maps.star(h,p+Vector2(0,a*2.),3.8+a*1.2,Color(MOON,.69+a*.20))
+	for id in g.fixed_points:
+		if id==g.target_id or id==g.menu.focus or id==g.nearby: continue
+		if id in Places.LINKS or id in ["survey","bell","note","brake1","brake2","roost","basin","rainwell","stage","supply","vendor","wheel"]:
+			var p:Vector2=h._pos(g.poi[id]+Vector3.UP*1.89)
+			if p.x<25 or p.x>1420 or p.y>728 or p.y<116:continue
+			var gate:bool=id in Places.LINKS
+			var tint:=GOLD if gate else MOON
+			if g.journey.log.done(id): tint=Color("a4c995")
+			h.draw_circle(p,9.,Color("0a1a2cc3"))
+			h._diamond(p,5.7,tint)
+			var distance:float=g.hero.position.distance_to(g.poi[id])
+			if distance<4.1 or gate:
+				h._txt(p+Vector2(0,-16),g.point_name(id),15,tint,true)
+	if zone=="vault" and (f.gear.has("lantern") or g.journey.log.done("tide")):
+		for id in ["tone_high","tone_low","basin"]:
+			h._txt(h._pos(g.poi[id])+Vector2(0,25),{"tone_high":"I    高","tone_low":"II    低","basin":"III    中"}[id],17,MOON,true)
+
+static func ellipse(h,where:Vector2,r:float,c:Color,w:=2.)->void:
+	var pts:=PackedVector2Array()
+	for i in range(57):
+		pts.append(where+Vector2.from_angle(TAU*i/56.)*Vector2(r,.53*r))
+	h.draw_polyline(pts,c,w,true)
+
+static func encounters(h,g)->void:
+	var battle=g.encounters
+	var scale:float=h.camera_scale()
+	for mon in battle.mobs:
+		var from:Vector2=h._pos(mon.body.position)
+		if mon.windup>0.:
+			var phase:float=1.-mon.windup/mon.period
+			if mon.attack==1:
+				ellipse(h,from,battle.DAMAGE_RADIUS*scale,ORANGE,3.)
+				ellipse(h,from,battle.DAMAGE_RADIUS*phase*scale,Color(ORANGE,.66),4.)
+				if not g.cinematic: h._txt(from+Vector2(0,44),"重钳    /    闪避",17,ORANGE,true)
+			else:
+				var source:Vector2=from-Vector2(0,scale*(.94 if mon.boss else 1.14))
+				var end:Vector2=h._pos(mon.target+Vector3.UP*.73)
+				h.draw_dashed_line(source,end,Color(ORANGE,.81),2.1,10.)
+				h.draw_arc(end,12.+phase*9.,0.,TAU,30,ORANGE,2.)
+		if g.cinematic: continue
+		if mon.awake or mon.boss:
+			var width:=127. if mon.boss else 74.
+			var anchor:Vector2=from-Vector2(0,scale*(3.08 if mon.boss else 1.98))
+			h.draw_rect(Rect2(anchor-Vector2(width*.5+2.,2.),Vector2(width+4.,9.)),h.INK)
+			h.draw_rect(Rect2(anchor-Vector2(width*.5,0.),Vector2(width*float(mon.hp)/mon.max,5.)),ORANGE)
+			h._txt(anchor-Vector2(0,10),"沉钟闸蟹" if mon.boss else "织电蛾",17,h.PEARL,true)
+	for shot in battle.shots:
+		var at:Vector2=h._pos(shot.pos)
+		h.draw_line(at,h._pos(shot.pos-shot.velocity*.091),Color("ff683ed1"),5.,true)
+		h.draw_circle(at,8.,Color("fc5824a6"))
+		h.draw_circle(at,4.,Color("ffeba1"))
+	for beam in battle.beams:
+		var a:Vector2=h._pos(beam.start)
+		var b:Vector2=h._pos(beam.end)
+		h.draw_line(a,b,Color(.3,.95,1.,beam.life*2.8),10.,true)
+		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
+	for impact in battle.hits:
+		var p:Vector2=h._pos(impact.pos)
+		if impact.type=="wave":
+			ellipse(h,p,scale*battle.DAMAGE_RADIUS*(1.-impact.life),Color(ORANGE,impact.life*2.),6.)
+		else:
+			for i in range(11):
+				var u:=Vector2.from_angle(TAU*i/11.+.41)
+				var r:float=(.34-impact.life)*scale*2.37
+				h.draw_line(p+u*r,p+u*(r+6.+i%3),Color(GOLD,impact.life*2.9),2.3,true)
+
+static func status(h,g)->void:
+	var q=g.journey
+	var f=q.field
+	var txt:String="地底" if q.zone=="vault" else f.WEATHER[f.weather()]
+	h._txt(Vector2(46,123),f.clock_text()+"     "+txt+"    "+("避风" if f.safe else ("夜间" if f.night() else "野外")),17,h.ICE)
+	for i in range(f.max_hp()):
+		h.draw_rect(Rect2(46+24*i,142,20,7),Color("ff9669") if g.health>i else Color("344054"))
+	var list:=[["体温",f.heat,Color("ffb46f")],["饱腹",f.food,Color("b8e59e")],["脉冲",g.encounters.energy,MOON]]
+	for i in range(3):
+		var p:=Vector2(46+i*151,183)
+		var fraction:float=list[i][1]*.01
+		h._txt(p,list[i][0],15,h.MUTED)
+		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89,5)),Color("193046dc"))
+		h.draw_rect(Rect2(p+Vector2(40,-9),Vector2(89*fraction,5)),list[i][2] if fraction>.22 or i==2 else Color("ff6749"))
+	if q.zone=="dam":
+		h._txt(Vector2(1219,104),"低潮   ·   入口显露" if f.low_tide() else "距退潮   %02d 秒"%f.wait_for_ebb(),17,MOON)
+	h._txt(Vector2(46,773),"J   刀击     K   脉冲     空格   闪避     H   进食",18)
+

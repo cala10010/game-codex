@@ -1,0 +1,235 @@
+extends RefCounted
+const Maps=preload("res://ui/maps.gd")
+const Atlas=preload("res://core/atlas.gd")
+const Story=preload("res://core/story.gd")
+const Field=preload("res://core/field.gd")
+const Episodes=preload("res://core/episodes.gd")
+const Expedition=preload("res://core/expedition.gd")
+const Places=preload("res://core/landmarks.gd")
+const NIGHT:=Color("081629f8")
+const ACCENT:=Color("244556")
+const LINE:=Color("6592a166")
+const BAIZE:=Color("88afa9")
+const GREY:=Color("adbecb")
+const WARN:=Color("ff9871")
+const GROUPS={
+	"rest":["滴水镇旅店","一炉微火","购买物资","休息到指定时刻","烤火和包扎"],
+	"sleep":["安排休息","弥雨星  /  营地与旅店","睡到清晨  06:42","睡到入夜  19:00"],
+	"guide":["船员手册","迟星号  /  随身终端","移动与界面","野外与战斗","生存与建造"]
+}
+const HELP=[
+	[["WASD  /  方向键","移动或切换菜单选项"],["E  /  回车","交谈、采集、确认"],["C","切换远、中、近三档镜头"],["Tab   V   N","查看委托、本区地图、星图"],["F2   F3   F11","隐藏提示、景深、全屏"],["M   Esc","静音、暂停或返回"]],
+	[["J  /  左键","近距离挥刀，自动朝向敌人"],["K","脉冲射击，停火后回充"],["空格","沿移动方向冲刺，短暂无敌"],["预警","避开红线和闸蟹身边的橙圈"],["南渠","地面开始闪烁就撤出泄洪口"],["救援","回到本区入口，保留已获物品"]],
+	[["I   H","制作装备和热饭、直接进食"],["B","在滴水镇南岸选地建造"],["取暖","旅店、炉边、树下和飞船旁"],["夜晚","夜光蕨开放，可在帐篷等入夜"],["雷暴","失温更快，雨苇产量提高"],["驻地","靠近建筑按 E 使用或回收"]]
+]
+
+static func draw(h,g)->bool:
+	if g.panel not in Expedition.PAGES: return false
+	h.draw_rect(Rect2(0,0,1440,810),Color("02071786"))
+	match g.panel:
+		"chart","travel": Maps.chart(h,g)
+		"map": Maps.local(h,g)
+		"log": logbook(h,g)
+		"choice": choice(h,g)
+		"score": score(h,g)
+		"pass","lift": passage(h,g)
+		"slot": plots(h,g)
+		"pack","shop","build": inventory(h,g)
+		"plot","sleep","rest","guide": common(h,g)
+	return true
+
+static func frame(h,r:Rect2,caption:String,title:String)->void:
+	h.draw_rect(r,NIGHT)
+	h.draw_rect(Rect2(r.position,Vector2(r.size.x,3)),h.GOLD)
+	h.draw_line(r.end-Vector2(r.size.x,1),r.end,LINE,2.)
+	var origin:=r.position+Vector2(46,43)
+	h._txt(origin,caption,16,h.ICE)
+	h._txt(origin+Vector2(-2,52),title,33)
+	h.draw_line(origin+Vector2(-3,77),Vector2(r.end.x-43,origin.y+77),LINE,1.)
+
+static func row(h,p:Vector2,s:String,suffix:String,w:float,active:bool,height:=50.,number:="")->void:
+	var col:Color=h.GOLD if active else h.PEARL
+	if active:
+		h.draw_rect(Rect2(p,Vector2(w,height)),ACCENT)
+		h.draw_rect(Rect2(p,Vector2(3,height)),h.GOLD)
+	var anchor:=p+Vector2(23,height*.5+7.)
+	if number!="":
+		h._txt(anchor,number,15,h.GOLD if active else h.MUTED)
+		anchor.x+=44
+	h._txt(anchor,s,20,col)
+	if suffix!="":
+		var width:float=h.FONT.get_string_size(suffix,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+		h._txt(Vector2(p.x+w-width-21,anchor.y),suffix,17,h.GOLD if active else h.MUTED)
+
+static func footer(h,g,x:int,y:int,text:String)->void:
+	h._txt(Vector2(x,y),text,17,h.MUTED)
+	if g.menu.tip!="": h._txt(Vector2(x,y-43),g.menu.tip,19,h.GOLD)
+
+static func logbook(h,g)->void:
+	var q=g.journey
+	var m=g.menu
+	var logs:Array=g.journal.entries(g)
+	var active:Array=logs[m.index]
+	var count:=0
+	for chapter in logs:
+		if chapter[1]: count+=1
+	frame(h,Rect2(112,42,1216,722),"BEACON    /    07        PERSONAL    LOG","航行日志")
+	h._txt(Vector2(1111,131),"已完成    %02d / %02d"%[count,logs.size()],19,h.ICE)
+	var top:=clampi(m.index-5,0,maxi(0,logs.size()-11))
+	for i in range(top,mini(top+11,logs.size())):
+		var item:Array=logs[i]
+		row(h,Vector2(153,184+(i-top)*44),item[0],"完成" if item[1] else ("主线" if i<2 else "委托"),379,m.index==i,42,"%02d"%(i+1))
+	h.draw_line(Vector2(567,188),Vector2(567,663),LINE,1.)
+	h._txt(Vector2(617,221),"CHAPTER     /     %02d"%(m.index+1),16,h.ICE)
+	h._txt(Vector2(615,282),active[0],35)
+	h._diamond(Vector2(624,338),8.,h.GOLD)
+	Maps.paragraph(h,Vector2(650,346),active[2],595,21,h.GOLD)
+	Maps.paragraph(h,Vector2(617,437),active[3],614,21,h.PEARL)
+	h.draw_line(Vector2(617,555),Vector2(1263,555),LINE)
+	var who:String=q.log.partner()
+	h._txt(Vector2(617,597),"关系    /    "+("尚未确认恋爱关系" if who=="" else Story.NAME[who]+"   ·   恋人"),18,h.MUTED)
+	h._txt(Vector2(617,633),q.inventory(),18,h.MUTED)
+	footer(h,g,158,723,"方向键    选择委托       E    追踪本区目标       Tab    返回       V    地图")
+	if g.menu.tip!="":
+		h.draw_rect(Rect2(127,653,1180,40),NIGHT)
+		h._txt(Vector2(616,681),g.menu.tip,18,h.GOLD)
+
+static func inventory(h,g)->void:
+	var f=g.journey.field
+	var m=g.menu
+	var mode:String=g.panel
+	var index:int=m.index
+	var shop:bool=mode=="shop"
+	var build:bool=mode=="build"
+	var entries:Array=Field.SHOP if shop else (Field.STRUCTURES if build else Field.GEAR)
+	var title:String="物资交易" if shop else ("开拓营地" if build else "背包与制作")
+	frame(h,Rect2(134,72,1172,666),"MIYU    /    FIELD KIT",title)
+	h._txt(Vector2(1054,156),"港币    %d"%f.bag.coin,21,h.GOLD)
+	var left:=176
+	for i in range(entries.size()):
+		var id:String=entries[i]
+		var name_id:String=Field.NAMES.get(id,"")
+		var suffix:=""
+		if shop:
+			if id in ["sell","sell_glass"]:
+				name_id="卖出"+("废合金" if id=="sell" else "回声晶")
+				suffix="+ 1 港币" if id=="sell" else "+ 10 港币"
+			else:
+				name_id="买入"+Field.MATERIALS[id]
+				suffix="%d 港币"%Field.PRICES[id]
+		else:
+			suffix="已装备" if id in f.gear else ("可制作" if f.can_pay(Field.RECIPES[id]) else "缺材料")
+		row(h,Vector2(left,220+i*52),name_id,suffix,418,i==index,50,"%02d"%(i+1))
+	if not shop:
+		var id:String=entries[index]
+		Maps.paragraph(h,Vector2(left+18,513 if not build else 430),Field.TIPS[id],403,20,h.ICE)
+		var y:=475 if build else 591
+		h._txt(Vector2(left+18,y),f.describe(Field.RECIPES[id]),18,h.GOLD)
+	h.draw_line(Vector2(644,226),Vector2(644,628),LINE,1.)
+	h._txt(Vector2(697,252),"随身物资",22)
+	var n:=0
+	for k in Field.MATERIALS:
+		if k=="coin":continue
+		var p:=Vector2(694+(n%2)*276,287+int(n/2)*72)
+		h.draw_rect(Rect2(p,Vector2(239,58)),Color("142d41"))
+		h._diamond(p+Vector2(26,29),7.,Color(["bbccce","83cf96","7febe9","ffb44b","bdb4ff","ff8463"][n]))
+		h._txt(p+Vector2(52,36),Field.MATERIALS[k],18,h.MUTED)
+		h._txt(p+Vector2(175,37),str(f.bag[k]),22,h.PEARL)
+		n+=1
+	h._txt(Vector2(695,539),"生命    %d / %d         体温    %d         饱腹    %d"%[g.health,f.max_hp(),f.heat,f.food],19,h.ICE)
+	h._txt(Vector2(695,587),"营地    %d / 6         装备    %d / 4"%[f.builds.size(),f.gear.size()],19,h.MUTED)
+	footer(h,g,183,696,"方向键    选择        E    "+("交易" if shop else ("选择地块" if build else "制作        H    进食"))+"        Esc    返回")
+
+static func plots(h,g)->void:
+	var f=g.journey.field
+	var m=g.menu
+	frame(h,Rect2(248,118,944,575),"滴水镇    /    南岸营地","安放"+Field.NAMES[m.subject])
+	for i in range(6):
+		var anchor:=Vector2(302.+(i%3)*282,271.+int(i/3)*104)
+		var active:bool=m.slot==i
+		var id:String=f.builds.get(str(i),"")
+		var tint:Color=h.GOLD if active else (GREY if id!="" else h.ICE)
+		h.draw_rect(Rect2(anchor,Vector2(264,84)),ACCENT if active else Color("0e2636"))
+		h.draw_rect(Rect2(anchor,Vector2(264,84)),tint,false,2. if active else 1.)
+		h._txt(anchor+Vector2(18,30),"%02d"%(i+1),15,tint)
+		var label:String=Field.NAMES.get(id,Field.NAMES[m.subject]+"  ·  预览" if active else "空地")
+		h._txt(anchor+Vector2(132,57),label,20,tint,true)
+	h._txt(Vector2(305,521),"建材     "+f.describe(Field.RECIPES[m.subject]),20,h.ICE)
+	h._txt(Vector2(305,563),"靠近已建成的设施按 E，可以使用或回收全部材料。",18,GREY)
+	footer(h,g,304,651,"方向键    移动预览        E    施工        Esc    返回图纸")
+
+static func choice(h,g)->void:
+	var m=g.menu
+	var info:Array=Episodes.CHOICES[m.subject]
+	frame(h,Rect2(257,136,926,536),info[1]+"     /     选择后将自动保存",info[0])
+	for i in range(2):
+		var locked:bool=i==0 and m.subject in ["aya","xiaoye"] and g.journey.log.partner()!=""
+		row(h,Vector2(303,281+i*74),info[2+i],"已有恋人" if locked else "",831,i==m.index,60,"0%d"%(i+1))
+	Maps.paragraph(h,Vector2(323,490),info[4+m.index],765,21,h.ICE)
+	footer(h,g,304,627,"方向键    选择        E    确认        Esc    以后再说")
+
+static func score(h,g)->void:
+	var m=g.menu
+	frame(h,Rect2(276,155,888,500),"星灯小剧场     /     候场","谁把夜色带回来")
+	for i in range(3):
+		var anchor:=Vector2(476+i*245,390)
+		var active:bool=i==m.index
+		var tint:=Color(["ffdc87","9adefa","e4a3e5"][i])
+		h.draw_circle(anchor,60.,Color(tint,.18))
+		h.draw_arc(anchor,59.,0.,TAU,40,tint if active else Color(tint,.37),2.6 if active else 1.,true)
+		h._txt(anchor+Vector2(0,0),str(i+1),31,tint,true)
+		h._txt(anchor+Vector2(0,30),["星星","月亮","翅膀"][i],17,h.PEARL,true)
+	var notes:PackedStringArray=[]
+	for i in range(3):
+		notes.append(["星星","月亮","翅膀"][int(m.sequence[i])-1] if i<m.sequence.length() else "◇")
+	h._txt(Vector2(720,520),"    ·    ".join(notes),23,h.GOLD,true)
+	footer(h,g,324,614,"1   2   3    直接点灯        方向键 + E    逐个选择        Esc    离开")
+
+static func passage(h,g)->void:
+	var m=g.menu
+	var f=g.journey.field
+	var gate:Array=Places.LINKS[m.subject]
+	var location:Array=Atlas.PLACES[gate[0]]
+	var summary:String=Maps.CALLOUTS[gate[0]]
+	var title:String=location[0]+"   ·   "+location[1]
+	var button:="出发"
+	if g.panel=="lift":
+		title="重联轨道电梯"
+		summary="接入萨娜修好的稳压器。今后可从滴水镇直达白塔中央站，也能随时乘电梯返回。"
+		button="通电并上行"
+	elif m.subject=="hatch":
+		if f.low_tide():
+			summary="格栅露出水面了。秘库里温度很低，带上热饭或探洞灯。"
+		else:
+			button="等到退潮并进入"
+			summary="水位太高。约 %d 秒后进入低潮，可以在安全平台上等到那时。"%f.wait_for_ebb()
+	frame(h,Rect2(284,193,872,427),location[2]+"    /    区域通行",title)
+	Maps.paragraph(h,Vector2(334,390),summary,748,23,h.PEARL)
+	footer(h,g,334,572,"E    "+button+"            Esc    留在原地")
+
+static func common(h,g)->void:
+	var m=g.menu
+	var f=g.journey.field
+	if g.panel=="guide":
+		frame(h,Rect2(178,106,1084,593),"迟星号   /   船员手册    %02d  /  03"%(m.index+1),GROUPS.guide[2+m.index])
+		for i in range(6):
+			var p:=Vector2(251,286+i*53)
+			h._txt(p,HELP[m.index][i][0],21,h.ICE)
+			h._txt(p+Vector2(335,0),HELP[m.index][i][1],21)
+		footer(h,g,252,650,"方向键    前后翻页        Esc    返回")
+		return
+	var info:Array
+	var explanation:=""
+	if g.panel=="plot":
+		info=[Field.NAMES[m.subject],"滴水镇    /    营地 %02d"%(m.slot+1),{"tent":"安排休息","stove":"烹饪与取暖","garden":"查看生长"}[m.subject],"回收这座设施"]
+		explanation=Field.TIPS[m.subject] if m.index==0 else "退还    /    "+f.describe(Field.RECIPES[m.subject])
+		if m.subject=="garden" and m.index==0: explanation="距离成熟还有 %d 秒。"%f.ready_in("plot"+str(m.slot))
+	else:
+		info=GROUPS[g.panel]
+		explanation="休息免费，消耗 12 饱腹。生命和体温完全恢复。" if g.panel=="sleep" else "休息和取暖免费。旅店收购回声晶和废合金。"
+	frame(h,Rect2(252,136,936,538),info[1],info[0])
+	for i in range(info.size()-2):
+		row(h,Vector2(302,287+i*57),info[2+i],"",832,m.index==i,55)
+	h._txt(Vector2(323,526),explanation,20,h.ICE)
+	footer(h,g,305,624,"方向键    选择        E    确认        Esc    返回")
+

@@ -42,6 +42,18 @@ const FIXTURES = preload("res://assets/fixtures.png")
 const THEATRE = preload("res://assets/theatre.png")
 # Texture cutout and the last visible row. Store both to keep soles on the floor.
 const PIECES = {
+	"fig_tree":[Rect2(1,7,506,501),486],
+	"wheel":[Rect2(522,14,488,489),482],
+	"cliff":[Rect2(1040,7,475,492),482],
+	"reed":[Rect2(2,549,500,452),975],
+	"berry":[Rect2(519,546,496,458),977],
+	"bloom":[Rect2(1031,544,496,454),977],
+	"spire":[Rect2(6,0,500,511),480],
+	"resonator":[Rect2(584,2,358,499),486],
+	"gate":[Rect2(1021,0,514,503),476],
+	"scrap":[Rect2(0,545,501,415),928],
+	"cache":[Rect2(550,591,439,341),901],
+	"crystal":[Rect2(1030,519,475,482),960],
 	"inn": [Rect2(10,1,490,492),471],
 	"forge": [Rect2(510,0,513,490),466],
 	"tank": [Rect2(1040,0,482,500),479],
@@ -79,6 +91,10 @@ static func place(
 	sprite.modulate = tint
 	sprite.position = pos
 	cutout(sprite, sprite.texture)
+	if id=="reed" or id=="berry":
+		sprite.material_override.set_shader_parameter("animate",.044 if id=="reed" else .017)
+	if id=="moth":
+		sprite.material_override.set_shader_parameter("animate",-.02)
 	parent.add_child(sprite)
 	if footprint > 0.:
 		shade(parent, pos, width * 1.20, footprint)
@@ -86,6 +102,10 @@ static func place(
 
 
 static func sheet_for(id: String) -> Texture2D:
+	if id in ["fig_tree","wheel","cliff","reed","berry","bloom"]:
+		return preload("res://assets/forest.png")
+	if id in ["spire","resonator","gate","scrap","cache","crystal"]:
+		return preload("res://assets/grotto.png")
 	if id in ["inn", "forge", "tank", "postoffice", "elevator", "greenhouse"]:
 		return preload("res://assets/districts.png")
 	if id in ["moth", "warden", "relay", "stove", "garden", "tent"]:

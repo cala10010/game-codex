@@ -1,0 +1,199 @@
+extends RefCounted
+## Short, telegraphed encounters. Coordinates are metres on the XZ plane,
+## so dodging and projectiles have identical timing at every zoom.
+const Props=preload("res://world/props.gd")
+const DAMAGE_RADIUS=2.43
+const RANGE=7.8
+const WARDEN_HP=11
+const COST=31.
+var mobs: Array=[]
+var shots: Array=[]
+var hits: Array=[]
+var beams: Array=[]
+var energy:=100.
+var gun_cool:=0.
+
+func spawn(g)->void:
+	mobs.clear()
+	shots.clear()
+	beams.clear()
+	hits.clear()
+	gun_cool=0.
+	var log=g.journey.log
+	match g.journey.zone:
+		"dam":
+			if not log.done("guardian"): add(g,"guardian",Vector2(2.,1.9))
+		"forest":
+			if not log.done("moth"): add(g,"moth",Vector2(-1.64,-5.69))
+		"pump":
+			if g.journey.stage>=4 and not log.done("moth2"):
+				add(g,"moth2",Vector2(9.41,2.87))
+	if not g.on_planet: energy=100.
+
+func add(g,id:String,where:Vector2)->void:
+	var boss:=id=="guardian"
+	var root:=Node3D.new()
+	g.site.add_child(root)
+	root.position=g.at(where)
+	var size:=3.14 if boss else 1.33
+	var mon:=Props.place(root,"warden" if boss else "moth",Vector3.ZERO,size,Color.WHITE,0.)
+	Props.shade(root,Vector3.ZERO,size*1.07,.84 if boss else .43)
+	var hp:=WARDEN_HP if boss else 4
+	mobs.append({"body":root,"sprite":mon,"id":id,"home":root.position,"hp":hp,"max":hp,
+		"boss":boss,"windup":0.,"hit":0.,"timer":1.4,"target":root.position,"phase":0,
+		"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
+
+func update(g,dt:float)->void:
+	energy=minf(100.,energy+dt*14.7)
+	gun_cool=maxf(0.,gun_cool-dt)
+	for group in [hits,beams]:
+		for i in range(group.size()-1,-1,-1):
+			group[i].life-=dt
+			if group[i].life<=0: group.remove_at(i)
+	for i in range(shots.size()-1,-1,-1):
+		var shot=shots[i]
+		shot.pos+=shot.velocity*dt
+		shot.life-=dt
+		if flat(shot.pos,g.hero.position)<.48:
+			g._hurt()
+			shots.remove_at(i)
+		elif shot.life<=0.: shots.remove_at(i)
+	for mon in mobs:
+		var body:Node3D=mon.body
+		var distance:=flat(body.position,g.hero.position)
+		mon.hit=maxf(0.,mon.hit-dt)
+		mon.timer=maxf(0.,mon.timer-dt)
+		mon.phase_time+=dt
+		var in_range:bool=distance<(9.15 if mon.boss else 6.45)
+		mon.awake=in_range or mon.hp<mon.max
+		var idle:float=sin(mon.phase_time*(2.7 if mon.boss else 5.44))
+		mon.sprite.position.y=(.043+idle*.03 if mon.boss else .95+idle*.108)
+		var flash:bool=mon.windup>0. and fmod(mon.phase_time,.16)>.08
+		mon.sprite.modulate=Color(1.9,1.22,.91) if mon.hit>0. else (Color(1.53,.66,.57) if flash else Color.WHITE)
+		if mon.windup>0.:
+			mon.windup-=dt
+			if mon.windup<=0.: discharge(g,mon)
+			continue
+		if not mon.awake:
+			if not mon.boss:
+				body.position.x=mon.home.x+sin(mon.phase_time*.68)*1.82
+				body.position.z=mon.home.z+cos(mon.phase_time*.92)*.76
+			continue
+		var speed:=.83 if mon.boss else 1.32
+		var goal:Vector3=g.hero.position
+		if mon.boss:
+			goal.x=clampf(goal.x,-6.71,9.31)
+			goal.z=clampf(goal.z,-2.21,4.89)
+		else:
+			if distance<2.17:
+				goal=body.position+(body.position-goal).normalized()*1.5
+			goal.x=clampf(goal.x,mon.home.x-4.7,mon.home.x+4.7)
+			goal.z=clampf(goal.z,mon.home.z-1.67,mon.home.z+1.97)
+		if distance>1.22 and (mon.boss or absf(distance-3.)>.86):
+			var p:Vector3=body.position.move_toward(goal,speed*dt)
+			body.position=g.site.ground(p)
+		if mon.timer<=0. and in_range:
+			mon.attack=1 if mon.boss and distance<3.83 and mon.phase%3!=2 else 2
+			mon.period=1.21 if mon.attack==1 else (.95 if mon.boss else 1.04)
+			mon.windup=mon.period
+			mon.target=body.position if mon.attack==1 else g.hero.position
+			g.audio.chime("alert")
+
+static func flat(a:Vector3,b:Vector3)->float:
+	return Vector2(a.x-b.x,a.z-b.z).length()
+
+func discharge(g,mon:Dictionary)->void:
+	var body:Node3D=mon.body
+	var offset:=flat(body.position,g.hero.position)
+	if mon.attack==1:
+		if offset<DAMAGE_RADIUS: g._hurt()
+		hits.append({"pos":body.position,"life":.43,"type":"wave"})
+		g.audio.chime("slam")
+	else:
+		var direction:Vector3=mon.target-body.position
+		direction.y=0.
+		if direction.is_zero_approx(): direction=Vector3.LEFT
+		for step in ([-1,0,1] if mon.boss else [0]):
+			var v:=direction.normalized().rotated(Vector3.UP,step*.27)
+			shots.append({"pos":body.position+Vector3.UP*(.97 if mon.boss else 1.36),
+				"velocity":v*(4.64 if mon.boss else 3.62),"life":2.56})
+		g.audio.chime("dart")
+	mon.timer=1.83 if mon.boss and mon.hp<6 else 2.25
+	mon.phase+=1
+
+func closest(g, radius:float)->Dictionary:
+	var target:={}
+	if is_instance_valid(g.drone):
+		var d:=flat(g.hero.position,g.drone.position)
+		if d<=radius:
+			radius=d
+			target={"id":"drone","body":g.drone}
+	for mon in mobs:
+		var d:=flat(mon.body.position,g.hero.position)
+		var hit_range:float=d-(.41 if mon.boss else 0.)
+		if hit_range<=radius:
+			radius=hit_range
+			target=mon
+	return target
+
+func hit(g,mon:Dictionary,amount:int)->void:
+	var p:Vector3=mon.body.position
+	var dx:float=p.x-g.hero.position.x
+	if absf(dx)>.01: g.strike_dir=signf(dx)
+	g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
+	hits.append({"pos":p+Vector3.UP*1.22,"life":.34,"type":"hit"})
+	if mon.id=="drone":
+		g.drone.flash=.17
+		g.sentry.hp-=amount
+		if g.sentry.hp<=0:
+			g.drone.queue_free()
+			g.drone=null
+			g.journey.won=true
+			g.journey.field.give({"cell":1,"alloy":2})
+			g.journey.save()
+			g._note("巡检机停止运转    /    电池 × 1    废合金 × 2")
+			g.audio.chime("found")
+		return
+	mon.hit=.13
+	mon.hp-=amount
+	if mon.hp>0: return
+	if mon.boss:
+		stop_guardian(g,false)
+	else:
+		g.journey.log.mark(mon.id)
+		g.journey.field.give({"cell":1,"fiber":2})
+		mon.body.queue_free()
+		mobs.erase(mon)
+		shots.clear()
+		g.journey.save()
+		g._note("织电蛾坠落    /    电池 × 1    苇纤维 × 2")
+		g.audio.chime("found")
+
+func fire(g)->void:
+	if gun_cool>0.: return
+	var target:=closest(g,RANGE)
+	if target.is_empty():
+		g._note("射程内没有敌意目标。")
+		return
+	if energy<COST:
+		g._note("脉冲枪充能中。")
+		return
+	energy-=COST
+	gun_cool=.43
+	g.hero.attack=.16
+	g.audio.chime("gun")
+	var start:Vector3=g.hero.position+Vector3.UP*1.02
+	var end:Vector3=target.body.position+Vector3.UP*1.23
+	beams.append({"start":start,"end":end,"life":.18})
+	hit(g,target,2 if g.journey.field.gear.has("coil") else 1)
+
+func stop_guardian(g,peaceful:bool)->void:
+	var q=g.journey
+	if not q.log.mark("guardian"): return
+	if peaceful: q.log.mark("bypass")
+	q.field.give({"cell":2,"alloy":4,"glass":1})
+	q.save()
+	g.refresh_scenery()
+	g._note(("闸蟹进入休眠" if peaceful else "闸蟹的外壳破裂了")+"    /    获得稳压器与一箱材料")
+	g.audio.chime("found")
+

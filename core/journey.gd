@@ -63,9 +63,18 @@ func inventory() -> String:
 
 
 func objective() -> String:
+	if zone=="forest":
+		if not log.done("survey"): return "到南岸打开观测箱"
+		if not log.done("wheel"): return "过木桥，检修北岸的水车"
+		if not log.done("roost"): return "去西北老树下观察树蛙"
+		return "东北通往云轨断崖，东南通往滴水镇"
+	if zone=="ridge":
+		return "检查东侧的信号塔" if not log.done("ruin") else ("去东南角种下云苔" if not log.done("garden_ledge") else "崖边的花重新开了")
 	if zone == "haven": return log.town_step()
 	if zone == "dam": return "寻找低潮时的秘库入口" if log.done("guardian") else "避开钳击，或找两侧的制动阀"
-	if zone == "vault": return "点亮三块回声石" if not log.done("vault") else "秘库已解开    /    从西侧离开"
+	if zone == "vault":
+		if not log.done("vault"): return "按回港船笛的顺序敲响三根音柱"
+		return "带走东侧古种" if not log.done("seed") else "秘库已解开    /    从西侧离开"
 	if zone == "tower": return "找邮务员拾叁核验邮戳" if not log.done("address") else "从西侧登船，选择目的地"
 	if zone == "zero": return "返回西侧的迟星号" if log.done("reply") else log.next_step()
 	if wet:
@@ -73,7 +82,7 @@ func objective() -> String:
 			return "沿栈桥或下层通道前往东侧旧舰"
 		if stage == Stage.SALVAGED:
 			return "选一处装灯    /    桥头或高台"
-		return "回到西侧的迟星号"
+		return "回到西侧的迟星号" if stage==3 else "北栈道往萤川林，东侧往滴水镇"
 	match stage:
 		Stage.PORT:
 			return "和面摊旁的绫聊聊"

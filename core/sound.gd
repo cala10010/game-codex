@@ -7,7 +7,15 @@ var planet := false
 var step := 0
 var pending: Array[Vector2] = []
 var silent := false
+var location:=""
+var air:=0.
 const TUNES = {
+	"tone1":[392.],"tone2":[523.25],"tone3":[659.25],
+	"leaf":[523.25,783.99],"tick":[469.],
+	"slam":[56.,69.],"dart":[294.,194.],"gun":[349.,118.],"alert":[196.,196.],
+	"chord":[659.,392.,523.,784.,1046.],
+	"studio":[392.,659.,784.,523.,880.,987.,784.,659.],
+	"show":[523.,392.,659.,523.,784.,987.,880.,784.,659.,1318.],
 	"ui": [732.],
 	"cat": [784., 989.],
 	"swing": [115.],
@@ -59,6 +67,14 @@ func arrive(wet: bool) -> void:
 	time_left = 2.
 
 
+func set_air(zone:String,rain:float)->void:
+	if silent: return
+	location=zone
+	air=rain
+	if planet:
+		bed.volume_db=lerpf(-43.,-15.,rain)
+		bed.pitch_scale=1.09 if zone=="forest" else (.69 if zone=="ridge" else 1.)
+
 func _process(delta: float) -> void:
 	if silent:
 		return
@@ -87,9 +103,10 @@ func _process(delta: float) -> void:
 			246.94,
 			196.
 		][step % 16]
-		_play(note * (.5 if planet else 1.), -23., true)
+		var pitch:float={"forest":.75,"ridge":.84,"zero":.56,"vault":.37,"tower":1.122,"haven":.95}.get(location,.5 if planet else 1.)
+		_play(note * pitch, -23., true)
 		step += 1
-		time_left = 2.1 if planet else 1.22
+		time_left = 2.81 if location in ["zero","vault"] else (2.1 if planet else 1.22)
 
 
 func chime(id: String) -> void:

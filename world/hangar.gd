@@ -4,6 +4,8 @@ const Props = preload("res://world/props.gd")
 const Scale = preload("res://world/scale.gd")
 const West = preload("res://world/west_wing.gd")
 const Atlas = preload("res://core/atlas.gd")
+const Grove=preload("res://world/grove.gd")
+var powered:=false
 const District = preload("res://world/district.gd")
 var zone := "port"
 var surfaces: Array[ShaderMaterial] = []
@@ -32,7 +34,12 @@ func build(location: String, q) -> void:
 	wet = location in Atlas.SURFACE
 	raised = lamp == "bridge"
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if location == "pump":
+	powered=q.log.done("wheel")
+	if location=="forest":
+		Grove.grove(self,q)
+	elif location=="ridge":
+		Grove.ridge(self,q)
+	elif location == "pump":
 		_pump(lamp)
 	elif location == "port":
 		_port(lamp)
@@ -319,6 +326,7 @@ func _pump(lamp: String) -> void:
 
 
 func elevation(x:float,z:float) -> float:
+	if zone=="forest": return Grove.ground(x,z)
 	if zone=="port":
 		return West.height_at(x,z)
 	if zone=="haven":
@@ -329,7 +337,11 @@ func elevation(x:float,z:float) -> float:
 func can_stand(p: Vector3) -> bool:
 	var limits := Atlas.bounds(zone)
 	var v := Vector2(p.x,p.z)
-	if p.x < limits.x or p.x > limits.y or p.z < (-9. if zone=="haven" else -3.75) or p.z > 5.95:
+	if zone=="forest":
+		if p.z < -11.1 or p.z>10.47 or not Grove.can_cross(p.x,p.z,powered):
+			return false
+	elif p.z < (-9. if zone=="haven" else -3.75) or p.z>5.95: return false
+	if p.x < limits.x or p.x > limits.y:
 		return false
 	if zone=="pump" and absf(p.x)<7.26 and p.z > -1.09 and p.z < 2.68:
 		if not raised or p.z < -.12 or p.z > 1.68:

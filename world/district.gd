@@ -178,23 +178,19 @@ static func dam(h,q) -> void:
 
 
 static func vault(h,q) -> void:
-	# Silt-dark vault. The three resonators form the original pump alarm chord.
-	for i in range(24):
-		var x:float=-14.+1.22*i
-		var a:float=h.rng.randf_range(.12,1.26)
-		h.box(x,-2.,-5.45,1.31,9.,2.,Color("112338"))
-		h.box(x,-1.,-4.42,1.26,a*2.83,1.,Color("214355"))
-		h.box(x,4.26-a,-4.56,1.31,5.,1.6,Color("0a1528"))
-		if i%3==0:
-			Props.make(h,"pier",x,-.34,-3.93,4.3,Color("53456d"))
-			h.glow(x, .7+a,-3.65,2.53,LILAC,.43)
+	for x in [-13.4,-7.93,8.36,13.14]:
+		Props.place(h,"spire",Vector3(x,-.11,-3.9),5.65,Color("657ea8"),0.)
+	for x in [-4.,-1.84,2.36,4.85]:
+		Props.place(h,"spire",Vector3(x,-.3,-4.6),h.rng.randf_range(1.17,2.36),Color("7d93af"),0.)
 	for i in range(3):
 		var x := -4.7+i*5.22
-		var z := -1.44 if i==1 else -.27
-		h.bollard(x,0.,z,[SKY,TORCH,LILAC][i])
-		h.glow(x,1.1,z+.41,2.9,[SKY,TORCH,LILAC][i],.82 if q.log.done("vault") else .39)
-	for x in [-9.5,-3.,3.7,11.4]:
-		Props.make(h,"pier",x,-2.9,9.5,4.55,Color("56527f"))
-	fixture(h,"door",-11.27,.51,3.87,4.8,Color("787798"))
+		var z := -1.41 if i==1 else -.27
+		var tint:Color=[SKY,TORCH,LILAC][i]
+		Props.place(h,"resonator",Vector3(x,.023,z),1.68 if i==1 else 1.38,tint.lerp(Color.WHITE,.33))
+		h.glow(x,1.38,z+.39,2.81,tint,.98 if q.log.done("vault") else .31)
+		h.box(x,.009,z+.1,1.73,.006,.076,tint)
+	for x in [-12.,-7.3,-3.44,3.92,7.88,11.78]:
+		Props.place(h,"spire",Vector3(x,-2.54,8.14),4.55,Color("404973"),0.)
+	fixture(h,"gate",-11.27,.51,3.87,4.8,Color("8f9bbb"))
 	fixture(h,"greenhouse",10.64,.28,3.72,4.52,Color("9e83b8"))
 	h.glow(10.6,1.,.6,3.24,LILAC,.44)

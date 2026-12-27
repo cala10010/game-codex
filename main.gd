@@ -10,6 +10,17 @@ const Atlas = preload("res://core/atlas.gd")
 const Places = preload("res://core/landmarks.gd")
 const Props = preload("res://world/props.gd")
 const Scale = preload("res://world/scale.gd")
+const Episodes=preload("res://core/episodes.gd")
+const Expedition=preload("res://core/expedition.gd")
+const Ecology=preload("res://world/ecology.gd")
+const Encounters=preload("res://actors/encounters.gd")
+const Journal=preload("res://core/journal.gd")
+var journal=Journal
+var menu:=Expedition.new()
+var ecology:=Ecology.new()
+var encounters:=Encounters.new()
+var show_time:=0.
+var autosave_time:=0.
 var fixed_points: Dictionary
 var forage: Dictionary
 var camp_nodes := []
@@ -98,12 +109,15 @@ func _load_site(zone: String) -> void:
 		_add_actor(id,residents[id].x,residents[id].y)
 	cat = cast.get("cat")
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
+	if zone in ["forest","ridge","vault"]: sky.texture=preload("res://assets/hollows.png")
 	sky.region_rect = Atlas.photo(zone)
 	sky.material_override.set_shader_parameter("panorama",sky.texture)
 	fixed_points=Places.points(zone,journey)
 	forage=Places.FORAGE[zone]
 	camp_nodes.clear()
 	_rebuild_camp()
+	ecology.load_area(self)
+	encounters.spawn(self)
 	_camera(1., true)
 
 
@@ -115,20 +129,46 @@ func _rebuild_camp() -> void:
 	for key in journey.field.builds:
 		var kind: String = journey.field.builds[key]
 		var pos := at(journey.field.SITES[int(key)])
-		camp_nodes.append(Props.place(site,kind,pos,{"stove":.87,"garden":1.41,"tent":1.86}[kind]))
+		var group:=Node3D.new()
+		site.add_child(group)
+		group.position=pos
+		camp_nodes.append(group)
+		Props.place(group,kind,Vector3.ZERO,{"stove":.87,"garden":1.41,"tent":1.86}[kind])
 	fixed_points=Places.points("haven",journey)
+
+
+func refresh_scenery()->void:
+	var spot:=hero.position
+	var direction:=hero.face
+	var pet_place:=cat.position if cat else Vector3.ZERO
+	_load_site(journey.zone)
+	hero.position=site.ground(spot)
+	hero.face=direction
+	if cat:
+		cat.position=pet_place
+		cat_goal=cat.position
+	environment(0.)
+	_update_targets()
+	_camera(1.,true)
+
+
+func refresh_forage()->void:
+	ecology.refresh(self)
 
 
 func _camera(dt: float, snap: bool = false) -> void:
 	var p := hero.position
 	var span: Vector2 = Atlas.EDGES[journey.zone]
 	var target := Vector3(p.x,0.,.33 + (p.z - 2.) * .26)
-	if zoom < 10.:
+	if journey.zone=="forest" and zoom>=10.:
+		target.z=clampf(p.z-1.12,-6.4,6.52)
+		target.y=p.y*.62
+	elif zoom < 10.:
 		target = p + Vector3(0, 0, -1.19)
 	elif journey.zone=="port":
 		target.x = lerpf(p.x*.44,p.x,smoothstep(1.9,11.65,-p.x))
 	elif journey.zone=="haven":
-		target.z = minf(1.27,p.z-1.5)
+		target.z = clampf(p.z-1.5,-6.38,1.27)
 		target.y = p.y*.76
 	var border := zoom * .887
 	target.x = clampf(target.x, span.x+border,span.y-border)
@@ -149,7 +189,7 @@ func _camera(dt: float, snap: bool = false) -> void:
 	sky.pixel_size = camera.size / 810. * (1.14 if wide else 1.53)
 	sky.position = Vector3(snappedf(-cam_target.x * .004 * camera.size,step), .206*camera.size, -60.)
 	if journey.zone=="vault":
-		sky.modulate = Color("332641")
+		sky.modulate = Color("9ba5cd")
 	elif journey.wet:
 		sky.modulate = Color("626daa").lerp(Color("eaf4ff"),journey.field.sunlight())
 	else:
@@ -165,16 +205,11 @@ func game_start() -> void:
 	add_child(audio)
 	_visit(journey.zone,Vector2.INF,true)
 	if journey.test_mode and not has_meta("check"):
-		var demo = (
-			load(
-				(
-					"res://tests/movie.gd"
-					if "--movie" in OS.get_cmdline_user_args()
-					else ("res://tests/places.gd" if "--places" in OS.get_cmdline_user_args() else "res://tests/screens.gd")
-				)
-			)
-			. new()
-		)
+		var driver:="screens"
+		for mode in ["movie","places","exhibits"]:
+			if "--"+mode in OS.get_cmdline_user_args():
+				driver=mode
+		var demo=load("res://tests/"+driver+".gd").new()
 		add_child(demo)
 		demo.run(self)
 
@@ -184,6 +219,9 @@ func _enter(wet: bool) -> void:
 
 
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
+	menu.focus=""
+	menu.series=""
+	show_time=0.
 	journey.zone = zone
 	journey.log.visits[zone]=true
 	_load_site(zone)
@@ -204,7 +242,8 @@ func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
 	if cat:
 		cat_goal = cat.position
 	_update_targets()
-	audio.arrive(zone in ["pump","dam","haven"])
+	audio.arrive(zone in ["pump","dam","haven","forest","ridge"])
+	environment(0.)
 	journey.save()
 
 
@@ -230,7 +269,25 @@ func _update_targets() -> void:
 		"dam": target_id="hatch" if journey.log.done("guardian") else ""
 		"tower": target_id="ship" if journey.log.done("address") else "post"
 		"zero": target_id="ship" if journey.log.done("reply") else ("console" if journey.log.done("garden") else "green")
-		"vault": target_id="exit" if journey.log.done("vault") else "basin"
+		"vault":
+			if journey.log.done("vault"):
+				target_id="exit" if journey.log.done("seed") else "cache_vault"
+			else:
+				target_id={"":"tone_high","3":"tone_low","31":"basin"}.get(menu.series,"basin")
+		"forest":
+			target_id="to_ridge"
+			for key in ["survey","wheel","roost"]:
+				if not journey.log.done(key):
+					target_id=key
+					break
+			if journey.log.done("garden_ledge"): target_id="forest_town"
+		"ridge": target_id="ruin" if not journey.log.done("ruin") else ("from_ridge" if journey.log.done("garden_ledge") else "sprout")
+	if journey.zone=="port" and hero.position.x < -12.:
+		target_id="stage" if journey.log.done("baili") and journey.log.done("lizi") else ("lizi" if journey.log.done("baili") else "baili")
+		if journey.log.done("show"): target_id="" if journey.log.done("air") else "xiaoye"
+	if menu.focus!="":
+		if menu.focus in poi: target_id=menu.focus
+		else: menu.focus=""
 	var best := INF
 	nearby = ""
 	for key in poi:
@@ -262,6 +319,8 @@ func _note(text: String) -> void:
 
 func _interact(id: String) -> void:
 	hero.moving = false
+	if menu.focus==id: menu.focus=""
+	if menu.use(self,id): return
 	match id:
 		"cat":
 			cat.happy = 2.65
@@ -284,6 +343,7 @@ func _interact(id: String) -> void:
 				_note("应急箱已经空了。")
 				return
 			audio.chime("found")
+			fixed_points=Places.points(journey.zone,journey)
 			_update_targets()
 			_dialog(Story.talk(id, journey), id)
 		"bridge", "roof":
@@ -303,6 +363,12 @@ func _dialog(lines: Array, id: String) -> void:
 	pages = lines.duplicate(true)
 	action = id
 	panel = "chat"
+	nod_speaker()
+
+
+func nod_speaker()->void:
+	if not pages.is_empty() and pages[0][0] in cast:
+		cast[pages[0][0]].gesture=.51
 
 
 func _advance() -> void:
@@ -310,7 +376,10 @@ func _advance() -> void:
 	if panel == "chat":
 		pages.pop_front()
 		if not pages.is_empty():
+			nod_speaker()
 			return
+		if Episodes.after(self,action): return
+		Ecology.after(self,action)
 		if action == "tang" and journey.rocket == 0:
 			journey.rocket = 1
 			journey.save()
@@ -351,6 +420,10 @@ func _advance() -> void:
 					journey.memory = true
 					journey.save()
 	elif panel == "travel":
+		destination=Atlas.CHART[route_index]
+		if Atlas.locked(destination,journey)!="":
+			menu.tip=Atlas.locked(destination,journey)
+			return
 		transit = 2.3
 		transition_loaded = false
 		audio.chime("travel")
@@ -361,16 +434,15 @@ func _advance() -> void:
 		return
 	elif panel in ["bridge", "roof"]:
 		if journey.build(panel):
-			var spot := hero.position
-			_load_site("pump")
-			hero.position = spot
-			_camera(1, true)
+			refresh_scenery()
 			sentry = Sentry.new()
 			_note("桥面已展开，可沿中央通道返回。" if panel == "bridge" else "雾里传来两声短笛。巡检艇看见灯了。")
 			audio.chime("found")
 	elif panel == "reset":
 		var test_mode := journey.test_mode
 		journey = Quest.new()
+		menu=Expedition.new()
+		encounters=Encounters.new()
 		journey.test_mode = test_mode
 		view_mode = 0
 		zoom = 12.5
@@ -409,10 +481,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
 		return
+	if key==KEY_F1 and panel=="":
+		menu.open_page(self,"guide")
+		return
+	if menu.handle(self,key): return
 	if panel != "":
 		if panel == "pause" and key == KEY_R:
 			panel = "reset"
 		elif panel == "pause" and key == KEY_Q:
+			journey.save()
 			get_tree().quit()
 		elif key == KEY_ESCAPE and panel not in ["down", "flight"]:
 			panel = ""
@@ -422,8 +499,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key:
 		KEY_E, KEY_ENTER:
 			_interact(nearby)
-		KEY_TAB:
-			panel = "log"
+		KEY_K:
+			encounters.fire(self)
 		KEY_ESCAPE:
 			panel = "pause"
 		KEY_F2:
@@ -452,18 +529,53 @@ func _strike() -> void:
 	hero.attack = .32
 	strike_dir = 1. if hero.face.x >= 0 else -1.
 	audio.chime("swing")
-	if drone and drone.position.distance_to(hero.position) < 2.34:
-		strike_dir = signf(drone.position.x - hero.position.x)
-		hero.face = Vector2(strike_dir, .12).normalized()
-		drone.flash = .17
-		sentry.hp -= 1
-		if sentry.hp <= 0:
-			drone.queue_free()
-			drone = null
-			journey.won = true
-			journey.save()
-			_note("巡检机停止运转")
-			audio.chime("found")
+	var enemy:=encounters.closest(self,2.34)
+	if not enemy.is_empty():
+		encounters.hit(self,enemy,1)
+
+
+func _sheltered() -> bool:
+	if journey.zone=="port" or not journey.wet: return true
+	var p:=hero.position
+	if journey.zone=="pump": return p.x < -11.6 and p.z<2.15
+	if journey.zone=="forest" and p.x < -11.1 and (p.z < -6.11 or absf(p.z-3.2)<1.21): return true
+	if journey.zone=="ridge" and p.x < -9.1: return true
+	if journey.zone!="haven": return false
+	if p.z< -3.18 and (p.x< -7.52 or absf(p.x+1.33)<3.2 or absf(p.x-7.13)<2.12): return true
+	for slot in journey.field.builds:
+		var key: String=journey.field.builds[slot]
+		if key=="garden": continue
+		if at(journey.field.SITES[int(slot)]).distance_to(p)<(2.48 if key=="stove" else 1.29): return true
+	return false
+
+
+func environment(dt:float)->void:
+	var f=journey.field
+	if f.climate(dt,journey.zone,_sheltered()):
+		_hurt()
+		_note("饥饿或失温    /    H 吃热饭，去树下、旅店或暖炉边保温")
+	var outdoors:bool=on_planet and journey.zone!="vault"
+	var light:float=f.sunlight() if outdoors else 1.
+	var rain:float=[.58,1.,0.,.28][f.weather()] if outdoors else 0.
+	site.environment_sky(light,rain)
+	var lens:ShaderMaterial=$Lens/Focus.material
+	lens.set_shader_parameter("night",1.-light)
+	lens.set_shader_parameter("cave",journey.zone=="vault")
+	lens.set_shader_parameter("lamp",f.gear.has("lantern"))
+	lens.set_shader_parameter("dusk",4.*light*(1.-light))
+	var pos:=camera.unproject_position(hero.position+Vector3.UP*.61)
+	lens.set_shader_parameter("center",pos/Vector2(1440.,810.))
+	if is_instance_valid(audio): audio.set_air(journey.zone,rain)
+	ecology.update(self,dt)
+	autosave_time+=dt
+	if autosave_time>=18.:
+		autosave_time=0.
+		journey.save()
+
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		journey.save()
 
 
 func _direction() -> Vector3:
@@ -519,6 +631,10 @@ func _physics_process(dt: float) -> void:
 				_note("已抵达    /    "+Atlas.PLACES[journey.zone][0])
 		return
 	anim_time += dt
+	show_time=maxf(0.,show_time-dt)
+	if journey.zone=="port":
+		for actor in ["baili","lizi"]:
+			cast[actor].acting=show_time>0.
 	dash -= dt
 	dash_cool -= dt
 	strike_cool -= dt
@@ -533,6 +649,7 @@ func _physics_process(dt: float) -> void:
 		hero.face = Vector2(move.x, move.z)
 		_move(move * dt * (12. if dash > 0 else 2.22))
 	hero.advance_step(prev.distance_to(hero.position))
+	encounters.update(self,dt)
 	if journey.zone=="pump":
 		if drone and sentry.update(dt, drone, hero):
 			_hurt()
@@ -546,5 +663,6 @@ func _physics_process(dt: float) -> void:
 		cat.position = cat.position.move_toward(cat_goal, dt * 1.03)
 		cat.advance_step(before.distance_to(cat.position))
 		if cat.moving: cat.sprite.flip_h=cat_goal.x>before.x
-	_update_targets()
 	_camera(dt)
+	environment(dt)
+	_update_targets()

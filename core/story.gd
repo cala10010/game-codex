@@ -1,6 +1,9 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"to_forest":"萤川林","forest_pump":"泵站遗址","forest_town":"滴水镇","town_forest":"萤川林",
+	"wheel":"旧水车","survey":"观测箱","roost":"树蛙巢","to_ridge":"云轨断崖","from_ridge":"萤川林",
+	"ruin":"信号塔","sprout":"云顶花圃","tone_high":"东音柱 · 高","tone_low":"西音柱 · 低",
 	"baili":"白梨","lizi":"栗子","xiaoye":"小夜","yun":"云笙","zhixia":"知夏",
 	"ferryman":"何伯","sana":"萨娜","post":"拾叁",
 	"stage":"星灯小剧场","notice":"站内路牌","to_pump":"泵站西道","to_haven":"滴水镇",
@@ -32,6 +35,10 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"stage":"打灯","notice":"阅读","rainwell":"倾听","supply":"入住","camp":"建设","brake1":"制动",
+	"brake2":"制动","basin":"敲响","tone_high":"敲响","tone_low":"敲响","vendor":"交易",
+	"cache_vault":"打开","green":"查看","console":"使用","bench":"坐下","roost":"观察",
+	"wheel":"检修","survey":"打开","ruin":"调查","sprout":"培育",
 	"aya": "交谈",
 	"ahe": "夜宵",
 	"pilot": "交谈",

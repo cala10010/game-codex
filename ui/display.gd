@@ -1,4 +1,7 @@
 extends Control
+const Pages=preload("res://ui/pages.gd")
+const Effects=preload("res://ui/effects.gd")
+const Places=preload("res://core/landmarks.gd")
 const Story = preload("res://core/story.gd")
 const Actor = preload("res://actors/actor.gd")
 const FONT = preload("res://assets/NotoSansSC.otf")
@@ -88,7 +91,7 @@ func _txt(p: Vector2, s: String, sz: int, col := PEARL, center := false) -> void
 func _draw() -> void:
 	if not game or not game.hero:
 		return
-	_weather()
+	Effects.weather(self,game)
 	draw_texture_rect(vignette, Rect2(0, 0, 1440, 810), false)
 	if game.panel == "flight":
 		draw_rect(Rect2(0, 0, 1440, 810), Color("061326"))
@@ -99,15 +102,16 @@ func _draw() -> void:
 				Vector2(720, 405) + a * n, Vector2(720, 405) + a * n * 1.22, Color(.38, .78, 1., .32), 1.4
 			)
 		draw_rect(Rect2(0, 343, 1440, 125), Color("041324ec"))
-		_txt(Vector2(720, 394), "迟星号    /    自动航行", 31, PEARL, true)
+		_txt(Vector2(720, 394), "迟星号    /    前往 "+game.Atlas.PLACES[game.destination][0], 31, PEARL, true)
 		_txt(Vector2(720, 437), "E    跳过", 18, ICE, true)
 		return
 	if game.panel == "chat":
 		_chat()
 		return
 	if game.panel != "":
-		_modal()
+		if not Pages.draw(self,game): _modal()
 		return
+	Effects.encounters(self,game)
 	_combat()
 	if game.cinematic:
 		return
@@ -121,23 +125,23 @@ func _draw() -> void:
 	_txt(Vector2(tx, 62), game.objective(), 21)
 	_diamond(Vector2(tx - 23, 54), 8, GOLD)
 	if game.on_planet:
-		for i in range(5):
-			draw_rect(
-				Rect2(46 + 28 * i, 109, 23, 6), Color("ffa06c") if game.health > i else Color("2f3843")
-			)
-		_txt(Vector2(46, 773), "J   刀击      空格   闪避", 19)
+		Effects.status(self,game)
 	else:
-		_txt(Vector2(46, 773), "WASD   移动      E   互动", 19)
-	_txt(Vector2(1018, 773), "C   镜头       Tab   日志       Esc   菜单", 19, MUTED)
+		_txt(Vector2(46,773),"WASD   移动      E   互动      C   镜头",18)
+	_txt(Vector2(770,773),"I   背包      B   建造      V   地图      N   星图      Tab   日志      Esc   菜单",18,MUTED)
 	if game.target_id != "":
 		_marker(game.target_id)
-	if game.on_planet and game.journey.stage == 2:
+	if game.journey.zone=="pump" and game.journey.stage == 2:
 		_marker("roof")
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
 	if game.nearby != "" and game.notice_life <= 0:
 		var who: String = game.nearby
-		var text: String = Story.ACTIONS.get(who, "交谈") + "  " + game.point_name(who)
+		var verb:String=Story.ACTIONS.get(who,"交谈")
+		if who in game.forage: verb="采集"
+		if who in Places.LINKS: verb="前往"
+		if who.begins_with("plot"): verb="管理"
+		var text:String=verb+"  "+game.point_name(who)
 		var p := _pos(game.hero.position) + Vector2(0, 55)
 		p.x = clampf(p.x, 145, 1295)
 		p.y = minf(p.y, 713)
@@ -178,12 +182,12 @@ func _marker(id: String) -> void:
 	if not id in game.poi:
 		return
 	var p := _pos(game.poi[id] + Vector3.UP * (2.14 if id != "ship" else 1.18))
-	var offscreen := p.x < 42 or p.x > 1398
+	var offscreen := p.x < 42 or p.x > 1398 or p.y<110 or p.y>738
 	p.x = clampf(p.x, 44., 1396.)
 	p.y = clampf(p.y, 136., 708.) + sin(t * 3.) * 4.
 	draw_circle(p, 15, Color("091629da"))
 	_diamond(p, 10, GOLD)
-	if offscreen or id in ["bridge", "roof"]:
+	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus:
 		_txt(p + Vector2(-52 if p.x > 1250 else 52, 6), game.point_name(id), 16, GOLD, true)
 
 
@@ -217,11 +221,6 @@ func _modal() -> void:
 	var tip := "E   确认          Esc   取消"
 	var q = game.journey
 	match game.panel:
-		"travel":
-			heading = "灯塔七号" if game.on_planet else "弥雨星"
-			subtitle = "迟星号    /    航线确认"
-			msg = "终点为灯塔七号的夜班泊位。可以随时再次出发。" if game.on_planet else "前往弥雨星泵站。旧舰在东侧，巡检机还在活动。"
-			tip = "E   自动航行          Esc   留在这里"
 		"bridge", "roof":
 			heading = "给断桥供电" if game.panel == "bridge" else "点亮高台天线"
 			subtitle = "安装引航灯    /    灯芯 × 1    合金 × 2"
@@ -233,31 +232,18 @@ func _modal() -> void:
 		"pause":
 			heading = "暂歇"
 			subtitle = "星海拓荒     /     灯塔七号"
-			msg = "E  互动      J  刀击      空格  闪避      C  切换镜头\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度在任务节点自动保存，继续时从当前区域入口出发。"
+			msg = "F1  船员手册      E  互动      C  切换镜头      N  星图\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度会自动保存，继续时从当前区域入口出发。"
 			tip = "Esc   继续          R   重新开始          Q   退出游戏"
 		"reset":
 			heading = "从头开始？"
 			subtitle = "迟星号    /    新航程"
 			msg = "本次航行的进度会被替换，包括你选择的灯位。"
-		"log":
-			heading = "航行日志"
-			subtitle = "岑野    /    " + q.inventory()
-			msg = (
-				"当前目标    "
-				+ q.objective()
-				+ "\n"
-				+ ["支线    找一找带纸船的小铃。", "纸船    找戴星星帽子的苏遥画星图。", "纸船    把星图带给小铃。", "纸船    已收下一颗纸星星。"][q.boat]
-				+ "\n"
-				+ ("螺帽今天很开心。" if q.pet else "螺帽在夜班泊位等你。")
-			)
-			msg += "\n" + ["去舷窗边看看阿棠的玩具火箭。", "找飞船旁抱兔子的棉棉。", "把兔子画像带回给阿棠。", "兔子船长已乘火箭出发。"][q.rocket]
-			tip = "Tab   返回"
 		"ending":
 			heading = "回信"
 			subtitle = "序章    /    灯塔七号"
 			msg = (
 				("你点亮了屋顶，乔音赶上了最后一碗面。" if q.lamp == "roof" else "你重新接通了断桥，乔音从邻港发来了平安电。")
-				+ "\n核心中仍有一封旧信，发自三百年前。"
+				+ "\n航线已解锁。去白塔中央站，查一查这封旧信的邮戳。"
 			)
 			tip = "首航完成       E   继续探索"
 		"down":
@@ -276,39 +262,6 @@ func _modal() -> void:
 	_txt(Vector2(349, 564), tip, 20, GOLD)
 
 
-func _weather() -> void:
-	if game.on_planet:
-		draw_texture_rect(grad, Rect2(0, 0, 1440, 610), false, Color(.12, .33, .38, .24))
-		for i in range(240):
-			var len_px := 7. + float(i % 5) * 6.
-			var p := Vector2(
-				fposmod(i * 67.72 - t * (130. + i % 9 * 12.), 1440.),
-				fposmod(i * 432.5 + t * (689. + i % 17 * 71.), 835.) - 23.
-			)
-			draw_line(
-				p, p + Vector2(-len_px * .22, len_px), Color(.62, .87,.91,.033 + (i % 5)*.024), 1.
-			)
-		for i in range(62):
-			var p := Vector2(fposmod(i * 77.7, 1440.), fposmod(i * 135.9, 301.) + 273.)
-			var f := fposmod(t * 2. + i * .73, 1.)
-			draw_arc(p, f * 7., 0., PI, 8, Color(.5, .88, .9, .48 * (1. - f)), 1.)
-	else:
-		for i in range(72):
-			var p := Vector2(
-				fposmod(i * 317.12 + sin(t * .5 + i) * 24., 1440.),
-				fposmod(i * 176.6 - t * (6. + i % 8), 805.)
-			)
-			draw_circle(p, 1. + (i % 3) * .45, Color(1., .8, .42, .3 + .29 * sin(t + i * 3.1)))
-		var steam := _pos(Vector3(-7.18, 1.25, .79))
-		for i in range(20):
-			var f := fposmod(t * .48 + i * .051, 1.)
-			draw_circle(
-				steam + Vector2(sin(t * 2. + i * .7) * 9. * f, -f * 61.),
-				2. + 8. * f,
-				Color(1, .96, .93, .10 * (1. - f))
-			)
-
-
 func _combat() -> void:
 	var p := _pos(game.hero.position)
 	if game.strike_cool > .10:
@@ -316,7 +269,7 @@ func _combat() -> void:
 		var angle: float = (PI if game.strike_dir < 0 else 0.) + f * 2.4 - 1.2
 		for i in range(4):
 			draw_arc(
-				p - Vector2(0, 36),
+				p - Vector2(0, camera_scale()*.67),
 				camera_scale() * (1.37 + i * .064),
 				angle - 1.1,
 				angle + .41,
@@ -341,9 +294,9 @@ func _combat() -> void:
 			draw_line(a, b, Color(1, .17, .06, .4), 31.)
 			draw_line(a, b, Color(1., .73, .39), 3.)
 			draw_circle(b, 26, Color(1, .5, .14), false, 2.)
-		if game.sentry.mode != 0 or game.sentry.hp < 3:
-			draw_rect(Rect2(a.x - 31, a.y - 126, 62, 5), INK)
-			draw_rect(Rect2(a.x - 30, a.y - 125, 20 * game.sentry.hp, 3), Color("ff7853"))
+		if not game.cinematic and (game.sentry.mode != 0 or game.sentry.hp < 3):
+			draw_rect(Rect2(a.x - 31, a.y - camera_scale()*1.86, 62, 5), INK)
+			draw_rect(Rect2(a.x - 30, a.y - camera_scale()*1.86+1., 20 * game.sentry.hp, 3), Color("ff7853"))
 	if game.flood > 4.48:
 		var corner := _pos(Vector3(-2.35, 0, 2.52))
 		var other := _pos(Vector3(2.35, 0, 6.12))

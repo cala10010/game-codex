@@ -11,20 +11,24 @@ const CAST = {
 	},
 	"pump":{},
 	"haven":{"ferryman":Vector2(-9.48,-4.41),"sana":Vector2(-1.26,-4.4)},
-	"dam":{}, "vault":{},
+	"dam":{}, "vault":{},"forest":{},"ridge":{},
 	"tower":{"post":Vector2(-1.42,.37),"courier":Vector2(4.,1.84)},
 	"zero":{}
 }
 const GATES = {
+	"forest":{"forest_pump":Vector2(-16.5,8.88),"forest_town":Vector2(17.28,7.47),
+		"wheel":Vector2(2.9,-5.21),"survey":Vector2(-6.7,6.3),"roost":Vector2(-14.42,-7.17),
+		"to_ridge":Vector2(15.13,-9.72)},
+	"ridge":{"from_ridge":Vector2(-12.,2.62),"ruin":Vector2(6.84,-.8),"sprout":Vector2(11.13,3.31)},
 	"port":{"ship":Vector2(4.63,1.38),"stage":Vector2(-21.,.83),"notice":Vector2(-10.23,1.4)},
-	"pump":{"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
+	"pump":{"to_forest":Vector2(-9.27,-2.84),"ship":Vector2(-13.5,.5),"wreck":Vector2(13.58,.71),"note":Vector2(-7.55,2.98),
 		"to_haven":Vector2(18.3,2.23)},
-	"haven":{"to_pump":Vector2(-12.5,1.47),"to_dam":Vector2(12.84,3.12),
+	"haven":{"town_forest":Vector2(-13.85,-4.07),"to_pump":Vector2(-12.5,1.47),"to_dam":Vector2(12.84,3.12),
 		"lift":Vector2(9.18,1.99),"rainwell":Vector2(7.1,-4.65),"supply":Vector2(-11.34,-4.77),
 		"camp":Vector2(-6.74,2.14)},
 	"dam":{"to_town":Vector2(-12.31,1.01),"hatch":Vector2(3.8,5.02),
 		"brake1":Vector2(-5.3,-2.63),"brake2":Vector2(8.7,5.07)},
-	"vault":{"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
+	"vault":{"tone_low":Vector2(-4.7,.16),"tone_high":Vector2(5.74,.19),"exit":Vector2(-11.25,1.19),"basin":Vector2(.54,-.83),
 		"cache_vault":Vector2(10.4,1.)},
 	"tower":{"ship":Vector2(-9.67,.8),"downlift":Vector2(7.90,.04),"vendor":Vector2(-3.27,.15)},
 	"zero":{"ship":Vector2(-9.67,.8),"green":Vector2(.68,.94),"console":Vector2(9.37,.12),
@@ -33,6 +37,13 @@ const GATES = {
 # id: resource type, position. The same id remains depleted after a round trip.
 const FORAGE = {
 	"port":{},
+	"forest":{"f1":["reed",Vector2(-12.27,5.42)],"f2":["berry",Vector2(-8.1,2.35)],
+		"f3":["berry",Vector2(8.37,9.42)],"f4":["bloom",Vector2(-16.42,-5.1)],
+		"f5":["scrap",Vector2(-6.86,-9.12)],"f6":["cache",Vector2(6.62,-4.4)],
+		"f7":["crystal",Vector2(16.76,-6.05)],"f8":["reed",Vector2(.8,4.38)],
+		"f9":["bloom",Vector2(6.,1.25)],"f10":["reed",Vector2(14.21,3.74)]},
+	"ridge":{"r1":["scrap",Vector2(-6.33,4.63)],"r2":["bloom",Vector2(2.76,4.05)],
+		"r3":["cache",Vector2(9.8,-2.58)],"r4":["crystal",Vector2(-4.32,-2.12)]},
 	"pump":{"p1":["scrap",Vector2(-8.9,1.25)],"p2":["cache",Vector2(-5.4,4.42)],
 		"p3":["reed",Vector2(-3.12,5.38)],"p4":["berry",Vector2(4.89,3.57)],
 		"p5":["reed",Vector2(7.97,-2.23)],"p6":["scrap",Vector2(15.6,4.31)],
@@ -48,6 +59,9 @@ const FORAGE = {
 		"v3":["berry",Vector2(-3.04,1.64)]}
 }
 const LINKS = {
+	"to_forest":["forest",Vector2(-15.36,8.48)],"forest_pump":["pump",Vector2(-8.53,-2.08)],
+	"to_ridge":["ridge",Vector2(-11.14,3.15)],"from_ridge":["forest",Vector2(13.62,-8.93)],
+	"town_forest":["forest",Vector2(15.92,7.22)],"forest_town":["haven",Vector2(-13.17,-3.63)],
 	"to_haven":["haven",Vector2(-10.1,2.05)],"to_pump":["pump",Vector2(16.72,2.2)],
 	"to_dam":["dam",Vector2(-11.39,2.28)],"to_town":["haven",Vector2(11.22,3.26)],
 	"hatch":["vault",Vector2(-9.78,2.35)],"exit":["dam",Vector2(3.52,3.95)],

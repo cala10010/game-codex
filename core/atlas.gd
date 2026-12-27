@@ -4,8 +4,10 @@ extends RefCounted
 const CHART = [
 	"port","pump","tower","zero","wind","neon","ice","reef","dusk","moss"
 ]
-const SURFACE = ["pump","haven","dam","vault"]
+const SURFACE = ["pump","haven","dam","vault","forest","ridge"]
 const PLACES = {
+	"forest":["弥雨星","萤川林","MIYU   /   06"],
+	"ridge":["弥雨星","云轨断崖","MIYU   /   08"],
 	"vault":["弥雨星","潮下秘库","MIYU   /   13"],
 	"port":["灯塔七号","夜班泊位","ORBIT   /   07"],
 	"pump":["弥雨星","泵站遗址","MIYU   /   04"],
@@ -15,12 +17,14 @@ const PLACES = {
 	"zero":["零号观测站","失温花园","ECHO   /   00"]
 }
 const ARRIVALS = {
+	"forest":Vector2(-15.4,8.45),"ridge":Vector2(-11.,3.26),
 	"vault":Vector2(-9.8,2.5),
 	"port":Vector2(-.95,2.85), "pump":Vector2(-11.,2.1),
 	"haven":Vector2(-10.1,2.2), "dam":Vector2(-11.6,2.2),
 	"tower":Vector2(-8.5,2.4), "zero":Vector2(-9.,2.45)
 }
 const EDGES = {
+	"forest":Vector2(-20.,20.),"ridge":Vector2(-15.,15.),
 	"vault":Vector2(-14.,14.),
 	"port":Vector2(-32.,14.), "pump":Vector2(-20.,20.),
 	"haven":Vector2(-15.,15.), "dam":Vector2(-15.,15.),
@@ -69,6 +73,9 @@ static func default_route(q) -> String:
 
 static func photo(id: String) -> Rect2:
 	match id:
+		"forest": return Rect2(1,2,1534,335)
+		"vault": return Rect2(1,346,1534,331)
+		"ridge": return Rect2(1,687,1534,334)
 		"port": return Rect2(1,1,1534,508)
 		"pump","dam": return Rect2(1,514,1534,508)
 		"haven": return Rect2(1,1,1534,337)
