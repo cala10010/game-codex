@@ -40,7 +40,7 @@ godot --path . --resolution 1440x810 --fixed-fps 30 -- --demo
 godot --path . --resolution 1280x720 --write-movie tour.avi --fixed-fps 30 -- --demo --movie --full
 ```
 
-测试模式隔离玩家存档。check.gd 检查任务状态、路径、撤退、读档校验、支线、建造互斥、战斗、落败和重返港口。screens.gd 移动到指定场景和对话，输出 15 张真实视口图像。默认写入用户数据目录的 shots 文件夹，环境变量 BEACON_SHOTS 可覆盖。
+测试模式隔离玩家存档。check.gd 检查任务状态、路径、撤退、读档校验、支线、建造互斥、战斗、落败和重返港口。screens.gd 移动到指定场景和对话，输出 16 张真实视口图像。默认写入用户数据目录的 shots 文件夹，环境变量 BEACON_SHOTS 可覆盖。
 
 movie.gd 给游戏发送移动和交互输入。完整录像从新档走到屋顶结局，包含触发战斗、拾取、确认、返回和来信。固定帧率录制可在软件显卡上慢于实际播放速度。省略 --full 会改录一段约 18 秒的动作片段。
 

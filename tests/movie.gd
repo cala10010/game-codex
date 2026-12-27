@@ -19,6 +19,9 @@ func _physics_process(_dt: float) -> void:
 	if g == null:
 		return
 	ticks += 1
+	# Let the audio server finish releasing voices before Movie Maker closes.
+	if ticks == 1038 and "--full" not in OS.get_cmdline_user_args():
+		g.audio.queue_free()
 	if ticks >= 941 and "--full" in OS.get_cmdline_user_args():
 		play_through()
 		return
@@ -113,6 +116,8 @@ func play_through() -> void:
 		push_error("Route failed at " + str(phase))
 		get_tree().quit(2)
 		return
+	if g.has_meta("finished_demo") and ticks == wait_until - 20:
+		g.audio.queue_free()
 	if ticks < wait_until:
 		return
 	if g.has_meta("finished_demo"):

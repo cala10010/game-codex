@@ -10,6 +10,24 @@ const LOCALS = preload("res://assets/residents.png")
 const VISITORS = preload("res://assets/visitors.png")
 const CRAFTERS = preload("res://assets/crafters.png")
 const KIDS = preload("res://assets/kids.png")
+# Iris landmarks in the original atlas. First pair is the nearer eye.
+# Negative coordinates indicate hair covering the other eye.
+const IRIS = {
+	"aya": Vector4(324, 116, 355, 115),
+	"pilot": Vector4(795, 103, 827, 104),
+	"ahe": Vector4(1246, 109, 1279, 101),
+	"lin": Vector4(251, 350, 288, 346),
+	"su": Vector4(695, 166, 665, 177),
+	"captain": Vector4(1286, 74, 1313, 75),
+	"tang": Vector4(318, 231, 404, 212),
+	"mian": Vector4(986, 270, 894, 253),
+	"clock": Vector4(314, 153, 367, 166),
+	"eve": Vector4(990, 149, 1044, 154),
+	"courier": Vector4(292, 82, -1, -1),
+	"mia": Vector4(767, 78, 801, 89),
+	"singer": Vector4(1262, 71, 1296, 84)
+}
+var blinking := false
 const TOWN = {
 	"tang": Rect2(0, 8, 615, 1246),
 	"mian": Rect2(663, 0, 581, 1250),
@@ -96,6 +114,10 @@ func _pixel_grid(keyed: bool) -> void:
 	grid.set_shader_parameter("resolution", sprite.texture.get_size())
 	grid.set_shader_parameter("cell", sprite.region_rect.size.y / (height * 72.))
 	grid.set_shader_parameter("keyed", keyed)
+	grid.set_shader_parameter("iris", IRIS[kind])
+	grid.set_shader_parameter("tinted", kind == "pilot")
+	grid.set_shader_parameter("left", kind in ["mian", "su", "courier"])
+	grid.set_shader_parameter("blink", kind == "singer")
 	sprite.material_override = grid
 
 
@@ -145,6 +167,11 @@ func _process(dt: float) -> void:
 		sprite.position.y = .014 if moving else .014 + .012 * sin(age * 3.3)
 	else:
 		sprite.position.y = .02 + .013 * sin(age * 2.8 + position.x)
+		if kind not in ["pilot", "singer"]:
+			var shut := fposmod(age + position.x, 3.6 + absf(position.z) * .37) < .12
+			if shut != blinking:
+				blinking = shut
+				sprite.material_override.set_shader_parameter("blink", shut)
 
 
 static func sheet(who: String) -> Texture2D:

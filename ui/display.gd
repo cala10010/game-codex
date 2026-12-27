@@ -232,7 +232,7 @@ func _modal() -> void:
 		"pause":
 			heading = "暂歇"
 			subtitle = "星海拓荒     /     灯塔七号"
-			msg = "E  互动      J  刀击      空格  闪避      C  切换镜头\nF2  隐藏界面      F11  全屏      M  静音      Tab  日志\n进度在任务节点自动保存，继续时从当前区域入口出发。"
+			msg = "E  互动      J  刀击      空格  闪避      C  切换镜头\nF2  隐藏界面    F3  景深    F11  全屏    M  静音    Tab  日志\n进度在任务节点自动保存，继续时从当前区域入口出发。"
 			tip = "Esc   继续          R   重新开始          Q   退出游戏"
 		"reset":
 			heading = "从头开始？"

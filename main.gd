@@ -32,6 +32,7 @@ var cinematic := false
 var transit := 0.
 var transition_loaded := false
 var view_mode := 0
+var use_focus := true
 var cat_goal := Vector3.ZERO
 
 var site: Site
@@ -88,7 +89,7 @@ func _load_site(wet: bool, lamp: String) -> void:
 		_add_actor("tang", -2.88, -1.41)
 		_add_actor("mian", 4.01, 3.88 if lamp == "" else 4.51)
 		_add_actor("captain", 8.42, 2.31)
-		_add_actor("clock" if lamp == "" else "eve", -9.64, 2.82)
+		_add_actor("clock" if lamp == "" else "eve", -9.06, 3.54)
 		_add_actor("courier" if lamp == "" else "mia", 9.74, 3.98)
 		if lamp != "":
 			_add_actor("singer", 2.5, 4.22)
@@ -118,6 +119,7 @@ func _camera(dt: float, snap: bool = false) -> void:
 	var rate := 1. if snap else 1. - exp(-dt * 6.)
 	cam_target = cam_target.lerp(target, rate)
 	camera.size = lerpf(camera.size, zoom, rate)
+	$Lens/Focus.material.set_shader_parameter("wide_view", smoothstep(5.7, 12.5, camera.size))
 	camera.position = cam_target + camera.basis.z * 30.
 	sky.pixel_size = camera.size / 810. * 1.14
 	sky.position = Vector3(
@@ -346,6 +348,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			key = KEY_ESCAPE if panel != "" else KEY_SPACE
 	else:
+		return
+	if key == KEY_F3:
+		use_focus = not use_focus
+		$Lens/Focus.material.set_shader_parameter("use_focus", use_focus)
+		_note("景深已开启" if use_focus else "景深已关闭")
 		return
 	if key == KEY_F11:
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

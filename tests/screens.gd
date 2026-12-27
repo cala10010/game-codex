@@ -18,6 +18,14 @@ func run(game: Node) -> void:
 		out = OS.get_user_data_dir() + "/shots"
 	DirAccess.make_dir_recursive_absolute(out)
 	await snap("01-port")
+	var focus_key := InputEventKey.new()
+	focus_key.pressed = true
+	focus_key.keycode = KEY_F3
+	g._unhandled_input(focus_key)
+	g.notice_life = 0.
+	await snap("16-clear")
+	g._unhandled_input(focus_key)
+	g.notice_life = 0.
 	g.hero.position = Vector3(-2, .022, -1.25)
 	g._camera(1., true)
 	g._interact("tang")

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with --headless --script res://tests/check.gd. No user save is touched.
 const Quest = preload("res://core/journey.gd")
+const Actor = preload("res://actors/actor.gd")
 var count := 0
 var failures := 0
 
@@ -22,6 +23,23 @@ func test_all() -> void:
 	game.set_meta("check", true)
 	root.add_child(game)
 	game.set_physics_process(false)
+	var regions := Actor.TOWN.duplicate()
+	regions.merge(Actor.NPC)
+	for who in regions:
+		var eyes: Vector4 = Actor.IRIS.get(who, Vector4(-1, -1, -1, -1))
+		var region: Rect2 = regions[who]
+		check(
+			region.has_point(Vector2(eyes.x, eyes.y))
+			and (eyes.z < 0 or region.has_point(Vector2(eyes.z, eyes.w))),
+			"Eye landmarks for " + who
+		)
+	var toggle := InputEventKey.new()
+	toggle.pressed = true
+	toggle.keycode = KEY_F3
+	game._unhandled_input(toggle)
+	check(not game.use_focus, "Disable depth of field")
+	game._unhandled_input(toggle)
+	check(game.use_focus, "Restore depth of field")
 	game._interact("ship")
 	check(game.panel == "", "No unassigned flight")
 	game._interact("cat")
