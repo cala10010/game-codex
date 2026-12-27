@@ -1,12 +1,16 @@
 # 星海拓荒 · 灯塔七号
 
-Godot 4.6 stable · 中文单机试玩版 0.2.2 · Windows / Linux x86_64
+Godot 4.6 stable · 中文单机试玩版 0.2.3 · Windows / Linux x86_64
 
 驾驶迟星号，找出一封沉睡了三百年的信要送给谁。弥雨星可着陆，九处地表和地下区域相通。还有灯塔七号、白塔中央站、零号观测站、洄游号与长夏号。共 15 个可进入场景。星图其余六颗星球目前提供档案。
 
 [换电脑继续开发](docs/handoff.md) · [全部策划档案](docs/README.md) · [初版 PDF](docs/starfall-gdd-v0.1.pdf) · [补充策划](docs/design-log.md) · [试玩攻略](docs/guide.md)
 
-[![长夏号湖畔 · 开发阶段实机画面](docs/screens/106-lake.png)](docs/README.md)
+[![泵站旧滤池 · v0.2.3 实机画面](docs/screens/123-water.png)](docs/river-plan.md)
+
+## 旧滤池的夜班饭盒 · 0.2.3
+
+泵站西岸往北走，上木梯，沿水车一侧找长椅上的饭盒。东梯下去可绕开巡检机。装灯回港到面摊找阿禾。按 ↑ 回看本次谈话的上一句，按 E 继续。站里和镇上还能边走边听到附近的人聊天。
 
 ## 逆流的星光 · 0.2.2
 
@@ -18,7 +22,7 @@ Godot 4.6 stable · 中文单机试玩版 0.2.2 · Windows / Linux x86_64
 
 完整解压后运行 BeaconSeven.exe 或 BeaconSeven.x86_64，保留同目录的 BeaconSeven.pck。Linux 若缺少执行权限，可用 `chmod +x BeaconSeven.x86_64` 恢复。源工程在 Godot 4.6 标准版里导入 project.godot，等资源导入完成后按 F5。无需联网。
 
-开场向左走，到面摊与星野绫说话。再向右走到迟星号，按 E 确认航线。到达泵站后，从北栈道或南侧泄洪渠前往旧舰。只有一枚灯芯，桥头和屋顶只能选一处。回港交信，序章结束后可继续游玩。
+开场向左走，到面摊与星野绫说话。再向右走到迟星号，按 E 确认航线。到达泵站后，从旧滤池、巡检栈道或南侧泄洪渠前往旧舰。只有一枚灯芯，桥头和屋顶只能选一处。回港交信，序章结束后可继续游玩。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -38,6 +42,6 @@ Godot 4.6 stable · 中文单机试玩版 0.2.2 · Windows / Linux x86_64
 
 ## 存档
 
-自动保存任务、已取得的材料、装备、天气时间、聚落和当前区域。读档从区域入口出发，战斗会重新开始。Windows 存档位于 `%APPDATA%\BeaconSeven`，Linux 默认在 `~/.local/share/BeaconSeven`。保留 journey-tide.json 与 journey-tide.json.bak。首次运行 0.2.2 时，若没有新版存档，会读取此前的 journey.json 或有效备份，在新文件中继续游戏。旧版存档原样保留。此后两个版本的进度各自独立。升级前先关闭旧版。暂停菜单中 R 进入重开确认，Q 保存退出。
+自动保存任务、已取得的材料、装备、天气时间、聚落和当前区域。读档从区域入口出发，战斗会重新开始。Windows 存档位于 `%APPDATA%\BeaconSeven`，Linux 默认在 `~/.local/share/BeaconSeven`。保留 journey-tide.json 与 journey-tide.json.bak。0.2.3 沿用 0.2.2 存档，切回旧版保存会丢失饭盒和夜宵两段对话记忆。首次运行 0.2.2 时，若没有新版存档，会读取此前的 journey.json 或有效备份，在新文件中继续游戏。旧版存档原样保留。此后两个版本的进度各自独立。升级前先关闭旧版。暂停菜单中 R 进入重开确认，Q 保存退出。
 
 详见《试玩路线》。源码目录 docs 中另有初版策划和技术说明。

@@ -4,6 +4,9 @@ uniform sampler2D sheet_tex : source_color, filter_nearest;
 uniform float lift = 0.;
 uniform vec2 tile_size = vec2(104., 128.);
 
+#include "res://world/lamplight.gdshaderinc"
+varying vec3 point;
+void vertex(){point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment() {
 	vec2 res = vec2(textureSize(sheet_tex, 0));
 	vec2 p = UV * res;
@@ -14,4 +17,6 @@ void fragment() {
 	vec4 c = textureLod(sheet_tex, (floor(p) + .5) / res, 0.);
 	if (c.a < .61) discard;
 	ALBEDO = c.rgb * COLOR.rgb;
+	vec3 light=bounce(point);
+	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;
 }

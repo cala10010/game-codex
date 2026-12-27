@@ -1,6 +1,7 @@
 extends RefCounted
 const Quest = preload("res://core/journey.gd")
 const NAME = {
+	"intake_book":"长椅上的饭盒","intercom":"乔音 · 短波","kitchen":"面摊",
 	"scope_pump":"西岸水下相机","scope_forest":"林溪水下相机","scope_bank":"南滩水下相机",
 	"lumi":"露弥","selene":"塞琳","rian":"莱恩","father":"岑师傅的录音",
 	"ledger":"未投递档案","apartment":"湖畔三号室","lake_soda":"柑橘摊","sun_pool":"折光池","lobby":"航段牌",
@@ -48,6 +49,7 @@ const NAME = {
 	"note": "泵站值班簿"
 }
 const ACTIONS = {
+	"intake_book":"查看",
 	"scope_pump":"拍摄","scope_forest":"拍摄","scope_bank":"拍摄",
 	"ledger":"查阅","apartment":"拜访","lake_soda":"光顾","sun_pool":"调整","lobby":"查看","gate_link":"通往",
 	"scope":"观测","ballot":"查看","switchboard":"操作","arrival_book":"查看","spare_bowl":"检查","orange":"采摘","gate_harbor":"乘坐",
@@ -73,11 +75,13 @@ const ACTIONS = {
 	"note": "阅读"
 }
 const INTRO = [
-	["aya", "醒了？你的副驾驶又在座椅上磨爪子。\n还有，乔音已经迟到了两顿饭。"],
-	["aya", "弥雨星的港灯灭了。她的巡检艇一直在雾里打转，泵站那边却有一艘三百年前的旧船在呼救。"],
-	["aya", "拿着我的扳手，去东边的旧舰拆一枚灯芯。\n记得回来吃面，岑野。"]
+	["aya", "脚挪一下。"],
+	["hero", "踩着你了？"],
+	["aya", "压着我头发了。\n……先别走，刚才这段你听听。"],
+	["intercom", "七号，七号。看不见港灯，我在泵站上头绕第三圈了。\n还有，谁帮我跟阿禾说一声？面先别下。"],
+	["aya", "乔音的油撑不了多久。你开迟星号下去一趟吧。\n泵站东头有艘旧舰，拆个灯芯给她引路。拿着，扳手。"]
 ]
-const CHILD = [["aya", "小时候，我们拆了家里唯一的灯，装在纸船上。\n你说，有光的话，就能把迷路的人带回家。"], ["aya", "后来那纸船在水沟里漂了三天。我们俩也挨了三天骂。"]]
+const CHILD = [["aya", "你还记得小时候那条纸船吗？我把走廊里的灯拆了，安在船头上。"], ["hero", "记得。我爸半夜起来上厕所，撞门上了。"]]
 const LETTER = ["radio", "“灯塔七号，听见请回答。你们那边……还有人在等船吗？”"]
 const CLOSING = ["aya", "这封信在星门里等了三百年。收信人写的，是你养父那艘船的呼号。"]
 
@@ -141,29 +145,35 @@ static func talk(who: String, q: Quest) -> Array:
 				if not q.memory:
 					d.append_array(CHILD)
 				if q.lamp == "roof":
-					d.append(["aya", "乔音回来了。这回那只纸船，还真带回来一个人。"])
+					d.append(["aya", "乔音落地了。你听，隔老远我都能听见她点菜。"])
 				else:
-					d.append(["aya", "乔音在邻港报了平安。你修的桥能省四分钟路。\n下次这四分钟归我，你来洗碗。"])
+					d.append(["aya", "乔音在邻港，刚才借了人家的电台报平安。\n桥开了，镇上的人总算不用趟水了。"])
 				d.append_array([["aya", "给我看看你带回来的核心。等一下……它还在收信。"], LETTER, CLOSING])
 				return d
 			if q.stage == Quest.Stage.HOME:
 				return [["aya", "你想再听一遍？我一直给你存着呢。"], LETTER]
 			if not q.memory:
 				return CHILD
-			return [["aya", "扳手在你包里。右边是迟星号，准备好就去吧。"]]
+			return [["aya", "扳手？你摸摸左边口袋。"]]
 		"ahe":
-			if q.lamp == "roof":
-				return [["ahe", "面差点就坨了。快坐下，给你也加个蛋。"]]
-			if q.lamp == "bridge":
-				return [["ahe", "乔音刚打来电话，说邻港的面不好吃。明天她就回来。"]]
-			return [["ahe", "最后一碗面留给乔音。她从没这么晚回来过。"]]
+			if q.log.done("late_meal") and q.lamp!="":
+				if q.field.bag.meal<2:return [[who,"饭盒放这儿。盖子呢？我得给你扣紧了。"]]
+				if q.log.done("intake_book"):return [[who,"滤池那只铝饭盒还在啊？我师父当年在那儿送过饭。"]]
+				return [[who,"上回装汤那个盒子还漏吗？我换了圈胶皮。"]]
+			if q.lamp=="roof":
+				return [["kitchen","乔音把碗往外推了推。"],["pilot","我说了不要葱。"],[who,"那是我的。你那碗在锅里。"],["pilot","那你怎么不吃？"],[who,"你坐我凳子上了。"]]
+			if q.lamp=="bridge":
+				return [["kitchen","阿禾在盒盖上贴了张纸，又撕下来。"],["hero","写错了？"],[who,"明早乔音回来，看见写着昨晚，又嫌不新鲜。"],["intercom","阿禾？我在邻港。明早那碗别放葱啊。"]]
+			if q.pet:return [[who,"螺帽刚来过。它吃过了，别听它瞎叫。"]]
+			return [[who,"要吃面吗？坐这边吧。那张凳子给乔音留的。"]]
 		"pilot":
-			return [["pilot", "我在雾里看见一点金色，以为是星星。后来才发现，星星哪会给我打信号啊。"]]
+			if q.log.done("late_meal"):return [[who,"我刚刚都吃完半碗了，才想起来手套还戴着。"]]
+			return [[who,"你那盏灯，我差点错过去了。\n正低头算剩下的油够不够飞到隔壁呢。"]]
 		"wreck":
 			return [
 				["wreck", "最后一条值班记录 · 断航当夜\n“信没寄出去。把它留在核心里，等下一班船。”"],
 				["hero", "取出了星门核心，还有一枚灯芯、两块合金。\n桥头和高台都有支架，材料只够做一盏引航灯。"]
 			]
 		"note":
-			return [["note", "北侧巡检机遇人就会冲撞。看见红线就横移，错开它的路线。南侧排水渠会泄洪，听到警报先等一等。"]]
+			return [["note", "交班记事　　北边两架木梯能绕去旧滤池。\n要抄近道，见红线就往旁边躲。南渠一响铃就别下去，上回冲走了两双靴子。"]]
 	return []

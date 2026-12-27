@@ -38,7 +38,12 @@ static func bank(h,top:bool)->void:
 				h._face(points[1],b,b-Vector3.UP*1.4,points[1]-Vector3.UP*1.4,Color("18344a"))
 				h._face(points[1],b,b-Vector3.UP*.12,points[1]-Vector3.UP*.12,Color("40735a"))
 				if i%2==0:
-					h.box(x,-.41,z+.02,.3,h.rng.randf_range(.67,1.09),.33,Color("245258"))
+					var ledge:float=h.rng.randf_range(.67,1.09)
+					h.box(x,-.41,z+.02,.53,ledge,.28,Color("234048"))
+					if absf(absf(x)-10.4)>1.55 and absf(x-2.97)>1.15:
+						var width:float=1.18+.39*sin(x*2.325)
+						Props.place(h,"cliff",Vector3(x,-.21,z+.87),width,Color("708980"),0.)
+						if i%6==0:Props.place(h,"reed",Vector3(x,.58,z+.21),width*.72,Color("8bae74"),0.)
 			else:
 				h._face(points[1],b,b-Vector3.UP*5.2,points[1]-Vector3.UP*5.2,Color("0e243a"))
 		points=[a,b]
@@ -51,6 +56,7 @@ static func material(h,kind:int)->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://world/meadow.gdshader")
 	mat.set_shader_parameter("area",kind)
+	mat.set_shader_parameter("terrain",h.TERRAIN)
 	h.surfaces.append(mat)
 	return mat
 
@@ -64,6 +70,8 @@ static func plane(h,pos:Vector3,span:Vector2,kind:int)->void:
 	h.add_child(p)
 
 static func grove(h,q)->void:
+	h.lamp_at(-6.62,1.04,5.85,3.12,GOLD)
+	h.lamp_at(2.78,1.23,-5.79,3.8,SKY if q.log.done("wheel") else GOLD)
 	bank(h,true)
 	bank(h,false)
 	plane(h,Vector3(0.,-.22,-1.47),Vector2(40.,6.),2)

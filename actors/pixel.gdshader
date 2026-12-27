@@ -36,6 +36,9 @@ bool present(vec4 p) {
 	return p.a >= .58 && (!keyed || min(p.r, p.b) - p.g <= .19);
 }
 
+#include "res://world/lamplight.gdshaderinc"
+varying vec3 point;
+void vertex(){point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment() {
 	vec2 pxy = UV * resolution;
 	vec2 local = (pxy - region.xy) / region.zw;
@@ -45,7 +48,7 @@ void fragment() {
 	vec2 texel = (tile + .5) * cell / resolution;
 	vec2 dx = vec2(cell / resolution.x, 0.);
 	vec2 dy = vec2(0., cell / resolution.y);
-	float lod = max(0., log2(cell) - 1.32);
+	float lod = max(0., log2(cell) - .69);
 	vec4 p = textureLod(sheet_tex, texel, lod);
 	vec3 ink = vec3(.078, .055, .135);
 	if (!present(p)) {
@@ -57,7 +60,7 @@ void fragment() {
 	} else {
 		vec3 c = p.rgb;
 		if (keyed) c.b = min(c.b, max(c.r, c.g) + .21);
-		c = clamp((c - .395) * 1.29 + .395, ink * .63, vec3(1.));
+		c = clamp((c - .395) * 1.12 + .395, ink * .63, vec3(1.));
 		c = eye(c, tile - floor(iris.xy / cell), true);
 		if (iris.z >= 0.) c = eye(c, tile - floor(iris.zw / cell), false);
 		if (lamp > 0.) {
@@ -66,4 +69,6 @@ void fragment() {
 		}
 		ALBEDO = round(c * 24.) / 24. * COLOR.rgb;
 	}
+	vec3 light=bounce(point);
+	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;
 }

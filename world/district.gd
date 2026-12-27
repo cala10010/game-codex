@@ -62,6 +62,10 @@ static func ship(h, tint:Color) -> void:
 
 
 static func village(h,q) -> void:
+	h.lamp_at(-9.8,1.94,-5.39,3.2,TORCH)
+	h.lamp_at(-.2,1.46,-5.46,3.48,Color("ff722b"))
+	h.lamp_at(7.14,2.12,-5.22,3.55,SKY)
+	if q.log.done("lift"):h.lamp_at(9.26,1.43,1.61,2.97,SKY)
 	h.deck(0.,0.,2.91,30.,7.95)
 	h.deck(0.,.60,-6.54,30.,7.12)
 	h.railing(-15.,.60,-10.,15,TORCH)
@@ -77,7 +81,7 @@ static func village(h,q) -> void:
 				if i%2==0: h._light(x+side,.89+.12*i,d,TORCH,.48)
 	for pair in [[-15.,3],[-5.38,3],[5.03,5]]:
 		h.railing(pair[0],.60,-3.09,pair[1],TORCH)
-	h.box(0,-1.06,-2.02,30.,.03,2.3,Color("125773"))
+	preload("res://world/grove.gd").plane(h,Vector3(0.,-.79,-2.02),Vector2(30.,2.3),2)
 	for i in range(84):
 		var x:float=h.rng.randf_range(-14.,14.)
 		var d:float=h.rng.randf_range(-2.96,-1.)

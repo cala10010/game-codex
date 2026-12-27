@@ -37,7 +37,7 @@ func _physics_process(_dt: float) -> void:
 			Input.action_release("ui_left")
 		141:
 			key(KEY_E)
-		246, 299, 347:
+		180, 211, 246, 299, 347:
 			key(KEY_E)
 		354:
 			Input.action_press("ui_down")

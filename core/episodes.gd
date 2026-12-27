@@ -19,7 +19,7 @@ static func open(g, id: String) -> bool:
 	match id:
 		"baili":
 			if log.done("show"):
-				lines = [[id,"我起初怕忘词，就把每句开头写在鞋尖上。结果整场都在看星星，一次也没低头。"]]
+				lines = [[id,"你看我鞋尖。我把词儿写这儿了。\n刚刚谢幕一鞠躬，才想起来。"]]
 			else:
 				event="baili"
 				lines=[[id,"你也来排练吗？我叫白梨，今天演一盏迷路的灯。\n嘘，得先让月亮睡着，才能轮到星星。"],
@@ -40,8 +40,8 @@ static func open(g, id: String) -> bool:
 				lines=[[id,"刚刚那句‘明天也想听见你的声音’，没有写在稿子里。\n关了麦克风，我也想问问你。"]]
 			elif not log.done("radio"):
 				event="radio"
-				lines=[[id,"这里是夜航频率，距离停播还有……呀，推子没拉上去。\n你好，我是小夜，一个怕冷场的主持人。"],
-				[id,"断航以后，台里只剩四十七年前的报时。我想录一期给回不了家的人听。\n去面摊东边找知夏借个话筒，带一点真的雨回来好吗？"]]
+				lines=[[id,"……你什么时候来的？\n帮我听听，左边耳机里有声儿吗？"],
+				[id,"又在报时？这段带子比我妈年纪还大。\n你去弥雨星吧？帮我录点雨声。话筒找知夏借，她在面摊东边。"]]
 			elif not log.answers.has("archive"):
 				lines=[[id,log.audio_step()+"。有些声音得等很久，不过我们刚好值夜班。"]]
 			elif not log.done("show"):
@@ -89,8 +89,8 @@ static func open(g, id: String) -> bool:
 		"ferryman":
 			if not log.done("tide"):
 				event="tide"
-				lines=[[id,"镇上人都喊我何伯。水闸没了船，我还每天来点一次名。\n一共十二条，刮风那天少了一条。"],
-				[id,"东头的闸板每三十二秒露出一回。进了底下，试试船笛的暗号。\n先高、再低、最后一声中音。记得留口气。"]]
+				lines=[[id,"十一……哎，你帮我数数，那边有几条？"],
+				[id,"上回刮大风前还有十二条。你要下东头的水闸，帮我留个神。\n等水退了再下去。开锁就照船笛吹，高、低、中。"]]
 			elif log.done("seed") and not log.done("uncle"):
 				event="uncle"
 				lines=[[id,"原来第十二条船沉在那儿了。它载的都是要送到天上的种子。"],
@@ -107,7 +107,7 @@ static func open(g, id: String) -> bool:
 		"sana":
 			if not log.done("sana"):
 				event="sana"
-				lines=[[id,"手套戴上。左边烫，右边更烫。\n我是萨娜，镇上唯一会修电梯的人，也是上回把它修坏的人。"],
+				lines=[[id,"别碰！我刚焊的。\n……你也来催电梯？还差个稳压器。"],
 				[id,"水闸那台老闸蟹身上有稳压器。你可以拆了它，也可以依次拉开西北和东南两个制动阀。"],
 				[id,"我更希望它能留下。每到汛期，它还会给小船让路。\n拿到稳压器来找我，别自己往上接。"]]
 			elif log.done("guardian") and not log.done("beacon"):
@@ -189,6 +189,12 @@ static func open(g, id: String) -> bool:
 				lines=[[id,"袖子挽一下，我给你换块新的护腕。\n好了，另一只手留给我牵。"]]
 			else:
 				lines=[[id,"模型摆在驾驶室里了。\n下次我开船，换你去舷窗边数星星。"]]
+		"intake_book":
+			if log.done("intake_book"):
+				lines=[[id,"盒盖上那一小块已经擦干净了。底下刻着一个歪歪扭扭的「禾」字。"]]
+			else:
+				event="intake_book"
+				lines=[[id,"长椅底下搁着个铝饭盒。盖子上压着一张送餐条。"],[id,"「夜班两份。老陈的不要葱。\n上星期的盒子麻烦还我，我店里就剩仨了。」"],["hero","这字我怎么在哪儿见过……"]]
 		"note":
 			if log.done("gift") and not log.done("model"):
 				event="model"
@@ -203,7 +209,8 @@ static func open(g, id: String) -> bool:
 				["aya","我练了一路怎么开口，结果你先说了。\n咱们的第一次约会，居然连班都没换。" if log.answers.aya=="love" else "你果然还记得我不吃葱。\n那就一言为定，做全宇宙最有默契的搭档。"]]
 			else:
 				lines=Story.talk(id,q)
-				lines.append([id,"夜班船员的饭我管了。包里少于两份就来拿，路上记得趁热吃。"])
+				if q.lamp!="" and not log.done("late_meal") and log.done("intake_book"):
+					lines.append([id,"你说滤池那只饭盒？我师父的。他走哪儿都爱往东西上刻我的名。"])
 				event="pantry"
 		"courier":
 			if q.zone!="tower": return false
@@ -286,7 +293,11 @@ static func after(g,event:String) -> bool:
 		g.menu.index=1 if g.menu.subject in log.PARTNERS else 0
 		g.panel="choice"
 		return true
+	if event=="intake_book":
+		log.mark("intake_book")
+		q.save()
 	if event=="pantry":
+		if q.lamp!="":log.mark("late_meal")
 		g.health=f.max_hp()
 		f.heat=100.
 		f.food=100.

@@ -18,6 +18,9 @@ const FLAGS := [
 	"fig","board","restored","clinic","uncle","dispatch","home_visit"
 ]
 const PARTNERS := ["aya","xiaoye"]
+# Keep optional flavour separate. The 0.2.2 reader rejects unknown quest flags.
+const MEMORIES:=["late_meal","intake_book"]
+var memories:={}
 var marked := {}
 var photos := {}
 var answers := {}
@@ -25,14 +28,15 @@ var visits := {}
 
 
 func done(key: String) -> bool:
-	return marked.has(key)
+	return memories.has(key) if key in MEMORIES else marked.has(key)
 
 
 func mark(key: String) -> bool:
-	assert(key in FLAGS, "Unknown tale " + key)
+	assert(key in FLAGS or key in MEMORIES, "Unknown tale " + key)
 	if done(key):
 		return false
-	marked[key] = true
+	if key in MEMORIES:memories[key]=true
+	else:marked[key] = true
 	return true
 
 
@@ -68,7 +72,7 @@ func choose(who: String, value: String) -> bool:
 
 
 func facts() -> Dictionary:
-	return {"photos":photos.duplicate(true),"marked":marked.duplicate(),"answers":answers.duplicate(),"visits":visits.duplicate()}
+	return {"memories":memories.duplicate(),"photos":photos.duplicate(true),"marked":marked.duplicate(),"answers":answers.duplicate(),"visits":visits.duplicate()}
 
 
 func read_facts(data: Variant) -> bool:
@@ -77,6 +81,11 @@ func read_facts(data: Variant) -> bool:
 	for key in ["marked","answers","visits"]:
 		if not data.get(key,{}) is Dictionary:
 			return false
+	var events=data.get("memories",{})
+	if not events is Dictionary:return false
+	for id in events:
+		if id not in MEMORIES or not events[id] is bool or not events[id]:return false
+		memories[id]=true
 	for id in data.get("marked",{}):
 		if id not in FLAGS or not data.marked[id] is bool or not data.marked[id]:
 			return false

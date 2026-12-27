@@ -43,6 +43,8 @@ var camp_nodes := []
 var destination := ""
 var route_index := 0
 const Sound = preload("res://core/sound.gd")
+var overheard:=preload("res://core/overheard.gd").new()
+var transcript:Array=[]
 var journey := Quest.new()
 var sentry := Sentry.new()
 var hud := Overlay.new()
@@ -124,6 +126,11 @@ func _load_site(zone: String) -> void:
 	for id in residents:
 		_add_actor(id,residents[id].x,residents[id].y)
 	cat = cast.get("cat")
+	for id in cast:
+		if id not in ["cat","drone"]:
+			site.illuminate(cast[id].sprite.material_override)
+			site.illuminate(cast[id].shade.material_override)
+			cast[id].shade.material_override.set_shader_parameter("walker",true)
 	sky.texture = preload("res://assets/horizons.png") if zone in ["port","pump","dam"] else preload("res://assets/routes.png")
 	if zone in ["forest","ridge","vault"]: sky.texture=preload("res://assets/hollows.png")
 	if zone in ["bank","sanctum"]:sky.texture=preload("res://assets/delta.png")
@@ -202,6 +209,9 @@ func _camera(dt: float, snap: bool = false) -> void:
 		target.z=clampf(-1.98+(.43*(p.z-1.35)),-3.86,-.25) if zoom>=10. else p.z-1.44
 	elif journey.zone=="bank" and zoom>=10.:
 		target.z=clampf(p.z-1.46,-4.,5.69)
+	elif journey.zone=="pump" and zoom>=10.:
+		target.z=clampf(p.z-1.05,-13.17,.93)
+		target.y=p.y*.74
 	elif journey.zone=="forest" and zoom>=10.:
 		target.z=clampf(p.z-1.12,-6.4,6.52)
 		target.y=p.y*.62
@@ -272,6 +282,7 @@ func _enter(wet: bool) -> void:
 
 
 func _visit(zone: String, door := Vector2.INF, recover := false) -> void:
+	overheard.quiet(2.)
 	menu.focus=""
 	tracker.clear()
 	watch.clear()
@@ -456,6 +467,7 @@ func _note(text: String) -> void:
 
 func _interact(id: String) -> void:
 	hero.moving = false
+	overheard.quiet(4.)
 	if menu.focus==id: menu.focus=""
 	if watch.intercept(self,id):return
 	if id in ["dispatch_panel","patrol"]:
@@ -512,6 +524,8 @@ func _interact(id: String) -> void:
 
 
 func _dialog(lines: Array, id: String) -> void:
+	overheard.quiet(4.)
+	transcript.clear()
 	pages = lines.duplicate(true)
 	action = id
 	panel = "chat"
@@ -529,7 +543,7 @@ func _advance() -> void:
 		watch.start(self)
 		return
 	if panel == "chat":
-		pages.pop_front()
+		transcript.append(pages.pop_front())
 		if not pages.is_empty():
 			nod_speaker()
 			return
@@ -600,6 +614,7 @@ func _advance() -> void:
 		var test_mode := journey.test_mode
 		var last_save:=journey.serial
 		journey = Quest.new()
+		overheard=preload("res://core/overheard.gd").new()
 		journey.serial=last_save
 		menu=Expedition.new()
 		accord=preload("res://core/accord.gd").new()
@@ -697,6 +712,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		destination=Atlas.CHART[route_index]
 		if Atlas.locked(destination,journey)=="": nav.begin(self)
 		return
+	if panel=="chat" and key==KEY_UP:
+		if not transcript.is_empty():
+			pages.push_front(transcript.pop_back())
+			nod_speaker()
+		return
 	if menu.handle(self,key): return
 	if panel != "":
 		if panel == "pause" and key == KEY_R:
@@ -754,7 +774,7 @@ func _sheltered() -> bool:
 	var p:=hero.position
 	if journey.zone=="wild" and p.distance_to(at(Site.Frontier.LOGS.wild_home))<3.5:return true
 	if journey.zone in ["bank","wild"]:return journey.settlement.protected_at(p)
-	if journey.zone=="pump": return p.x < -11.6 and p.z<2.15
+	if journey.zone=="pump": return (p.x < -11.6 and p.z<2.15) or (p.z < -13.7 and p.x > 1.)
 	if journey.zone=="forest" and p.x < -11.1 and (p.z < -6.11 or absf(p.z-3.2)<1.21): return true
 	if journey.zone=="ridge" and p.x < -9.1: return true
 	if journey.zone!="haven": return false
@@ -856,6 +876,7 @@ func _physics_process(dt: float) -> void:
 		return
 	fieldcraft.update(self,dt)
 	anim_time += dt
+	overheard.update(self,dt)
 	backcountry.swing=maxf(0.,backcountry.swing-dt)
 	show_time=maxf(0.,show_time-dt)
 	if journey.zone=="port":

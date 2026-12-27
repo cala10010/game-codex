@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform sampler2D plate : repeat_enable,filter_linear_mipmap;
+#include "res://world/terrain.gdshaderinc"
+#include "res://world/lamplight.gdshaderinc"
 uniform bool rain;
 uniform int location = 0;
 uniform float sun = 1.;
@@ -20,50 +21,40 @@ void vertex(){
  world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
- vec2 p=world_pos.xz;
- vec2 tex=p/vec2(2.38,1.69);
- // Derivatives on the unquantized UVs keep the mip level stable while walking.
- float grain=texture(plate,tex,.42).r;
- float m=hash21(floor(tex))*.074+.964;
- // Coherent ripples instead of independent 1px random strips.
- float wave=sin(p.y*22. + .6*sin(p.x*5.1))*sin(p.y*7.13+p.x);
- float rough=.58+.115*wave+.044*sin(p.y*38.+p.x*3.2);
- float shift=.065*wave;
- vec2 t=p+vec2(shift,0.);
+ vec2 p=(floor(world_pos.xz*vec2(40.,25.))+.5)/vec2(40.,25.);
+ vec3 metal=surface(p/vec2(7.93,8.7)+vec2(.18,.45),vec2(0.),1.48);
+ float grain=clamp(.51+1.78*(luma(metal)-.274),.035,.95);
+ float m=1.;
+ float wave=sin(p.y*16.+sin(p.x*2.8))*cos(p.y*8.8+p.x);
+ float rough=.54+.14*wave+.43*(grain-.5);
+ vec2 t=p+vec2(.032*wave,0.);
  vec3 color;
- float strip=abs(abs(p.y-1.)-4.6);
- if(rain){
-  vec2 b=vec2(mod(p.x+5.,10.)-5.,p.y);
-  color=mix(vec3(.055,.108,.15),vec3(.27,.42,.415),.55+.45*sin(p.x*.8+.7));
-  color*=.82+m*.18;
-  color+=vec3(.21,.34,.32)*rough*streak(b,vec2(1.3,5.));
-  float lamp=streak(vec2(abs(t.x)-7.6,t.y+1.3),vec2(.33,4.));
-  color+=vec3(.9,.32,.12)*lamp*rough;
-  float puddle=sin(.96*p.x+.64*p.y)*cos(.6*p.y-.4*p.x);
-  if (puddle>.00) color+=vec3(.18,.3,.3)*rough*puddle;
-  if(strip<.12 || abs(abs(p.y-.85)-1.95)<.08) color=mix(color,vec3(.95,.55,.13),step(.38,fract((p.x+p.y)*1.2))*.84);
- }else{
-  color=mix(vec3(.085,.117,.205),vec3(.23,.32,.44),.8*smoothstep(-2.,3.,p.y));
-  color+=vec3(.13,.24,.32)*streak(p+vec2(.0,3.),vec2(4.,5.));
-  vec2 q=t-vec2(-6.7,.35);
-  color+=vec3(.66,.27,.05)*streak(q,vec2(3.3,2.7));
-  color+=vec3(1.,.51,.13)*rough*(streak(q-vec2(1.6,1.),vec2(.52,3.4))+streak(q-vec2(-1.5,1.),vec2(.4,4.)));
-  color+=vec3(.33,.35,.31)*rough*streak(t-vec2(-1.3,-1.),vec2(.65,5.));
-  color+=vec3(.06,.54,.78)*rough*streak(t-vec2(7.,0.),vec2(1.,4.));
-  float runway=length(p-vec2(6.,-1.));
-  if(abs(runway-4.5)<.055 || abs(runway-4.67)<.021)color=mix(color,vec3(.87,.67,.4),.72);
-  if(abs(p.y-5.15)<.052||abs(p.y-5.39)<.044||abs(p.y+3.68)<.048)color=vec3(.82,.51,.19);
-  if(abs(p.y-5.9)<.21) color=mix(color,vec3(.88,.57,.24),step(.5,fract((p.x+p.y)*1.45))*.75);
- }
  float edge=1.-.52*smoothstep(4.7,7.,p.y);
- if(!rain){
+ vec3 pool=bounce(world_pos);
+ if(rain){
+  color=vec3(.145,.255,.264)+vec3(.11,.21,.177)*streak(t-vec2(0.,-1.),vec2(5.,4.));
+  color+=vec3(.19,.32,.34)*rough*streak(t-vec2(-1.38,-2.),vec2(1.23,4.));
+  color+=vec3(.13,.235,.20)*rough*streak(t-vec2(8.,0.),vec2(1.,6.));
+  float strip=min(abs(abs(p.y-1.)-4.6),abs(abs(p.y-.85)-1.95));
+  float caution=step(.53,fract((p.x+p.y)*1.08));
+  if(strip<.096 && abs(p.x)<6.65 && grain>.37)
+   color=mix(color,vec3(.82,.52,.21),caution*.6);
+  color*=1.-.82*(1.-smoothstep(.29,1.1,length((p-vec2(14.98,-.89))/vec2(4.,2.1))));
+  color*=.72+.28*smoothstep(-4.,-1.7,p.y);
+ }else{
+  color=mix(vec3(.106,.142,.212),vec3(.24,.32,.40),smoothstep(-3.,3.,p.y));
+  color+=vec3(.10,.19,.30)*streak(p+vec2(0.,3.),vec2(4.,4.));
+  vec2 q=t-vec2(-6.7,1.2);
+  color+=vec3(.34,.142,.04)*streak(q,vec2(3.1,2.3));
+  color+=vec3(.94,.46,.16)*rough*(streak(q-vec2(1.04,1.),vec2(.44,2.14))+streak(q-vec2(-1.26,.9),vec2(.3,2.75)));
+  color+=vec3(.05,.33,.62)*rough*streak(t-vec2(7.,1.),vec2(1.,3.));
+  float runway=length(p-vec2(6.,-1.));
+  if(abs(runway-4.5)<.056 && grain>.35)color=mix(color,vec3(.91,.65,.32),.49);
+  if(abs(p.y-5.24)<.077 && grain>.4)color=mix(color,vec3(.88,.57,.24),.62);
+  if(abs(p.y-5.9)<.18 && grain>.36)color=mix(color,vec3(.88,.57,.24),step(.53,fract((p.x+p.y)*1.19))*.51);
   float ship=length((p-vec2(6.5,-.6))/vec2(3.65,2.14));
   float cafe=length((p-vec2(-6.72,-.49))/vec2(3.,1.76));
   color*=1.-.81*(1.-smoothstep(.42,1.1,ship))-.72*(1.-smoothstep(.57,1.1,cafe));
-  color+=vec3(.53,.18,.045)*streak(t-vec2(-6.3,1.54),vec2(1.64,.67))*(.91+.09*sin(TIME*2.4));
-  color+=vec3(.061,.21,.38)*streak(t-vec2(6.25,2.54),vec2(.28,2.6))*rough;
- }else{
-  color*=1.-.82*(1.-smoothstep(.29,1.1,length((p-vec2(14.98,-.89))/vec2(4.,2.1))));
  }
  if(location==0 && p.x < -10.) {
   vec2 b = p-vec2(-21., .9);
@@ -73,17 +64,15 @@ void fragment(){
   if(abs(length(b/vec2(1.,1.8))-2.9)<.035)color=vec3(.93,.64,.33);
  }
  if(location==2){
-  float plank=floor(p.y*2.7);
-  float board=hash21(vec2(floor((p.x+mod(plank,2.))/3.8),plank));
-  color=vec3(.235,.17,.145)+vec3(.087,.079,.065)*board+vec3(.09,.155,.186)*rough;
-  if(fract(p.y*2.7)<.087 || fract((p.x+mod(plank,2.))/3.8)<.008)color*=.70;
-  grain=.43; m=.99;
+  vec3 timber=surface(p/vec2(6.7,4.58),vec2(1.,0.),1.38);
+  color=timber*vec3(.72,.83,.96)+vec3(.016,.065,.083);
+  grain=.48;
   color+=vec3(.75,.34,.1)*rough*(streak(t-vec2(-10.,-4.),vec2(.93,4.))+streak(t-vec2(-1.3,-4.),vec2(1.3,3.4))+streak(t-vec2(9.,2.),vec2(.6,4.)));
   if(p.x > -6.85 && p.x<-.01 && p.y>2.45 && p.y<6.41) color=mix(color,vec3(.09,.33,.31),.4);
  }
  if(location==3){color *= vec3(.74,.85,.95);color+=vec3(.88,.14,.01)*rough*streak(t-vec2(4.,.0),vec2(1.25,4.));}
  if(location==4){
-  color=vec3(.58,.69,.81)+.10*m+.09*rough;
+  color=vec3(.48,.56,.66)+.048*m+.059*rough;
   if(abs(p.y-2.5)>2.3) color=mix(color,vec3(.17,.29,.49),.72);
   if(abs(abs(p.y-2.5)-2.3)<.075 || abs(length((p-vec2(1.,1.))/vec2(1.,.9))-3.85)<.06) color=vec3(.96,.73,.40);
   color+=(vec3(.4,.45,.55)*streak(t-vec2(2.,2.),vec2(.56,5.))+vec3(.1,.56,.71)*streak(t-vec2(8.,.6),vec2(1.3,4.)))*rough;
@@ -122,7 +111,7 @@ void fragment(){
  }
  if(location==1 || location==2 || location==3) { color *= mix(vec3(.65,.77,1.),vec3(1.15,1.11,.99),sun);color+=vec3(.035,.087,.088)*rough*drizzle; }
  if(location==9){
-  grain=.45; m=1.;
+  grain=mix(grain,.45,.52); m=1.;
   vec2 b=vec2(p.x*1.23,p.y*1.52);
   b.x+=.5*mod(floor(b.y),2.);
   vec2 seam=abs(fract(b)-.5);
@@ -143,7 +132,7 @@ void fragment(){
   }
  }
  if(location==10){
-  grain=.50; m=1.;
+  grain=mix(grain,.50,.58); m=1.;
   vec2 rect=abs(fract(p/vec2(2.9,1.8))-.5);
   color=vec3(.06,.127,.23)+vec3(.05,.11,.15)*streak(p-vec2(-1.,1.),vec2(12.,5.));
   if(max(rect.x,rect.y)>.491)color*=.59;
@@ -153,6 +142,8 @@ void fragment(){
   if(abs(radial-5.38)<.052)color=vec3(.92,.53,.36);
   color+=vec3(.26,.148,.236)*streak(p-vec2(10.,.15),vec2(1.25,3.26));
  }
- float finish = mix(.59,1.29,grain);
- ALBEDO=edge*color*finish*m+vec3(.022,.042,.056)*rough;
+ float finish = mix(.34,1.61,grain);
+ if(location==4) finish=mix(.98,finish,.64);
+ vec3 indirect=pool*(.16+.088*rough);
+ ALBEDO=edge*(color+indirect)*finish*m+vec3(.012,.022,.036);
 }

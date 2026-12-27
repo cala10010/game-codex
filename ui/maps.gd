@@ -2,6 +2,7 @@ extends RefCounted
 ## The chart shows destinations that are still surveys. The local map is
 ## derived from the walk mesh, current obstacles and actual interactables.
 const Atlas=preload("res://core/atlas.gd")
+const Intake=preload("res://world/intake.gd")
 const Grove=preload("res://world/grove.gd")
 const Places=preload("res://core/landmarks.gd")
 const SEP:=Color("60839a65")
@@ -17,7 +18,7 @@ const CALLOUTS={
 	"bank":"西边回镇，物资箱旁按 B 建造。东侧可值守，东南角前往风息原。",
  "ark":"西侧停船，中部是烤鱼铺。往东可接货运、买物资，还能在观景座看夜景。",
 	"port":"向西经过茶摊是小剧场，东边停着迟星号。",
-	"pump":"北道经过巡检机，南道会泄洪。泵站西北通往树林，东边通往镇上。",
+	"pump":"北梯通往旧滤池，池后有物资。巡检机守着中间的栈道，南渠会泄洪。",
 	"haven":"南岸是开拓营地，北岸有旅店、工坊和水塔。过渠请走两座楼梯。",
 	"forest":"西南通泵站，东南进镇。跨过河流，从东北边登上云轨断崖。",
 	"dam":"西北和东南各有一只制动阀，南侧格栅通向水下。",
@@ -143,6 +144,7 @@ static func projected(g,v:Vector2)->Vector2:
 	if zone=="wild":yspan=Vector2(-33.,33.)
 	if zone=="bank": yspan=Vector2(-7.6,10.91)
 	if zone=="haven": yspan=Vector2(-10.,6.6)
+	if zone=="pump": yspan=Vector2(Intake.BACK-.6,6.55)
 	if zone=="forest": yspan=Vector2(-12.24,11.49)
 	var normalized:=Vector2(inverse_lerp(span.x,span.y,v.x),inverse_lerp(yspan.x,yspan.y,v.y))
 	return OUT.position+OUT.size*normalized
@@ -189,6 +191,12 @@ static func mask(h,g)->void:
 			var p:=projected(g,Vector2(2.97,Grove.stream(2.97)))
 			h.draw_rect(Rect2(p-Vector2(19,33),Vector2(38,66)),Color("73baba"))
 	if zone=="pump":
+		h.draw_rect(OUT,SHADOW)
+		for r in Intake.DECKS+Intake.TERRACES+[Intake.POOL]:
+			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),WATER if r==Intake.POOL else (Color("406459") if r.position.y<Intake.JOIN else PATH))
+		for x0 in Intake.STAIRS:
+			var r:=Intake.stairs(x0)
+			h.draw_rect(rect(g,r.position.x,r.position.y,r.end.x,r.end.y),Color("b68958"))
 		h.draw_rect(rect(g,-7.26,-1.09,7.26,2.68),WATER)
 		if g.site.raised: h.draw_rect(rect(g,-7.26,-.12,7.26,1.68),Color("5d96a0"))
 		h.draw_rect(rect(g,-2.35,2.68,2.35,5.98),Color("c65d5488"))

@@ -4,6 +4,9 @@ uniform bool clean_alpha = false;
 uniform float animate = 0.;
 uniform vec2 anchor;
 uniform vec2 extent;
+#include "res://world/lamplight.gdshaderinc"
+varying vec3 point;
+void vertex(){point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment() {
 	vec2 dims = vec2(textureSize(page, 0));
 	vec2 uv = UV * dims;
@@ -16,7 +19,7 @@ void fragment() {
 		// Machine wings beat symmetrically around the thorax.
 		uv.y += extent.y * sin(TIME*23.) * .089 * smoothstep(.07, .45, abs(local.x-.5));
 	}
-	float lod = max(0., log2(tile) - .42);
+	float lod = max(0., log2(tile) + .04);
 	vec2 coord = (floor(uv / tile) + .5) * tile / dims;
 	vec4 texel = textureLod(page, coord, lod);
 	vec3 c = texel.rgb;
@@ -33,4 +36,6 @@ void fragment() {
 #ifdef FADE_SPRITE
 	ALPHA = opacity;
 #endif
+	vec3 light=bounce(point);
+	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;
 }

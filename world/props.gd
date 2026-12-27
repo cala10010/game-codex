@@ -34,6 +34,7 @@ static func make(
 	s.modulate = color
 	cutout(s, ATLAS)
 	parent.add_child(s)
+	if id in ["cargo","lamp","hull"] and y>=0.:shade(parent,s.position,width*1.17,width*.48)
 	return s
 
 

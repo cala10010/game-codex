@@ -156,6 +156,15 @@ func _draw() -> void:
 				_txt(marker,"水下相机",17,ICE,true)
 	if game.journey.zone=="pump" and game.journey.stage == 2:
 		_marker("roof")
+	var voice=game.overheard
+	if voice.who in game.cast and game.notice_life<=0 and not game.watch.active:
+		var source=game.cast[voice.who]
+		var anchor:=_pos(source.position+Vector3.UP*(source.height+1.14))
+		var w:=FONT.get_string_size(voice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+28.
+		if Rect2(32.,136.,1376.,471.).has_point(anchor):
+			anchor.x=clampf(anchor.x,24.+w*.5,1416.-w*.5)
+			draw_rect(Rect2(anchor.x-w*.5,anchor.y-24.,w,35.),Color("0a1629e1"))
+			_txt(anchor,voice.text,18,PEARL,true)
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
 	if game.nearby != "" and game.notice_life <= 0 and (not game.watch.active or game.nearby=="repair"):
@@ -237,6 +246,7 @@ func _chat() -> void:
 	var dy:=mini(37,floori(111./maxi(1,lines.size()-1)))
 	for i in range(lines.size()):
 		_txt(Vector2(x,674+i*dy),lines[i],font_size)
+	if not game.transcript.is_empty():_txt(Vector2(1057,778),"↑   上一句",18,MUTED)
 	_txt(Vector2(1190, 778), "E   继续" if game.pages.size() > 1 else "E   收起", 18, MUTED)
 	_diamond(Vector2(1298, 771 + sin(t * 3) * 3), 6, GOLD)
 

@@ -45,7 +45,7 @@ func update(g,dt:float,immediate:bool)->void:
 			else:
 				faded=ShaderMaterial.new()
 				faded.shader=SOFT
-				for key in ["page","tile","anchor","extent","clean_alpha","animate"]:
+				for key in ["page","tile","anchor","extent","clean_alpha","animate","light_count","fixtures","hues"]:
 					var param=sprite.material_override.get_shader_parameter(key)
 					if param!=null:faded.set_shader_parameter(key,param)
 				sprite.set_meta("faded",faded)
