@@ -332,23 +332,7 @@ func _combat() -> void:
 		)
 	if not game.on_planet:
 		return
-	if game.drone:
-		var a := _pos(game.drone.position)
-		if game.sentry.mode == 1:
-			var b := _pos(game.sentry.aim)
-			draw_line(a, b, Color(1, .17, .06, .4), 31.)
-			draw_line(a, b, Color(1., .73, .39), 3.)
-			draw_circle(b, 26, Color(1, .5, .14), false, 2.)
-			if not game.cinematic:
-				var phase:=clampf(1.-game.sentry.timer/.83,0.,1.)
-				var tag:=a-Vector2(0,camera_scale()*1.86+30)
-				draw_rect(Rect2(tag-Vector2(95,24),Vector2(190,39)),INK)
-				_txt(tag,"冲撞   /   Q 格挡或闪避",16,GOLD,true)
-				draw_rect(Rect2(tag+Vector2(-88,7),Vector2(176*phase,4)),Color("ff9253"))
-				_diamond(a.lerp(b,phase),8.,GOLD)
-		if not game.cinematic and (game.sentry.mode != 0 or game.sentry.hp < 3):
-			draw_rect(Rect2(a.x - 31, a.y - camera_scale()*1.86, 62, 5), INK)
-			draw_rect(Rect2(a.x - 30, a.y - camera_scale()*1.86+1., 20 * game.sentry.hp, 3), Color("ff7853"))
+	if game.drone and not game.cinematic:_sentry_status()
 	if game.journey.zone=="pump" and not game.cinematic and (game.flood>4.48 or game.waylights.waiting):
 		var alert:=_pos(Vector3(0,.29,2.54))
 		if not Rect2(-100,160,1640,520).has_point(alert):return
@@ -360,6 +344,38 @@ func _combat() -> void:
 		var colour:=Color("ffad72") if game.flood<6. else Color("ff8260")
 		Trim.plaque(self,Rect2((alert-Vector2(width*.5,28)).round(),Vector2(width,42)),colour)
 		_txt(alert.round(),text,18,colour,true)
+
+
+func _sentry_status()->void:
+	var ai=game.sentry
+	if ai.mode==ai.Mode.PATROL and ai.hp>=3:return
+	var p:=_pos(game.drone.position)
+	# A close camera can put the machine behind the survival panel.
+	# Keep the timing cue at the midpoint, above both actors.
+	var top:float=p.y-camera_scale()*1.61
+	var center:=Vector2(p.x,top).round()
+	if center.x<532. and center.y<251.:center.y=251.
+	draw_rect(Rect2(center-Vector2(34,6),Vector2(68,12)),INK)
+	for i in 3:
+		var col:=Color("ff8657") if i<ai.hp else Color("484152")
+		var seg:=Rect2(center+Vector2(-31+i*21,-3),Vector2(19,6))
+		draw_rect(seg,col)
+		if i<ai.hp:draw_rect(Rect2(seg.position,Vector2(19,2)),Color("ffe7a9"))
+	var ready:bool=ai.repelled and game.motion.riposte>0.
+	if ai.mode!=ai.Mode.LOCK and not ready:return
+	var pos:=Vector2(lerpf(p.x,_pos(game.hero.position).x,.56),top-50.)
+	pos.x=clampf(pos.x,170.,1270.)
+	pos.y=maxf(135.,pos.y)
+	if pos.x<642. and pos.y<279.:pos.x=642.
+	if pos.x>866. and pos.y<174.:pos.y=174.
+	var colour:=ICE if ready else GOLD
+	var box:=Rect2(pos.round()-Vector2(133,27),Vector2(266,54))
+	Trim.plaque(self,box,colour)
+	_txt(pos+Vector2(0,3),"已截停     J  反击" if ready else "冲撞    Q 格挡    空格 闪避",19,colour,true)
+	var progress:=clampf(game.motion.riposte/1.43 if ready else 1.-ai.timer/ai.WINDUP,0.,1.)
+	for i in 18:
+		var full:=i<roundi(18.*progress)
+		draw_rect(Rect2(box.position+Vector2(9+i*14,39),Vector2(11,5)),(ICE if ready else Color("ff9653")) if full else Color("444255"))
 
 
 func camera_scale() -> float:

@@ -192,7 +192,11 @@ func refresh_scenery()->void:
 	var spot:=hero.position
 	var direction:=hero.face
 	var pet_place:=cat.position if cat else Vector3.ZERO
+	var robot:=drone.position if drone else Vector3.ZERO
 	_load_site(journey.zone)
+	if drone:
+		drone.position=robot
+		sentry.lane=null
 	hero.position=site.ground(spot)
 	hero.face=direction
 	if journey.freight.following and not cat:place_cat()
@@ -687,7 +691,6 @@ func _advance() -> void:
 	elif panel in ["bridge", "roof"]:
 		if journey.build(panel):
 			refresh_scenery()
-			sentry = Sentry.new()
 			site.mechanism.flood(flood)
 			site.mechanism.start(self)
 			return
@@ -994,16 +997,22 @@ func _move(distance: Vector3) -> void:
 				hero.position = site.ground(p)
 
 
-func _hurt(blockable:=true) -> void:
-	if invincible > 0 or health<=0 or (blockable and motion.block(self)):
-		return
-	if blockable and fieldcraft.shield(self):return
+# Only a new perfect guard can break a charge. An existing riposte, a
+# shield or an invulnerability window shouldn't trigger a second counter.
+func _hurt(blockable:=true) -> bool:
+	if invincible>0 or health<=0:return false
+	if blockable:
+		var perfect:=motion.counter>0.
+		if motion.block(self):return perfect
+		var lesson:bool=journey.kit.timers.lesson>0.
+		if fieldcraft.shield(self):return lesson
 	health -= 1
 	invincible = 1.22
 	hero.flash = .28
 	motion.stagger(self)
 	if health <= 0:
 		panel = "down"
+	return false
 
 
 func _physics_process(dt: float) -> void:
@@ -1062,8 +1071,10 @@ func _physics_process(dt: float) -> void:
 	if panel!="":return
 	if journey.zone=="pump":
 		var previous_mode := sentry.mode
-		if drone and sentry.update(dt, drone, hero):
-			_hurt()
+		if drone:
+			if sentry.update(dt,drone,hero) and _hurt() and drone:
+				sentry.repel(drone,hero)
+			if drone:Encounters.Puppet.sentry(drone,sentry)
 		if drone and sentry.mode != previous_mode:
 			if sentry.mode == Sentry.Mode.LOCK: audio.chime("alert")
 			elif sentry.mode == Sentry.Mode.CHARGE: audio.foley("swing", .78)

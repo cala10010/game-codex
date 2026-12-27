@@ -166,7 +166,6 @@ func update(g,dt:float)->void:
 
 	for mon in mobs:
 		Puppet.enemy(mon,dt)
-	if g.drone:Puppet.sentry(g.drone,g.sentry)
 
 static func flat(a:Vector3,b:Vector3)->float:
 	return Vector2(a.x-b.x,a.z-b.z).length()

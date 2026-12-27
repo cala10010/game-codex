@@ -52,8 +52,9 @@ static func enemy(mon:Dictionary,dt:float)->void:
 
 static func sentry(actor,ai)->void:
 	var s:Sprite3D=actor.sprite
-	if ai.mode==1:set_frame(s,Layout.Mode.PREPARE,1.-ai.timer/.83)
-	elif ai.mode==2:set_frame(s,Layout.Mode.ATTACK,1.-ai.timer/.43)
+	if ai.mode==ai.Mode.LOCK:set_frame(s,Layout.Mode.PREPARE,1.-ai.timer/ai.WINDUP)
+	elif ai.mode==ai.Mode.CHARGE:set_frame(s,Layout.Mode.ATTACK,1.-ai.timer/ai.TRAVEL)
+	elif ai.repelled and ai.timer>ai.RECOVER-.4:set_frame(s,Layout.Mode.STAGGER,(ai.RECOVER-ai.timer)/.4)
 	elif actor.flash>0.:set_frame(s,Layout.Mode.STAGGER,1.-actor.flash/.17)
 	else:set_frame(s,Layout.Mode.STEP,fposmod(actor.age,1.))
 	s.material_override.set_shader_parameter("flash",clampf((actor.flash-.04)*4.,0.,.6))

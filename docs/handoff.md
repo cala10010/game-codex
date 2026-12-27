@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **栈道巡检机**。main 接续 862f920。actors/sentry.gd 与 actors/lane.gdshader 共用巡检栈道、半径和端点。改用整段检测，普通格挡不截停，精准格挡与同伴代挡能截停。临时重建场景沿用原位置与状态。Godot 4.6 导入，check 83、sentry 31、kit 124、night 55、tidelens 60 项通过。在 Linux 实拍锁定、冲锋、格挡、反击和停机，检查中远镜头下提示与生存栏位置。下一步跟随挥刀帧修正剑光与火花。
+
 - **迟星号终端**。main 从已推送的 v0.3.1（432a8aa）接续。Esc → F4 进入设置，core/preferences.gd 读写 user://settings.cfg，重开与旧存档导入都保留设置。重开写入独立 .restart 后再切换，不能写入时留在原航程。退出会先停掉音频，等待混音器释放录音再关游戏。
 - Linux Godot 4.6 已导入，check 83、options 24、controls 145、storage 112、radio 85、night 55、waylights 80 项及 balance 通过。Xvfb 下检查暂停、设置、手册、重开、失败提示。独立目录连续启动两次，验证 Q 退出后读回进度、三个音量和开关，第二次模拟系统关闭窗口。两条路径复测均未再报告 Ogg 资源滞留。Dummy 音频只检查播放状态和音量数值，未实听，Windows 未实测。下一步核对泵站上层栈道的预警宽度与冲撞判定。
 
