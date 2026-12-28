@@ -33,7 +33,7 @@ vec3 eye(vec3 base, vec2 d, bool near_eye) {
 
 // The outline and the fill share the same source grid, even when the camera zooms.
 bool present(vec4 p) {
-	return p.a >= .58 && (!keyed || min(p.r, p.b) - p.g <= .19);
+	return p.a >= .66 && (!keyed || min(p.r, p.b) - p.g <= .15);
 }
 
 #include "res://world/lamplight.gdshaderinc"
@@ -46,6 +46,8 @@ void fragment() {
 	pxy.y += cell * (lift * chest + nod * (1. - smoothstep(.22, .34, local.y)));
 	vec2 tile = floor(pxy / cell);
 	vec2 texel = (tile + .5) * cell / resolution;
+	vec2 inset=min(texel*resolution-region.xy,region.xy+region.zw-texel*resolution);
+	if(min(inset.x,inset.y)<cell*.45)discard;
 	vec2 dx = vec2(cell / resolution.x, 0.);
 	vec2 dy = vec2(0., cell / resolution.y);
 	float lod = max(0., log2(cell) - .69);
@@ -59,7 +61,14 @@ void fragment() {
 		ALBEDO = ink;
 	} else {
 		vec3 c = p.rgb;
-		if (keyed) c.b = min(c.b, max(c.r, c.g) + .21);
+		// Suppress key spill on the exterior only. Keep the original eye and hair palette.
+		bool edge=!present(textureLod(sheet_tex,texel+dx,lod)) || !present(textureLod(sheet_tex,texel-dx,lod))
+			|| !present(textureLod(sheet_tex,texel+dy,lod)) || !present(textureLod(sheet_tex,texel-dy,lod));
+		if(keyed){
+			c.b=min(c.b,max(c.r,c.g)+.21);
+			if(edge)c.rb-=vec2(max(0.,min(c.r,c.b)-c.g-.024)*.85);
+		}
+		if(edge)c=mix(c,ink,.26);
 		c = clamp((c - .395) * 1.12 + .395, ink * .63, vec3(1.));
 		c = eye(c, tile - floor(iris.xy / cell), true);
 		if (iris.z >= 0.) c = eye(c, tile - floor(iris.zw / cell), false);

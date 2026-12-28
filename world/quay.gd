@@ -8,12 +8,15 @@ const DEPTH := .37
 const LEVEL := 1.43
 const JOIN := -3.75
 const LANDING := JOIN - STEPS * DEPTH
-const STAIRS := [-13.51, -.62]
+const EAST:=11.43
+const STAIRS := [-13.51, -.62, EAST]
 const HALF := 1.31
 const LOUNGE := Rect2(-22.7,BACK,11.34,LANDING-BACK)
 const WINDOW := Rect2(-5.68,BACK,10.52,LANDING-BACK)
 const ARCADE := Rect2(-11.36,-14.18,5.68,3.84)
-const PARTS := [LOUNGE, WINDOW, ARCADE]
+const WALK:=Rect2(WINDOW.end.x,-14.18,5.0,3.84)
+const DOCK:=Rect2(WALK.end.x,-14.18,3.16,LANDING+14.18)
+const PARTS := [LOUNGE, WINDOW, ARCADE, WALK, DOCK]
 
 
 static func step_rect(center: float) -> Rect2:
@@ -62,6 +65,7 @@ static func upper_walk(h, q) -> void:
 	for x in STAIRS:
 		stairs(h,x)
 		# The first and last lamps spill onto both the landing and the steps.
+		if x==EAST:continue # Reserve the existing fixture budget for the two busy entrances.
 		h.lamp_at(x-.97,.59,JOIN-.32,2.19,Color("fdba6a"))
 		h.lamp_at(x+.97,LEVEL+.57,LANDING+.14,2.54,Color("8dddea"))
 	h.railing(-22.54,LEVEL,-16.42,5,h.GOLD)
@@ -92,14 +96,25 @@ static func upper_walk(h, q) -> void:
 			h.box(side,LEVEL,z,.13,.88,.15,h.STEEL)
 		for z in [-15.11,-9.54]:
 			h.box(side,LEVEL+.82,z,.1,.073,1.98,h.BRASS)
-		if side<-22. or side>4.:
+		if side<-22.:
 			h.box(side,LEVEL+.82,-12.21,.094,.069,3.81,h.BRASS)
+	# Overhead cargo walk. Keep the inside of the rail free for the stairs.
+	h.railing(4.8,LEVEL,WALK.position.y,4,h.TEAL)
+	h.railing(4.8,LEVEL,WALK.end.y,2,h.GOLD)
+	for z in [-14.12,-11.53,-8.76]:
+		h.box(13.,LEVEL,z,.14,1.,.15,h.STEEL)
+	h.box(13.,LEVEL+.88,-11.46,.13,.084,5.56,h.BRASS)
+	h.box(13.,LEVEL+.46,-11.46,.085,.05,5.56,h.STEEL)
+	Props.place(h,"hoist",Vector3(11.67,LEVEL-.08,-14.69),3.31,Color("a4b4cb"),0.)
+	Props.place(h,"girder",Vector3(7.21,LEVEL-3.16,-10.24),3.65,Color("48567c"),0.)
+	h.glow(11.63,LEVEL+1.13,-14.1,3.04,h.GOLD,.4)
+	h.bollard(9.84,LEVEL,-10.3,h.GOLD)
 	# Left gallery: broadcast booth, quiet seating and a sewing machine.
 	piece(h,"door",-21.04,-15.0,3.34,Color("bbb1be"))
 	piece(h,"booth",-17.41,-14.53,3.84)
 	piece(h,"sewing",-12.96,-14.93,1.93)
 	piece(h,"bench",-20.7,-10.38,2.03)
-	piece(h,"flowers",-19.39,-10.46,1.2)
+	piece(h,"flowers",-19.02,-10.48,.93)
 	piece(h,"flowers",-12.1,-9.08,1.)
 	h.supports.append_array([Rect2(-22.65,-16.45,3.,1.49),Rect2(-19.23,-16.41,3.64,1.94),
 		Rect2(-13.92,-15.55,1.97,.7),Rect2(-21.71,-10.74,2.88,.55)])
@@ -109,24 +124,22 @@ static func upper_walk(h, q) -> void:
 	# Eastern window. The children have laid out their navigation project
 	# beside the telescope. Leave the center aisle free for the player.
 	piece(h,"bench",.7,-15.06,2.08)
-	piece(h,"flowers",1.83,-15.03,1.34)
+	piece(h,"flowers",2.53,-15.19,.99)
 	h.landmarks["quay_scope"]=piece(h,"telescope",-3.52,-14.17,2.63,Color("d1e6f2"))
 	h.landmarks["star_model"]=piece(h,"orrery",3.54,-12.07,1.9,Color("ffe2bc"))
 	# A low planter and two service fittings break up the exposed deck edge.
-	for z in [-15.85,-10.03]:
+	for z in [-15.85]:
 		piece(h,"flowers",4.68,z,.95,Color("8faaa4"))
 		h.glow(4.75,LEVEL+.31,z,1.27,h.GOLD,.24)
 	for z in [-14.68,-9.32]:
 		h.bollard(4.84,LEVEL,z,h.TEAL)
 	piece(h,"flowers",-4.89,-8.96,1.23)
-	h.supports.append_array([Rect2(-4.51,-15.18,2.05,1.04),Rect2(-.33,-15.56,2.6,.61),
+	h.supports.append_array([Rect2(-4.51,-15.18,2.05,1.04),Rect2(-.33,-15.56,3.34,.61),
 		Rect2(2.95,-12.74,1.32,.78)])
 	h.glow(3.45,LEVEL+1.12,-12.12,2.14,h.GOLD,.33)
 	h.lamp_at(3.44,LEVEL+1.09,-12.07,3.1,h.GOLD)
 	h.lamp_at(-17.27,LEVEL+1.35,-14.77,3.21,Color("ff9662"))
 	h.lamp_at(-3.42,LEVEL+1.44,-14.64,3.88,Color("76aeff"))
-	if q.rocket==3:
-		Props.place(h,"rescue",Vector3(3.43,LEVEL+2.06,-11.94),.59,Color("fff4bc"),0.)
 
 
 static func piece(h,id:String,x:float,z:float,width:float,tint:=Color.WHITE)->Sprite3D:
@@ -136,9 +149,9 @@ static func piece(h,id:String,x:float,z:float,width:float,tint:=Color.WHITE)->Sp
 static func concourse(h,q) -> void:
 	upper_walk(h,q)
 	h.lamp_at(-3.73,1.04,.19,2.42,Color("ffad4f"))
-	Props.place(h,"tool_cart",Vector3(-4.04,.02,.37),1.34)
+	Props.place(h,"tool_cart",Vector3(-4.19,.02,.22),1.13)
 	h.glow(-4.21,1.18,.34,1.54,h.GOLD,.44)
-	h.supports.append(Rect2(-4.58,-.11,1.1,.48))
+	h.supports.append(Rect2(-4.66,-.18,.94,.47))
 	Props.place(h,"radio",Vector3(-2.68,.016,-.58),1.12)
 	h.supports.append(Rect2(-3.12,-1.13,.89,.48))
 	h.glow(-2.79,.85,-.56,1.03,Color("ff9544"),.24).name="DialLight"
@@ -147,7 +160,7 @@ static func concourse(h,q) -> void:
 	h.supports.append(Rect2(1.31,-2.21,1.3,.59))
 	h.glow(1.98,1.26,-1.66,1.84,h.GOLD,.38)
 	if q.lamp=="roof":
-		Props.place(h,"rescue",Vector3(11.13,.035,-2.17),3.21,Color("a6c4d8"),1.51)
+		Props.place(h,"rescue",Vector3(8.56,.035,-2.27),2.31,Color("a6c4d8"),1.51)
 	elif q.lamp=="bridge":
 		Props.place(h,"case",Vector3(9.34,.03,1.25),.88)
 	# A freighter is being loaded one storey down.

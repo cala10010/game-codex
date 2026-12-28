@@ -3,15 +3,17 @@ extends RefCounted
 ## Only identifiers and cooldowns survive travel. A tool needs no free slot.
 const Field=preload("res://core/field.gd")
 const PAGES=[
-	["ember","leech","wave","arc","frost","rail"],
-	["boots","guard","lens","solar","drill"],
+	["ember","leech","wave","twin","arc","frost","rail"],
+	["capacitor","boots","guard","lens","solar","drill"],
 	["aid","soup","emp","tonic","speed"],
 	["aya","xiaoye","eve","mia","sana","selene","rian","lumi"]
 ]
-const IDS=["ember","leech","wave","arc","frost","rail","boots","guard","lens","solar","drill","aid","soup","emp","tonic","speed"]
+const IDS=["ember","leech","wave","arc","frost","rail","boots","guard","lens","solar","drill","aid","soup","emp","tonic","speed","twin","capacitor"]
 const SLOTS={"blade":"近战","gun":"脉冲","suit":"外装","tool":"常驻","flask":"消耗","ally":"支援"}
 # Display name, socket, recipe, characteristic, schematic condition.
 const DATA={
+	"twin":["双星铳","gun",{"glass":2,"cell":1,"alloy":2},"射击留下 3 秒星印。近战击碎星印，追加 2 点伤害，回充 12 点脉冲。","starfall"],
+	"capacitor":["回声腕甲","suit",{"motor":1,"resin":2,"cell":2},"精准格挡后，下一次近战反击命中会清掉身旁 3 米内的弹幕。每枚回充 6 点脉冲。",""],
 	"ember":["熔灯刃","blade",{"alloy":4,"cell":2},"每刀消耗 8 点脉冲，追加 1 点灼伤。能量耗尽时仍然可以出刀。",""],
 	"leech":["栖叶镰","blade",{"spore":3,"resin":2,"fiber":3},"三连击的最后一刀命中时，回复一格生命。适合在雨里赶路。","botany"],
 	"wave":["朔潮弯刀","blade",{"glass":3,"plate":2,"cell":2},"每刀拨开身边 2.8 米的弹幕。第三刀的横扫和主击各追加 1 点伤害。","oracle"],
@@ -30,6 +32,7 @@ const DATA={
 	"speed":["风叶露","flask",{"fiber":1,"resin":1},"40 秒内步速提高 45%，可与营地步道叠加。",""]
 }
 const NOTES={
+	"starfall":"在七号观景廊用望远镜辨认三颗星",
 	"botany":"修复风息原南岸的温室","oracle":"击退守望者或让三座钟盘归位","mill":"在原野西北井架投入辉铜矿",
 	"relay":"启动原野东北的气象塔","alpha":"在东南落雷荒台战胜铸角"
 }

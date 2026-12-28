@@ -183,14 +183,26 @@ static func encounters(h,g)->void:
 		for j in range(21):
 			var v:=Vector2.from_angle(j*TAU/21.+.42-battle.surge)*Vector2(radius,radius*.53)
 			h._diamond(center+v,2.+3.*a,Color(h.GOLD if j%3==0 else h.ICE,a))
+	if battle.drone_mark>0. and is_instance_valid(g.drone):
+		h.Trim.star(h,h._pos(g.drone.position+Vector3.UP*1.9),Color("babaff"),2)
 	for mon in battle.mobs:
+		if mon.get("star",0.)>0.:
+			var at:Vector2=h._pos(mon.body.position+Vector3.UP*1.44)+Vector2(48,0)
+			h.Trim.star(h,at,Color("babaff"),2)
+			h.Trim.star(h,at+Vector2.from_angle(mon.star*5.)*16.,h.GOLD,1)
 		var from:Vector2=h._pos(mon.body.position)
 		if mon.get("chill",0.)>0.:
 			ellipse(h,from,scale*.87,Color("91d3ff"),2.)
 			for j in range(5):h._diamond(from+Vector2.from_angle(j*1.256+g.anim_time)*Vector2(scale*.89,scale*.44)-Vector2.UP*(-scale*.21),3.,Color("c3f5ff"))
 		if mon.windup>0.:
 			var phase:float=1.-mon.windup/mon.period
-			if mon.attack==4 or mon.attack==5:
+			if mon.id=="comet" and mon.phase%2==0:
+				var aim:Vector3=mon.target-mon.body.position
+				var heading:=atan2(-aim.z,aim.x)
+				for i in 6:
+					var v:=Vector2.from_angle(heading+TAU*i/6.)*(.8+phase*1.6)
+					h.Trim.star(h,h._pos(mon.body.position+Vector3(v.x,.94,v.y)),ORANGE,1)
+			elif mon.attack==4 or mon.attack==5:
 				var ring:bool=mon.attack==5
 				var p:Vector2=from if ring else h._pos(mon.target)
 				var r:float=scale*(1.94 if ring else battle.keeper.RADIUS)
@@ -241,6 +253,14 @@ static func encounters(h,g)->void:
 	for beam in battle.beams:
 		var a:Vector2=h._pos(beam.start)
 		var b:Vector2=h._pos(beam.end)
+		if beam.get("twin",false):
+			var off:Vector2=(b-a).orthogonal().normalized()*4.
+			for j in range(1,24):
+				var p:=a.lerp(b,j/24.)
+				for side in [-1,1]:
+					var v:Vector2=p+off*side*sin(PI*j/24.)*2.5
+					h.Trim.star(h,v,Color("acb6ff") if side<0 else GOLD,1)
+			continue
 		h.draw_line(a,b,Color(beam.get("tint",MOON),beam.life*3.8),18. if beam.get("rail",false) else 10.,true)
 		h.draw_line(a,b,Color(.86,1.,1.,beam.life*5.5),2.5,true)
 	for impact in battle.hits:
@@ -266,7 +286,7 @@ static func encounters(h,g)->void:
 		elif impact.type=="wave":
 			ellipse(h,p,scale*battle.DAMAGE_RADIUS*(1.-impact.life),Color(ORANGE,impact.life*2.),6.)
 		else:
-			var tone:=ORANGE if impact.type=="injury" else GOLD
+			var tone:Color=ORANGE if impact.type=="injury" else impact.get("tint",GOLD)
 			if not g.cinematic and impact.has("amount"):
 				h._txt(p-Vector2(-18.,27.+(.34-impact.life)*89.),str(impact.amount),25 if impact.amount>=2 else 20,Color(h.PEARL,minf(1.,impact.life*6.)),true)
 			Sparks.strike(h,p,impact.life/.34,tone,impact.get("amount",0)>=3)

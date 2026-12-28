@@ -16,6 +16,7 @@ var hits: Array=[]
 var beams: Array=[]
 var energy:=100.
 var gun_cool:=0.
+var drone_mark:=0.
 var combo:=0
 var combo_time:=0.
 var overdrive:=0.
@@ -35,6 +36,7 @@ func wave_radius()->float:
 
 func spawn(g)->void:
 	surge=0.
+	drone_mark=0.
 	mobs.clear()
 	combo=0
 	combo_time=0.
@@ -74,6 +76,7 @@ func add(g,id:String,where:Vector2,skin:="",width:=0.,life:=0)->void:
 		"release":0.,"primed":false,"attack":0,"awake":false,"period":.9,"phase_time":0.,"hue":Color.WHITE})
 
 func update(g,dt:float)->void:
+	drone_mark=maxf(0.,drone_mark-dt)
 	hunt.update(g,dt)
 	keeper.cooldown=maxf(0.,keeper.cooldown-dt)
 	combo_time=maxf(0.,combo_time-dt)
@@ -110,6 +113,7 @@ func update(g,dt:float)->void:
 	var world_step:=dt
 	for mon in mobs:
 		dt=world_step
+		mon.star=maxf(0.,mon.get("star",0.)-dt)
 		if mon.get("chill",0.)>0.:
 			mon.chill=maxf(0.,mon.chill-dt)
 			dt*=.42
@@ -220,24 +224,37 @@ func slash(g)->void:
 	if combo==3:
 		if kit.has("wave"):strength+=1
 		if kit.has("leech"):kit.heal(g,1)
+	var marked:bool=drone_mark>0. if enemy.id=="drone" else enemy.get("star",0.)>0.
+	if marked:
+		strength+=2
+		energy=minf(100.,energy+12.)
+		if enemy.id=="drone":drone_mark=0.
+		else:enemy.star=0.
+		g.audio.foley("clang",1.38)
 	if g.motion.riposte>0.:
+		if kit.has("capacitor"):
+			var count:int=Abilities.deflect(g,3.)
+			energy=minf(100.,energy+count*6.)
+			hits.append({"type":"emp","pos":g.hero.position,"life":.46,"radius":3.,"tint":Color("ffc46f")})
 		strength+=1
 		g.motion.riposte=0.
-	hit(g,enemy,strength)
+	g.motion.contact_pause=.056 if marked or combo==3 else .024
+	var tint:Color=Color("b2acff") if marked else g.hero.light.blade.modulate
+	hit(g,enemy,strength,true,tint)
 	if combo==3:
 		hits.append({"pos":g.hero.position,"life":.32,"type":"combo"})
 		for extra in mobs.duplicate():
 			if extra!=enemy and flat(extra.body.position,g.hero.position)<2.64:
 				hit(g,extra,2 if kit.has("wave") else 1,false)
 
-func hit(g,mon:Dictionary,amount:int,turn:=true)->void:
+func hit(g,mon:Dictionary,amount:int,turn:=true,tint:=Color("ffd27a"))->void:
 	var p:Vector3=mon.body.position
 	var dx:float=p.x-g.hero.position.x
 	if turn:
 		if absf(dx)>.01:g.strike_dir=signf(dx)
 		g.hero.face=Vector2(dx,p.z-g.hero.position.z).normalized()
 	var touch:=p+p.direction_to(g.hero.position)*minf(.46,p.distance_to(g.hero.position)*.37)
-	hits.append({"pos":touch+Vector3.UP*(.88 if mon.id=="drone" else 1.22),"life":.34,"type":"hit","amount":amount})
+	hits.append({"pos":touch+Vector3.UP*(.88 if mon.id=="drone" else 1.22),"life":.34,"type":"hit","amount":amount,"tint":tint})
 	g.audio.foley("hit",1.41 if amount==1 else .93,-13.)
 	if mon.id=="drone":
 		g.drone.flash=.17
@@ -300,11 +317,14 @@ func discharge_gun(g)->void:
 	g.audio.foley("gun")
 	var start:Vector3=g.hero.position+Vector3.UP*1.02
 	var end:Vector3=target.body.position+Vector3.UP*1.23
-	var tint:Color={"arc":Color("ffce62"),"frost":Color("99b6ff"),"rail":Color("ff704e")}.get(kit.slots.gun,Color("48efff"))
-	beams.append({"start":start,"end":end,"life":.18,"tint":tint,"rail":kit.has("rail")})
+	var tint:Color={"twin":Color("acabff"),"arc":Color("ffce62"),"frost":Color("99b6ff"),"rail":Color("ff704e")}.get(kit.slots.gun,Color("48efff"))
+	beams.append({"start":start,"end":end,"life":.18,"tint":tint,"rail":kit.has("rail"),"twin":kit.has("twin")})
 	var strength:=2 if g.journey.field.gear.has("coil") else 1
 	if kit.has("rail"):strength+=3
 	if kit.timers.tonic>0.:strength+=1
+	if kit.has("twin"):
+		if target.id=="drone":drone_mark=3.
+		else:target.star=3.
 	if kit.has("frost"):Abilities.slow(g,target,1.7)
 	if kit.has("arc"):
 		var next:={}
@@ -320,7 +340,7 @@ func discharge_gun(g)->void:
 		if not next.is_empty():
 			beams.append({"start":end,"end":next.body.position+Vector3.UP*.99,"life":.18,"tint":tint})
 			hit(g,next,strength,false)
-	if target.id=="drone" or target in mobs:hit(g,target,strength)
+	if target.id=="drone" or target in mobs:hit(g,target,strength,true,tint)
 
 func stop_guardian(g,peaceful:bool)->void:
 	var q=g.journey

@@ -242,11 +242,9 @@ func _camera(dt: float, snap: bool = false) -> void:
 	elif zoom < 10.:
 		target = p + Vector3(0, 0, -1.19)
 	elif journey.zone=="port":
-		target.x = lerpf(p.x*.44,p.x,maxf(smoothstep(1.9,11.65,-p.x),smoothstep(4.9,10.,p.x)))
-		var upper:=smoothstep(1.2,7.1,-p.z)
-		target.z = lerpf(target.z,clampf(p.z-1.15,-13.58,.94),upper)
+		target.z = clampf(p.z-1.42,-14.82,3.64)
 		target.y = p.y*.76
-		target.x = lerpf(target.x,p.x,upper)
+
 	elif journey.zone=="haven":
 		target.z = clampf(p.z-1.5,-6.38,1.27)
 		target.y = p.y*.76
@@ -260,7 +258,12 @@ func _camera(dt: float, snap: bool = false) -> void:
 	if panel=="ignition":
 		desired=site.mechanism.frame()
 		target=site.mechanism.shot()
+	# Let the rail and outer hull enter the frame as we approach a deck end.
 	var border := desired * .887
+	if journey.zone=="port":
+		border*=.48
+		if panel=="" and zoom>=10.:
+			desired-=1.62*smoothstep(2.,6.,-p.z)
 	target.x = clampf(target.x, span.x+border,span.y-border)
 	var rate := 1. if snap else 1. - exp(-dt * (5.2 if panel=="chat" else 6.))
 	cam_target = cam_target.lerp(target, rate)
@@ -533,6 +536,7 @@ func neighborhood() -> String:
 	var p:=hero.position
 	match journey.zone:
 		"port":
+			if p.x>=4.84 and p.z<Site.Quay.JOIN:return "东侧货运栈桥" if p.z<Site.Quay.LANDING else "货运东梯"
 			if p.z<Site.Quay.LANDING:return "夜航电台" if p.x < -11.36 else ("观景廊" if p.x> -5.68 else "空中连廊")
 			if p.z<Site.Quay.JOIN:return "西梯" if p.x< -6. else "观景廊入口"
 			if p.x< -12.:return "星灯小剧场"

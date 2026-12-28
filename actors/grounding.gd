@@ -38,7 +38,7 @@ static func install(g) -> void:
 	var s=g.site
 	for walker in g.cast.values():
 		if walker.kind=="drone": continue
-		var shot:=attach(walker,walker.sprite,walker.kind in walker.TOWN,.45)
+		var shot:=attach(walker,walker.sprite,walker.kind in walker.TOWN,.32)
 		s.illuminate(shot.material_override)
 		walker.contact=shot
 	for child in s.get_children():
@@ -49,5 +49,5 @@ static func install(g) -> void:
 		var delta:=absf(child.position.y-s.elevation(child.position.x,child.position.z))
 		if delta>.05:continue
 		var keyed:bool=child.texture!=s.PORT
-		var shadow:=attach(s,child,keyed,.27)
+		var shadow:=attach(s,child,keyed,.19)
 		s.illuminate(shadow.material_override)

@@ -247,7 +247,7 @@ func _port(lamp: String) -> void:
 	lamp_at(-21.,1.,.88,4.,GOLD)
 	deck(0, 0, 1.23, 28, 11.34)
 	supports = [Rect2(-8.47,-4.4,3.45,5.18),Rect2(3.17,-4.4,7.03,5.25)]
-	for x in [-11.8, -4.25, 3.14, 11.3]:
+	for x in [-11.8, -4.25, 3.14, 9.72]:
 		box(x, 0, -4.55, .27, 10., .38, STEEL)
 		box(x - .075, 0, -4.31, .17, 10., .18, DARK)
 		box(x + .081, .12, -4.28, .025, 9., .13, EDGE)
@@ -257,7 +257,7 @@ func _port(lamp: String) -> void:
 			box(x, y, -4.46, .47, .1, .71, STEEL)
 			box(x, y + .02, -4.07, .22, .045, .05, TEAL)
 	railing(-12.08, 0, -4.1, 5, GOLD)
-	railing(.84,0,-4.1,6,TEAL)
+	railing(.84,0,-4.1,4,TEAL)
 	box(0, 4.74, -4.4, 28., .32, .62, DARK)
 	box(0, 4.74, -4.09, 28., .058, .05, EDGE)
 	for i in range(2):
@@ -281,7 +281,7 @@ func _port(lamp: String) -> void:
 		for j in [-.84, .84]:
 			box(4.53 + j, .005 + i * .018, .98 - i * .3, .065, .04, .27, TEAL)
 	bollard(3.25, 0, .54, TEAL)
-	bollard(-9.42, 0, .66, GOLD)
+
 	# The lane to the west stairs runs between Yun's tea counter and the
 	# pallet. Keep the collision at the foot of each cutout, below its lid.
 	Props.place(self,"case",Vector3(-12.95,.023,1.05),1.03,Color("c6b38d"))
@@ -289,7 +289,7 @@ func _port(lamp: String) -> void:
 	supports.append_array([
 		Rect2(-12.78,-.29,1.96,.70),Rect2(-13.34,.63,.78,.43),
 		Rect2(12.18,.5,1.48,.53),Rect2(9.83,.42,1.3,.48),
-		Rect2(-4.08,-3.51,1.56,.48),Rect2(-9.2,-.13,.48,.42)
+		Rect2(-4.08,-3.51,1.56,.48)
 	])
 	# Hangar rim
 	railing(-14., 0, 6.72, 5, GOLD)
@@ -307,17 +307,17 @@ func _port(lamp: String) -> void:
 	for x in [-6.2]:
 		Props.make(self, "lamp", x, -1.86, 9.13, 2.93, Color("c1d3f5"))
 		glow(x - .25, .46, 9.25, 3., GOLD, .66)
-	Props.make(self,"lamp",-8.96,.02,.26,1.8)
+
 	Props.make(self,"cargo",10.48,.02,.88,1.62)
 	Props.place(self, "flowers",Vector3(.93,.02,-3.68),1.19)
 	Props.make(self, "cargo", -3.3, 0, -3.04, 1.89, Color("8aa4c0"))
-	Props.place(self, "flowers",Vector3(-2.72,.02,-3.04),1.19)
+
 	Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("b7d8ef"))
-	Props.place(self,"bench",Vector3(-4.48,.02,-2.14),1.82)
-	Props.place(self,"flowers",Vector3(-4.78,.02,.67),.93)
+
+
 	Props.place(self,"cart",Vector3(11.59,.02,2.18),1.32)
 	Props.place(self,"flowers",Vector3(7.94,.02,5.65),1.15)
-	supports.append_array([Rect2(-13.,-4.5,3.2,1.4),Rect2(-5.38,-2.61,1.82,.58),Rect2(-5.,.24,.55,.51),Rect2(11.,1.71,1.14,.54)])
+	supports.append_array([Rect2(-13.,-4.5,3.2,1.4),Rect2(11.,1.71,1.14,.54)])
 	Props.shade(self, Vector3(-6.72,.03,.79),4.22,.85)
 	Props.shade(self, Vector3(6.67,.03,.34),7.54,1.85)
 

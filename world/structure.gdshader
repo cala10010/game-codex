@@ -29,8 +29,13 @@ void fragment(){
  if(orbital){
   // Matte treads should show the nosing even beside the two landing lamps.
   float steps=step(-8.71,wp.z)*(1.-step(-3.46,wp.z));
-  float wing=min(abs(wp.x+.62),abs(wp.x+13.51));
-  if(wing<1.49 && steps>.5)spill*=.58;
+  float wing=min(abs(wp.x-11.43),min(abs(wp.x+.62),abs(wp.x+13.51)));
+  if(wing<1.49 && steps>.5){
+   spill*=.31;
+   float tread=smoothstep(.11,.34,base.b);
+   c=mix(c,c*vec3(.44,.55,.69)+ink*vec3(.14,.19,.22),tread);
+   c*=1.-.42*smoothstep(.71,1.36,wing);
+  }
  }
  c+=spill*(.13+.63*c);
  ALBEDO=mix(c,base,smoothstep(.68,.95,max(base.r,base.g)));

@@ -106,6 +106,9 @@ void fragment(){
   reflection+=vec3(.69,.39,.067)*streak(t-vec2(15.49,.37),vec2(.89,2.78));
   float cloud=.8+.19*sin(.73*sin(p.x*.41)+p.x*.66+.64*p.y+.21*sin(TIME*.46));
   color=concrete*vec3(.79,.94,1.)*cloud+reflection*(.47+.04*wave)+vec3(.016,.052,.063);
+  color*=1.-.41*streak(t-vec2(-8.09,2.55),vec2(.89,.46));
+  color*=1.-.28*streak(t-vec2(-10.64,-3.16),vec2(.88,.73));
+  color+=metal*.047;
   float hull=length((p-vec2(14.74,-.62))/vec2(3.65,1.72));
   float ship=length((p-vec2(-15.34,-1.95))/vec2(4.1,1.71));
   color*=1.-.73*(1.-smoothstep(.44,1.16,ship))-.71*(1.-smoothstep(.28,1.19,hull));
@@ -192,6 +195,26 @@ void fragment(){
  }
  float finish = mix(.34,1.61,grain);
  if(location==0){
+  // Timber gives way to worn metal through a recessed service strip.
+  float seam=abs(p.x+14.);
+  if(p.y>=-4.48){
+   float scuff=smoothstep(.19,.42,luma(metal));
+   float width=.57+.23*scuff;
+   float join=1.-smoothstep(.10,width,seam);
+   color=mix(color,metal*vec3(.43,.45,.52)+vec3(.017,.019,.033),join);
+   float kick=streak(t-vec2(-14.3,.7),vec2(1.93,3.67));
+   color+=kick*vec3(.135,.069,.03)*(.53+rough);
+   color*=1.-.37*streak(t-vec2(-6.73,4.37),vec2(1.42,.47));
+   color*=1.-.48*streak(t-vec2(-3.34,-3.06),vec2(1.27,.89));
+   color*=1.-.29*streak(t-vec2(-4.2,.19),vec2(.87,.56));
+   color*=1.-.31*streak(t-vec2(-11.47,-3.12),vec2(2.12,1.14));
+   color+=.047*(metal-vec3(.27));
+  }else{
+   float east=smoothstep(4.2,6.4,p.x);
+   color=mix(color,metal*vec3(.47,.62,.73)+vec3(.022,.05,.084),east);
+   color+=vec3(.31,.143,.034)*streak(t-vec2(10.,-10.3),vec2(1.59,2.37))*(.4+rough);
+   color*=1.-.53*streak(p-vec2(.7,-15.),vec2(1.41,.74));
+  }
   float noon=quay_orbit.x;
   vec3 cool=mix(vec3(.64,.73,.88),vec3(.99,1.01,1.07),noon);
   // Hold the amber pools around the lunch counter through the night.

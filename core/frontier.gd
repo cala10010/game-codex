@@ -26,7 +26,8 @@ const HOMES:=[
 	["ram",Vector2(20.,-22.56)],["jelly",Vector2(32.,-23.14)],
 	["jelly",Vector2(46.,-14.52)],["ram",Vector2(33.,8.8)],
 	["skitter",Vector2(20.21,18.27)],["crone",Vector2(26.91,26.22)],
-	["ram",Vector2(42.21,13.22)],["jelly",Vector2(49.21,23.22)]]
+	["ram",Vector2(42.21,13.22)],["jelly",Vector2(49.21,23.22)],
+	["comet",Vector2(-40.,23.)],["comet",Vector2(6.,-26.)]]
 const SOURCE_TYPES:={
 	"ore":"铜金矿脉","resin":"琥珀树脂","spore":"青光孢子"
 }

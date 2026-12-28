@@ -15,8 +15,10 @@ var down:=0.
 var hurt:=0.
 var aim:=Vector2.RIGHT
 var blade:=0
+var contact_pause:=0.
 
 func clear()->void:
+	contact_pause=0.
 	step_window=0.
 	pending=""
 	recovery=0.
@@ -58,13 +60,16 @@ func request(g,method:String,allow_buffer:=true)->void:
 			return
 	buffered=""
 	pending=method
+	contact_pause=0.
 	aim=target_direction(g,enemy)
 	g.hero.face=aim
 	g.strike_dir=signf(aim.x) if absf(aim.x)>.001 else 1.
 	if melee:
 		blade=battle.combo%3
 		g.hero.light.steel(g.journey.kit.slots.blade)
-		g.hero.play_pose(blade,aim)
+		# Alternate the opening cut on the sickle. Keep the sweep on the finisher.
+		var pose:=1-blade if blade<2 and g.journey.kit.has("leech") else blade
+		g.hero.play_pose(pose,aim)
 		g.strike_cool=.40 if blade==2 else .37
 		delay=.145 if blade==2 else .128
 		recovery=.263
@@ -131,7 +136,10 @@ func stagger(g)->void:
 func update(g,dt:float)->void:
 	down=maxf(0.,down-dt)
 	hurt=maxf(0.,hurt-dt)
-	g.hero.pose_tick(dt)
+	# Hold only the contact pose. Movement, input buffers and the world keep ticking.
+	if g.hero.clip_index not in [0,1,2]:contact_pause=0.
+	g.hero.pose_tick(maxf(0.,dt-contact_pause))
+	contact_pause=maxf(0.,contact_pause-dt)
 	g.hero.light.step(g.hero,dt)
 	if g.panel!="":return
 	step_window=maxf(0.,step_window-dt)

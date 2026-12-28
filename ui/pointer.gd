@@ -43,7 +43,7 @@ static func pick(g,p:Vector2)->int:
 		return -1
 	if panel=="rack":
 		var w=g.workbench
-		var ally:bool=w.tab==3
+		var ally:bool=w.Kit.PAGES[w.tab].size()>6
 		return row(p,[138,178 if ally else 186,386,51 if ally else 68,-1,47 if ally else 62],w.Kit.PAGES[w.tab].size())
 	if not panel in Lists:return -1
 	var line:Array=Lists[panel]
@@ -113,6 +113,14 @@ static func press(g,p:Vector2)->int:
 			if g.journey.shift.work<0:g.gigs.select(g,i)
 		return 0
 	if panel=="window":
+		if preload("res://ui/jobs.gd").SWITCH.has_point(p):return KEY_F
+		var sky=g.gigs.sky
+		if sky.active:
+			for i in sky.STARS.size():
+				if p.distance_to(sky.STARS[i])<54.:
+					sky.cursor=i
+					return KEY_E
+			return 0
 		if preload("res://ui/jobs.gd").SIGHT.has_point(p):return KEY_E
 		return 0
 	if panel=="slot":

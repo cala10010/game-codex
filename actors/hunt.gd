@@ -3,12 +3,14 @@ extends RefCounted
 ## are committed together. An elite hunt is repeatable after retreat, until won.
 const Terrain=preload("res://core/frontier.gd")
 const ACTORS={
+	"comet":["碎星水母","jelly",6,1.74,"d4acff"],
 	"skitter":["巡林蜂","moth",3,1.25,"ffe1a6"],
 	"ram":["铜背角兽","ram",6,1.86,"ffb77d"],
 	"crone":["眠菇螟","moth",5,1.44,"82ffd7"],
 	"jelly":["雷电母","jelly",5,1.6,"93d5ff"],
 	"alpha":["铸角","ram",21,3.72,"ff9664"]}
 const LOOT={
+	"comet":{"glass":2,"cell":1,"coin":4},
 	"skitter":{"motor":1,"alloy":2,"coin":3},
 	"ram":{"motor":1,"ore":2,"coin":4},
 	"crone":{"spore":2,"resin":2,"coin":5},
@@ -32,6 +34,8 @@ func repopulate(g)->void:
 		if id in alive or g.journey.field.ready_in(id)>0:continue
 		var pos:Vector2=Terrain.HOMES[i][1]
 		if g.hero.position.distance_to(g.at(pos))<4.9:continue
+		# Older saves may already have a structure on a newly added nest.
+		if not g.site.can_stand(g.at(pos)):continue
 		add(g,id,Terrain.HOMES[i][0],pos)
 
 func add(g,id:String,kind:String,place:Vector2)->void:
@@ -152,7 +156,10 @@ func act(g,m:Dictionary,dt:float)->void:
 				m.rush=.54
 				m.origin=root.position
 			else:
-				arc(g,m,1 if m.id=="skitter" else 3,3.15 if m.id=="crone" else 4.13)
+				if m.id=="comet":
+					if m.phase%2==0:arc(g,m,6,2.52,true)
+					else:arc(g,m,1,5.1)
+				else:arc(g,m,1 if m.id=="skitter" else 3,3.15 if m.id=="crone" else 4.13)
 				m.timer=2.33 if m.id=="skitter" else 1.94
 				m.phase+=1
 		return

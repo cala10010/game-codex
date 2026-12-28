@@ -35,6 +35,8 @@ static func talk(who:String,q)->Array:
 	return []
 
 static func model(q,turn:int)->Array:
+	if q.log.done("starfall") and q.boat!=3 and q.rocket!=3 and turn%2==0:
+		return [["tang","你也看见雨眼前面那串亮点了？"],["hero","嗯。引水驳漏了点水，冻成冰了。"],["tang","那我白粘了半天。快，帮我把这几颗糖抠下来。"]]
 	if q.boat!=3 and q.rocket!=3:
 		return [["tang","那颗蓝的是泵站。你看，这么小，居然天天下雨。"],["hero","你把空间站搁在最边上了？"],["tang","不搁远点，怎么知道你飞了这么久才回来呀。"]]
 	if q.boat==3 and q.rocket==3:

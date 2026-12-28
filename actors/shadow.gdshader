@@ -20,6 +20,10 @@ void fragment(){
  vec2 local=(UV-.5)*(walker?2.55:1.);
  float foot=1.-smoothstep(.10,.52,length(local));
  float shade=.75*foot;
+ if(!walker){
+  float base=length(vec2(max(0.,abs(local.x)-.28)*2.1,local.y));
+  shade=.52*(1.-smoothstep(.01,.51,base));
+ }
  if(walker){
   vec2 axis=normalize(drift+vec2(.0001));
   vec2 offset=vec2(local.x,local.y*.54);

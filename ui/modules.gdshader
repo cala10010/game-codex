@@ -9,5 +9,5 @@ void fragment() {
 	if (UV.x>.75 && UV.y>.50 && UV.y<.75 && x.r-x.g>.13 && x.r-x.b>.18) {
 		x.rgb = vec3(x.g, x.r*.9, x.r*.8);
 	}
-	COLOR=x;
+	COLOR=x*COLOR;
 }

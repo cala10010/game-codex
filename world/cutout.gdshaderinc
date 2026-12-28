@@ -22,15 +22,16 @@ void fragment() {
 		uv.y += extent.y * sin(TIME*23.) * .089 * smoothstep(.07, .45, abs(local.x-.5));
 	}
 	float lod = max(0., log2(tile) + .04);
-	vec2 coord = (floor(uv / tile) + .5) * tile / dims;
+	vec2 pad=min(vec2(tile*.65),extent*.48);
+	vec2 coord = clamp((floor(uv/tile)+.5)*tile,anchor+pad,anchor+extent-pad)/dims;
 	vec4 texel = textureLod(page, coord, lod);
 	vec3 c = texel.rgb;
 	if (clean_alpha) {
 		if (texel.a < .62) discard;
 	} else {
 	float spill = min(c.r, c.b) - c.g;
-	if (spill > .23 || (c.r > .62 && c.b > .65 && c.g < .39)) discard;
-	c.rb -= vec2(max(0., spill - .08)) * .76;
+	if (spill > .18 || (c.r > .62 && c.b > .65 && c.g < .39)) discard;
+	c.rb -= vec2(max(0., spill - .055)) * .88;
 	c.b = min(c.b, max(c.g, c.r) + .31);
 	}
 	ALBEDO = round(c*42.) / 42. * COLOR.rgb;

@@ -26,6 +26,7 @@ const Air=preload("res://core/radio_play.gd")
 var index:=0
 var tip:=""
 var returning:=false
+var sky=preload("res://core/starwatch.gd").new()
 
 
 func target(q)->String:
@@ -77,6 +78,7 @@ func use(g,id:String)->bool:
 		return true
 	if id=="quay_scope":
 		g.panel="window"
+		sky.active=false
 		index=maxi(0,SIGNALS.find(s.sighting))
 		tip=""
 		g.audio.chime("tick")
@@ -119,6 +121,13 @@ func key(g,k:int)->void:
 	var scope:bool=g.panel=="window"
 	if k==KEY_ESCAPE:
 		g.panel=""
+		return
+	if scope and k==KEY_F:
+		sky.toggle()
+		g.audio.chime("tick")
+		return
+	if scope and sky.active:
+		sky.key(g,k)
 		return
 	if not scope and k==KEY_Y and s.work>=0:
 		if not returning:

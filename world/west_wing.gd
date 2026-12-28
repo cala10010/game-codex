@@ -81,12 +81,11 @@ static func build(h, evening: bool) -> void:
 	Props.place(h,"cart",Vector3(-29.59,.01,3.85),1.31)
 	Props.make(h,"lamp",-27.31,.0,-2.32,2.12)
 	h.supports.append_array([Rect2(-31.2,-4.46,4.,2.24),Rect2(-27.5,-.18,1.94,.71),Rect2(-30.08,3.16,1.,.76)])
-	Props.place(h,"sewing",Vector3(-14.3,.02,-.59),1.74)
-	Props.place(h,"flowers",Vector3(-15.59,.02,-1.11),1.09)
+	Props.place(h,"sewing",Vector3(-14.52,.02,-.59),1.74)
+	Props.place(h,"flowers",Vector3(-15.9,.02,-1.11),.81)
 	h.supports.append(Rect2(-16.16,-1.8,2.82,1.41))
 	Props.make(h,"lamp",-14.3,.0,-3.46,2.15)
-	Props.place(h,"bench",Vector3(-11.45,.01,4.86),1.8)
-	h.supports.append(Rect2(-12.34,4.34,1.76,.7))
+
 	Props.place(h,"sign",Vector3(-10.23,.04,1.15),1.38)
 	h.supports.append(Rect2(-10.46,.78,.45,.44))
 	for x in [-29.,-25.,-17.,-13.3]:

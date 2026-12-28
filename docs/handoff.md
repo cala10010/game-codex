@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.7 东梯与星光**。main 接续 1971d48。泊位货运东梯接回观景廊，调整甲板衔接、陈设、镜头、人物边缘和泵站地面。望远镜按 F 观星，新增四个独立日志标记。改装台加入双星铳和回声腕甲，风息原原有巢号保留，末尾追加 den14、den15。Godot 4.6 导入后跑过 check、skywalk、kit、storage、motion、controls、paper、orbit、sightlines、routes、directions、waylights、homecoming、signs、balance、expansion，全部通过。新测试覆盖步行闭环、观星、读档和近战破印。实机见[东梯](screens/142-east.png)、[望远镜](screens/142-stars.png)和[试射](screens/142-fight.png)。Linux 导出包无头跑通高台线 4765 帧。Windows 只检查导出和 PE 格式，未测实体音频和个人旧档。按需求分轮，后续可优先复核远景、战斗反馈和重复装备图标。
+
 - **0.3.6 交班前的留言**。main 接续 021a6a2。返港可按键或点按钮找面摊和值班簿，旧档复用 late_meal。Godot 4.6 导入，check 83、homecoming 23、intake 33、night 55、controls 145、paper 90、storage 112、expansion 434 项通过。tests/homecoming.gd 支持 -- --shots，核对了两条路线的安装、留言和面摊六张实机画面。Linux x64 导出后脚本跑通高台雾灯首航，4765 个物理帧。Windows x64 仅导出并检查格式，未测实机、实体音频和个人存档。按需分轮开发。见[交班留言](screens/141-letter.png)和[面摊](screens/141-supper.png)。
 
 - **0.3.5 观景廊的发条**。main 接续 e71cdff。两件玩具、两条支线和日志收藏相联，旧档沿用 boat 和 rocket。重写开场与渡船、绫和四位委托相关角色的部分对白。调整东侧观景廊陈设、模型前后明暗，扩大前景窗框裁切范围，复拍确认右侧横线消失。Godot 4.6 导入，check 83、paper 90、night 55、controls 145、expansion 434、storage 112、orbit 44、sightlines 37、signs 1766 通过。窗框修订后追加复测 check、paper、sightlines、orbit 和实际出图。Linux 软件渲染，Windows 只验证导出，未测实体声卡。现阶段按用户要求分轮控制额度，收到新任务再继续。详见[实机](screens/140-model.png)和[攻略](guide.md)。

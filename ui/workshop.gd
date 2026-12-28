@@ -21,6 +21,15 @@ func _process(_dt:float)->void:
 
 func item(id:String,center:Vector2,side:float)->void:
 	var i:=Kit.IDS.find(id)
+	if id in ["twin","capacitor"]:
+		var cell:=Icons.get_size()*.25
+		var gun:=id=="twin"
+		var region:=Rect2((Vector2(0,1) if gun else Vector2(3,1))*cell+Vector2.ONE*6.,cell-Vector2.ONE*12.)
+		for signum in [-1,1]:
+			var span:=side*(.74 if gun else .68)
+			var p:Vector2=center+Vector2(-.12,.14)*side*signum
+			draw_texture_rect_region(Icons,Rect2(p-Vector2.ONE*span*.5,Vector2.ONE*span),region,Color("8899cf") if signum<0 else Color("ffe2a4"))
+		return
 	if i<0:
 		if id not in Crew.NPC and id not in Crew.TOWN:return
 		var tex:Texture2D=Crew.CREW if id in Crew.NPC else Crew.sheet(id)
@@ -38,7 +47,7 @@ func _draw()->void:
 	var w=g.workbench
 	var ids:Array=Kit.PAGES[w.tab]
 	for i in range(ids.size()):
-		item(ids[i],Vector2(176,210+51*i),40) if w.tab==3 else item(ids[i],Vector2(176,218+68*i),48)
+		item(ids[i],Vector2(176,202+51*i),40) if w.tab in [0,3] else item(ids[i],Vector2(176,218+68*i),48)
 	item(w.selected(),Vector2(687,290),158)
 
 static func page(h,g)->void:
@@ -48,6 +57,7 @@ static func page(h,g)->void:
 	var ids:Array=Kit.PAGES[w.tab]
 	var id:String=w.selected()
 	var ally:=id in Kit.CREW
+	var compact:=ids.size()>6
 	var unlocked:bool=k.unlocked(id,q.log)
 	var info:Array=Kit.CREW[id] if ally else Kit.DATA[id]
 	var slot:String="ally" if ally else info[1]
@@ -64,7 +74,7 @@ static func page(h,g)->void:
 	h.draw_line(Vector2(558,188),Vector2(558,581),LINE)
 	for i in range(ids.size()):
 		var row:String=ids[i]
-		var p:=Vector2(138,178+i*51) if ally else Vector2(138,186+i*68)
+		var p:=Vector2(138,178+i*51) if compact else Vector2(138,186+i*68)
 		var line:Array=Kit.CREW[row] if ally else Kit.DATA[row]
 		var active:bool= k.ally==row if ally else k.has(row)
 		var status:=""
@@ -75,9 +85,9 @@ static func page(h,g)->void:
 		elif row in k.owned:status="已持有"
 		elif q.field.can_pay(line[2]):status="可制作"
 		if i==w.cursor:
-			h.Trim.focus(h,Rect2(p,Vector2(386,47 if ally else 62)),accent)
-		h._txt(p+Vector2(78,31 if ally else 39),Story.NAME.get(row,"") if ally else line[0],21,h.PEARL if w.cursor==i else h.MUTED)
-		h._txt(p+Vector2(319,30 if ally else 38),status,16,accent if active or i==w.cursor else SOFT,true)
+			h.Trim.focus(h,Rect2(p,Vector2(386,47 if compact else 62)),accent)
+		h._txt(p+Vector2(78,31 if compact else 39),Story.NAME.get(row,"") if ally else line[0],21,h.PEARL if w.cursor==i else h.MUTED)
+		h._txt(p+Vector2(319,30 if compact else 38),status,16,accent if active or i==w.cursor else SOFT,true)
 	h.draw_circle(Vector2(687,290),91.,Color("102c40"))
 	h.draw_arc(Vector2(687,290),92.,0,TAU,72,Color(accent,.44),1.5,true)
 	h._txt(Vector2(814,218),Kit.SLOTS[slot]+"     /     "+("支援冷却  %d 秒"%info[4] if ally else "MOD   %02d"%(Kit.IDS.find(id)+1)),16,accent)

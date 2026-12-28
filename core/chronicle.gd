@@ -2,6 +2,7 @@ extends RefCounted
 ## Conversation rewards and story changes only commit on the final page.
 ## Named, independent facts let each side story survive changes to the main route.
 const FLAGS := [
+	"sky_pair","sky_wick","sky_rain","starfall",
 	"scope_pump","scope_forest","scope_bank","tidecoat",
 	"manifest","awakened","writ","empty_bowl","sunlight","stored","scope","return_beacon",
 	"room","signatures","ring_trust","takeaway","table_for_two","docked","final_post","ring_home",

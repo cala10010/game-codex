@@ -2,6 +2,7 @@ extends RefCounted
 const Jobs=preload("res://core/jobs.gd")
 const Fleet=preload("res://ui/fleet.gd")
 const SIGHT:=Rect2(178,179,1084,356)
+const SWITCH:=Rect2(960,106,298,58)
 const ROW:=Rect2(202,265,387,62)
 
 
@@ -44,8 +45,12 @@ static func window(h,g)->void:
 	var i:int=g.gigs.index
 	h.draw_rect(Rect2(0,0,1440,810),Color("051020b3"))
 	h.Trim.frame(h,Rect2(146,85,1148,640))
-	h._txt(Vector2(198,149),"观景廊   /   近轨巡航",32)
-	h._txt(Vector2(1056,147),"镜位   0%d   /   03"%(i+1),19,h.ICE)
+	h.Trim.focus(h,SWITCH,h.ICE)
+	if g.gigs.sky.active:
+		stars(h,g)
+		return
+	h._txt(Vector2(198,149),"近轨巡航    /    镜位  0%d"%(i+1),30)
+	h._txt(Vector2(1109,143),"F     转向星空",21,h.ICE,true)
 	h.Trim.plaque(h,SIGHT.grow(4.),Color("8b937f"))
 	var y:int=[3,346,687][i]
 	h.draw_texture_rect_region(Fleet.SKY,SIGHT,Rect2(216+41.*sin(h.t*.12),y,1076,330),Color("c2d1ed"))
@@ -88,3 +93,26 @@ static func ending(h,g)->void:
 	Buttons.button(h,STAY,"E","先走走",h.MUTED)
 	Buttons.button(h,SUPPER,"F","找阿禾" if ate else "去面摊",h.GOLD)
 	Buttons.button(h,BOARD,"B","找值班簿",h.ICE)
+
+
+static func stars(h,g)->void:
+	var sky=g.gigs.sky
+	var n:int=sky.next(g.journey.log)
+	h._txt(Vector2(198,149),"观星手记    /    %d 颗已辨认"%n,29)
+	h._txt(Vector2(1109,143),"F     转回近轨",21,h.ICE,true)
+	h.Trim.plaque(h,SIGHT.grow(4.),Color("8b937f"))
+	h.draw_texture_rect_region(Fleet.SKY,SIGHT,Rect2(305,352,1076,325))
+	h.draw_texture_rect(h.grad,Rect2(178,535,1084,-137),false,Color("021024ee"))
+	for i in sky.STARS.size():
+		var p:Vector2=sky.STARS[i]
+		var c:=Color(sky.COLORS[i])
+		if i==sky.cursor:
+			h.Trim.star(h,p+Vector2(0,-42),h.GOLD,1)
+			h._txt(p+Vector2(0,54),"对焦",17,h.GOLD,true)
+		h.Trim.star(h,p,Color(c,.83+.17*sin(h.t*3.+i)),3)
+		if sky.PAIRS[i]:h.Trim.star(h,p+Vector2(26,-11),Color(c,.71+.29*sin(h.t*3.+i-1.)),2)
+		var j:int=sky.TARGETS.find(i)
+		if j>=0 and j<n:h._txt(p+Vector2(0,76),sky.NAMES[j],17,h.ICE,true)
+	h._txt(Vector2(720,510),"收起望远镜后按 R，查看图纸「双星铳」" if n==3 else sky.CLUES[n],21,h.GOLD,true)
+	h._txt(Vector2(720,596),sky.message if sky.message!="" else "按 E 辨认星光。对准记过的星，就能重读那一页。",20,h.PEARL,true)
+	h._txt(Vector2(720,678),"←  →    选择星点      E    辨认      F    近轨      Esc    收起望远镜",19,h.ICE,true)
