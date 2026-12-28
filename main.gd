@@ -770,6 +770,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 		_note("已静音" if AudioServer.is_bus_mute(0) else "声音已恢复")
 		return
+	if panel=="ending" and key in [KEY_F,KEY_B]:
+		menu.focus="ahe" if key==KEY_F else "night_board"
+		panel=""
+		_update_targets()
+		audio.chime("tick")
+		return
 	if panel=="options":
 		settings.key(self,key)
 		return

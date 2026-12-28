@@ -12,7 +12,12 @@ const GOLD:=Color("ffd27a")
 static func steam(h,p:Vector2,n:int,t:float)->void:
 	for i in range(n):
 		var phase:=fposmod(t*.43+i*.079,1.)
-		h.draw_circle(p+Vector2(sin(t*2.+i*.7)*7.*phase,-phase*54.),2.+8.*phase,Color(.9,.96,1.,.117*(1.-phase)))
+		var drift:=sin(t*2.+i*.7)*7.*phase
+		var anchor:=(p+Vector2(drift,-phase*54.)).snapped(Vector2(2,2))
+		var tint:=Color(.94,.9,.82,.20*sin(PI*phase))
+		for j in 4:
+			var x:=roundf(sin(t*2.+i+j*.7)*(.6+phase))*2.
+			h.draw_rect(Rect2(anchor+Vector2(x,-j*2),Vector2(4,2)),tint)
 
 static func weather(h,g)->void:
 	var f=g.journey.field
@@ -88,6 +93,9 @@ static func weather(h,g)->void:
 				var u:float=fposmod(s.sparks*.89+i*.37,1.)
 				var r:=Vector2.from_angle(3.5+i*.135)
 				h.draw_rect(Rect2(p+r*81.*(1.-u),Vector2(3.,3.)),Color(GOLD,maxf(.0,sin(u*PI))*minf(s.sparks,1.)))
+	if zone=="port" and g.journey.lamp=="roof" and not g.journey.log.done("late_meal"):
+		var supper=g.site.get_node_or_null("NightSupper")
+		if supper and supper.visible:steam(h,h._pos(supper.position)-Vector2(0,h.camera_scale()*.42),5,t)
 	if zone=="pump" and g.journey.shift.stove:
 		var stove:Vector3=g.at(g.Site.Strand.FIRE)
 		steam(h,h._pos(stove+Vector3.UP*1.05),9,t)

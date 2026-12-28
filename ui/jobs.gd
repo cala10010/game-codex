@@ -58,15 +58,33 @@ static func window(h,g)->void:
 	h._txt(Vector2(720,681),"←  →    切换镜位       E    呼叫这艘船       Esc    收起望远镜",19,h.GOLD,true)
 
 
+const STAY:=Rect2(260,563,200,57)
+const SUPPER:=Rect2(484,563,235,57)
+const BOARD:=Rect2(741,563,235,57)
+const Buttons=preload("res://ui/inventory.gd")
+
+
+static func ending_key(p:Vector2)->int:
+	if STAY.has_point(p):return KEY_E
+	if SUPPER.has_point(p):return KEY_F
+	if BOARD.has_point(p):return KEY_B
+	return 0
+
+
 static func ending(h,g)->void:
 	var roof:bool=g.journey.lamp=="roof"
+	var ate:bool=g.journey.log.done("late_meal")
 	h.draw_rect(Rect2(0,0,1440,810),Color("060b18a6"))
 	h.Trim.frame(h,Rect2(199,146,1042,515))
-	h._txt(Vector2(262,218),"灯塔七号    /    首航结束",19,h.ICE)
-	h._txt(Vector2(260,290),"最后一碗面" if roof else "邻港来的电报",36)
-	h.objects.icon("ramen" if roof else "radio",Vector2(1012,348+roundf(2.*sin(h.t*2.))),Vector2(291,239))
-	var lines:=["你刚坐下，乔音就把半个煎蛋夹到你碗里。","「屋顶那盏灯，我在云上就看见了。」"] if roof else ["「桥那头的车过去了。看见没？最后那辆，","车顶捆了个大沙发。好啦，我也到邻港了。」"]
-	for i in range(2):h._txt(Vector2(263,366+40*i),lines[i],22,h.PEARL)
-	h.draw_rect(Rect2(261,486,915,2),Color("395568"))
-	h._txt(Vector2(263,540),"去白塔中央站查旧信的邮戳，或者到泊位的值班簿挑张便条。",20,h.MUTED)
-	h._txt(Vector2(263,606),"E    留在港口",19,h.GOLD)
+	h._txt(Vector2(262,212),"灯塔七号    /    交班前的留言",19,h.ICE)
+	h._txt(Vector2(260,279),"乔音留的半个蛋" if roof else "邻港来的电报",36)
+	h.objects.icon("ramen" if roof else "radio",Vector2(1012,331+roundf(2.*sin(h.t*2.))),Vector2(269,220))
+	var lines:=["岑野，我在云上就看见那盏灯了。","蛋给你留了一半，在碗底。","快来，我可没答应阿禾不动筷子。"] if roof else ["岑野，我到邻港了。","刚才从上头看，桥上那队车里，","就何伯一辆给我闪了两下车灯。"]
+	if ate:
+		lines=["我就说忘了点什么。","手套没摘就捧着碗吃了半天。","难怪阿禾一直盯着我的手笑。"] if roof else ["阿禾发了张照片，饭盒上贴了张纸。","我放大一看，他把昨天的日期划了，","又写了个「明天」。"]
+	for i in lines.size():h._txt(Vector2(263,341+40*i),lines[i],22,h.PEARL)
+	h.draw_rect(Rect2(261,464,915,2),Color("395568"))
+	h._txt(Vector2(263,518),"旧信的邮戳得去白塔中央站查。出发前，还能在七号歇一会儿。",20,h.MUTED)
+	Buttons.button(h,STAY,"E","先走走",h.MUTED)
+	Buttons.button(h,SUPPER,"F","找阿禾" if ate else "去面摊",h.GOLD)
+	Buttons.button(h,BOARD,"B","找值班簿",h.ICE)

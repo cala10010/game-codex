@@ -138,7 +138,7 @@ static func talk(who: String, q: Quest) -> Array:
 			if q.lamp=="roof":
 				return [["kitchen","乔音把碗往外推了推。"],["pilot","我说了不要葱。"],[who,"那是我的。你那碗在锅里。"],["pilot","那你怎么不吃？"],[who,"你坐我凳子上了。"]]
 			if q.lamp=="bridge":
-				return [["kitchen","阿禾在盒盖上贴了张纸，又撕下来。"],["hero","写错了？"],[who,"明早乔音回来，看见写着昨晚，又嫌不新鲜。"],["intercom","阿禾？我在邻港。明早那碗别放葱啊。"]]
+				return [["kitchen","阿禾划掉饭盒上的日期，提笔又停了。"],["hero","写错了？"],[who,"写今天吧，她明早回来嫌不新鲜。写明天吧，像我会算命。"],["intercom","我可听得见啊。写明天，别放葱。"]]
 			if q.pet:return [[who,"螺帽刚来过。它吃过了，别听它瞎叫。"]]
 			return [[who,"要吃面吗？坐这边吧。那张凳子给乔音留的。"]]
 		"pilot":

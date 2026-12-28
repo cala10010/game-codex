@@ -157,9 +157,16 @@ static func concourse(h,q) -> void:
 	Props.place(h,"bench",Vector3(-6.77,.01,4.39),2.19)
 	h.supports.append(Rect2(-7.72,3.99,1.93,.44))
 	if q.lamp!="":
-		Props.place(h,"ramen" if q.lamp=="roof" else "lunch",Vector3(-6.21,.56,4.35),.46,Color.WHITE,0.)
+		var bowl:=Props.place(h,"ramen" if q.lamp=="roof" else "lunch",Vector3(-6.21,.56,4.35),.59,Color.WHITE,0.)
+		bowl.name="NightSupper"
+		if q.log.done("late_meal"):clear_supper(h)
 	if q.log.done("empty_bowl"):
 		Props.place(h,"lunch",Vector3(-7.39,.55,4.32),.49,Color.WHITE,0.)
+
+
+static func clear_supper(h)->void:
+	var dish=h.get_node_or_null("NightSupper")
+	if dish:dish.hide()
 
 
 static func update_dial(h,s)->void:

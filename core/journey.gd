@@ -81,7 +81,7 @@ func inventory() -> String:
 		Stage.SALVAGED:
 			return "灯芯  ×  1      合金  ×  2      星门核心  ×  1"
 		_:
-			return "星门核心  ×  1    /    引航灯已安装"
+			return "星门核心  ×  1    /    "+("折叠桥已放下" if lamp=="bridge" else "高台雾灯已点亮")
 
 
 func objective() -> String:

@@ -45,6 +45,9 @@ static func bench(d,g)->void:
 	d._txt(Vector2(113,664),"F    自动对齐并拧开一只               Esc    放手",18,d.MUTED)
 
 
+const INSTALL:=Rect2(241,578,183,56)
+const CANCEL:=Rect2(449,578,192,56)
+
 static func choice(d,g)->void:
 	var bridge:bool=g.panel=="bridge"
 	d.draw_rect(Rect2(0,0,1440,810),Color("0309187d"))
@@ -58,7 +61,9 @@ static func choice(d,g)->void:
 	d.objects.icon("wick",Vector2(271,511),Vector2(58,84))
 	d._txt(Vector2(329,503),"灯芯 × 1     合金 × 2",20,d.GOLD)
 	d._txt(Vector2(329,539),"只有这一枚。接上电，就拆不下来了。",20,d.MUTED)
-	d._txt(Vector2(245,618),"E    装上灯芯            Esc    再想想",21,d.GOLD)
+	var buttons=preload("res://ui/inventory.gd")
+	buttons.button(d,INSTALL,"E","装上灯芯",d.GOLD)
+	buttons.button(d,CANCEL,"Esc","再想想",d.MUTED)
 
 
 static func cut(d,g)->void:

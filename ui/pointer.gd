@@ -141,9 +141,10 @@ static func press(g,p:Vector2)->int:
 			s.bump=0.
 			g.audio.chime("tick")
 		return 0
+	if panel=="ending":return preload("res://ui/jobs.gd").ending_key(p)
 	if panel in ["bridge","roof"]:
-		if Rect2(225,575,184,74).has_point(p):return KEY_E
-		if Rect2(409,575,226,74).has_point(p):return KEY_ESCAPE
+		if preload("res://ui/salvage.gd").INSTALL.has_point(p):return KEY_E
+		if preload("res://ui/salvage.gd").CANCEL.has_point(p):return KEY_ESCAPE
 		return 0
 	if panel=="travel" and Rect2(944,650,390,56).has_point(p):
 		return KEY_F if p.x>1139. else KEY_E
@@ -154,7 +155,7 @@ static func press(g,p:Vector2)->int:
 		g.audio.chime("tick")
 		return 0
 	if panel not in Lists and panel not in ["rack","travel","chart"]:
-		if panel in ["chat","ending","down","victory","retry","guide","tidelens","flight","ignition"]:return KEY_E
+		if panel in ["chat","down","victory","retry","guide","tidelens","flight","ignition"]:return KEY_E
 		if panel in ["watch","pass","lift"] and Rect2(320,530,201,62).has_point(p):return KEY_E
 		return 0
 	var i:=pick(g,p)

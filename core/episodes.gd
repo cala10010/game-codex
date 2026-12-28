@@ -309,12 +309,15 @@ static func after(g,event:String) -> bool:
 		q.save()
 	if event=="pantry":
 		g.audio.foley("bowl",.91,-14.)
-		if q.lamp!="":log.mark("late_meal")
+		if q.lamp!="":
+			log.mark("late_meal")
+			if q.zone=="port":g.Site.Quay.clear_supper(g.site)
+		var packed:int=maxi(0,2-f.bag.meal)
 		g.health=f.max_hp()
 		f.heat=100.
 		f.food=100.
 		f.bag.meal=maxi(2,f.bag.meal)
-		g._note("夜班补给    /    状态已恢复，至少保留两份热饭")
+		g._note("吃饱了。阿禾又给你装了%d份热饭。"%packed if packed>0 else "吃饱了，身上也暖和了。")
 		q.save()
 	if event not in REWARDS or log.done(event): return false
 	if event=="garden":
