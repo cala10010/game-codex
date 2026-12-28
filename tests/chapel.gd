@@ -67,7 +67,7 @@ func run()->void:
 	key(KEY_E)
 	check(g.panel=="chapel" and c.candle.visible,"revisit")
 	key(KEY_ESCAPE)
-	check(g.panel=="" and g.camera.rotation.y>.1,"escape")
+	check(g.panel=="" and is_zero_approx(g.camera.rotation.y),"escape")
 	print("CHAPEL / ",checks," checks / ",failures," failures")
 	quit(int(failures>0))
 

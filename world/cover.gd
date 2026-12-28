@@ -30,6 +30,11 @@ func update(g,dt:float,immediate:bool)->void:
 		var d:Vector3=sprite.global_position-eye
 		var projected:=view*d
 		var canopy:bool=absf(projected.x)<info[1]*.5+.42 and projected.y<1.48 and projected.y> -info[2]-.12 and projected.z>.008
+		if sprite.has_meta("shell"):
+			var shell:MeshInstance3D=sprite.get_meta("shell")
+			var cut:bool=absf(projected.x)<info[1]*.5+.5 and projected.y<1.6 and projected.y> -info[2]-1.6 and projected.z>.008
+			shell.material_override.set_shader_parameter("cutaway",cut)
+			if cut:shell.material_override.set_shader_parameter("feet",eye)
 		if not canopy and sprite not in alpha:continue
 		var value:=move_toward(float(alpha.get(sprite,1.)),.10 if canopy else 1.,step)
 		if value>=1.:

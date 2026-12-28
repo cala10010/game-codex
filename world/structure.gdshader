@@ -4,9 +4,17 @@ render_mode unshaded, cull_disabled;
 #include "res://world/lamplight.gdshaderinc"
 #include "res://world/sightline.gdshaderinc"
 uniform bool orbital=false;
+uniform bool cutaway=false;
+uniform bool architecture=false;
+uniform vec3 feet;
 varying vec3 wp;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
+ if(cutaway && CAMERA_POSITION_WORLD.y<30.){
+  vec2 offset=(VIEW_MATRIX*vec4(wp-feet,0.)).xy;
+  offset.y-=clamp(offset.y,.09,1.46);
+  if(length(offset)<.66)discard;
+ }
  // Slice the near window frame away as the camera climbs through it.
  if(orbital && wp.z>-4.87 && wp.z<-.9 && wp.y>1.54){
   if(wp.y>canopy_limit(CAMERA_POSITION_WORLD,INV_VIEW_MATRIX[2].z))discard;
@@ -26,6 +34,7 @@ void fragment(){
  }
  vec3 c=base*(1.+grain)*key;
  vec3 spill=bounce(wp);
+ if(architecture)spill*=.24;
  if(orbital){
   // Matte treads should show the nosing even beside the two landing lamps.
   float steps=step(-8.71,wp.z)*(1.-step(-3.46,wp.z));

@@ -112,6 +112,7 @@ static func build(h,q)->void:
 		Props.place(h,id,Vector3(x,LEVEL-.18,22.35+.21*sin(j*.74)),1.62+.34*cos(j*3.61),Color("698679"),0.)
 	# Shelter, stove socket and the eastern catchment.
 	h.landmarks["river_hut"]=Props.place(h,"shelter",Vector3(HUT.x,LEVEL+.018,HUT.y-.38),4.58,Color("e1eaf2"),1.57)
+	preload("res://world/building.gd").build(h,h.landmarks.river_hut,"shelter",2.14)
 	h.supports.append(Rect2(HUT.x-2.12,HUT.y-2.65,4.19,2.19))
 	h.lamp_at(HUT.x+.13,LEVEL+1.27,HUT.y-.15,3.57,Color("ffb14e"))
 	h.glow(HUT.x+.10,LEVEL+1.39,HUT.y-.45,2.82,Color("ffb451"),.4)

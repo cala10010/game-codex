@@ -99,6 +99,8 @@ func build(location: String, q) -> void:
 	illuminate(mat)
 	for surface in surfaces:illuminate(surface)
 	for piece in get_children():
+		if piece is Sprite3D and piece.has_meta("shell"):
+			illuminate(piece.get_meta("shell").material_override)
 		if piece is Sprite3D and piece.material_override is ShaderMaterial:
 			illuminate(piece.material_override)
 	structure.mesh = mesh.commit()
@@ -271,7 +273,8 @@ func _port(lamp: String) -> void:
 		_light(x, y - .05, -3.74, GOLD, .32)
 	cable(-4.2, 2.6, 5.48, 4.47, -3.74, 1.38, DARK, .028)
 	Props.make(self, "cargo", -11.8, .0, .4, 2.35, Color("8092a4"))
-	billboard(-6.76, .72, Rect2(5, 34, 726, 928),Scale.CAFE_WIDTH,26)
+	var cafe:=billboard(-6.76, .72, Rect2(5, 34, 726, 928),Scale.CAFE_WIDTH,26)
+	preload("res://world/building.gd").build(self,cafe,"ramen",3.23)
 	billboard(6.71,.84,Rect2(737,189,782,681),Scale.SHIP_BEAM,22)
 	for p in [[-7.92,1.99],[-5.62,1.99],[-6.75,3.3]]:
 		glow(p[0], p[1], .38, 2.46,GOLD,.30)
@@ -313,6 +316,7 @@ func _port(lamp: String) -> void:
 	Props.make(self, "cargo", -3.3, 0, -3.04, 1.89, Color("8aa4c0"))
 
 	landmarks.chapel=Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("d2e0f1"))
+	preload("res://world/building.gd").build(self,landmarks.chapel,"chapel",1.29)
 	# Deep copper jambs and a lit sill frame the recessed door beside the stair.
 	for side in [-1.,1.]:
 		var edge:float=-11.54+side*1.53

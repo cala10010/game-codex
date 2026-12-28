@@ -79,7 +79,7 @@ var cinematic := false
 var transit := 0.
 var transition_loaded := false
 var view_mode := 0
-var front_view := false
+var wide_frame := false
 var use_focus := true
 var cat_goal := Vector3.ZERO
 
@@ -218,17 +218,8 @@ func refresh_forage()->void:
 
 
 func _camera(dt: float, snap: bool = false) -> void:
-	# A fixed heading per deck keeps stairs and their controls predictable.
-	var angle:=0.
-	if not front_view and panel not in ["tuner","ignition","plan"]:
-		if journey.zone=="port":angle=10.
-		elif journey.zone=="pump":angle=9.
-	camera.rotation.y=lerp_angle(camera.rotation.y,deg_to_rad(angle),1. if snap else 1.-exp(-dt*7.))
-	# Keep action frames and blade in the same camera plane as the walk sheet.
-	for actor in cast.values():
-		if is_instance_valid(actor):actor.sprite.rotation.y=camera.rotation.y
-	hero.light.blade.rotation.y=camera.rotation.y
-	hero.light.blade.position=-camera.basis.z*.022
+	# The deck axes stay aligned with the screen in every zoom mode.
+	camera.rotation.y=0.
 	cover.update(self,dt,snap)
 	var p := hero.position
 	var span: Vector2 = Atlas.EDGES[journey.zone]
@@ -275,9 +266,9 @@ func _camera(dt: float, snap: bool = false) -> void:
 	var border := desired * .887
 	if journey.zone=="port":
 		border*=.48
-		if zoom>=10. and panel!="chat" and not front_view:
+		if zoom>=10. and panel!="chat" and not wide_frame:
 			desired=10.62-.71*smoothstep(2.,6.,-p.z)
-	elif journey.zone=="pump" and zoom>=10. and panel not in ["tuner","ignition","chat"] and not front_view:
+	elif journey.zone=="pump" and zoom>=10. and panel not in ["tuner","ignition","chat"] and not wide_frame:
 		desired=10.95
 		border=desired*.887
 	target.x = clampf(target.x, span.x+border,span.y-border)
@@ -910,8 +901,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			panel = "pause"
 		KEY_F6:
 			if journey.zone not in ["port","pump"]:return
-			front_view=not front_view
-			_note("正面视角" if front_view else "斜向视角")
+			wide_frame=not wide_frame
+			view_mode=0
+			zoom=Scale.CAMERA[0]
+			_note("开阔视野" if wide_frame else "跟随视野")
 		KEY_F2:
 			cinematic = not cinematic
 		KEY_C:

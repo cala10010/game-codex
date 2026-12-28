@@ -48,7 +48,10 @@ static func fixture(h,id:String,x:float,z:float,w:float,depth:float,tint:=Color.
 	var y: float = h.elevation(x,z)
 	if depth>0.:
 		h.supports.append(Rect2(x-w*.43,z-depth,w*.86,depth+.02))
-	return Props.place(h,id,Vector3(x,y+.016,z),w,tint,maxf(.55,depth*1.15))
+	var face:=Props.place(h,id,Vector3(x,y+.016,z),w,tint,maxf(.55,depth*1.15))
+	if id in ["inn","forge","postoffice","villa","parlor","greenhouse"] and depth>1.:
+		preload("res://world/building.gd").build(h,face,id,minf(depth,w*.6))
+	return face
 
 
 static func ship(h, tint:Color) -> void:

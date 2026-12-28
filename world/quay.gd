@@ -111,7 +111,7 @@ static func upper_walk(h, q) -> void:
 	h.bollard(9.84,LEVEL,-10.3,h.GOLD)
 	# Left gallery: broadcast booth, quiet seating and a sewing machine.
 	piece(h,"door",-21.04,-15.0,3.34,Color("bbb1be"))
-	piece(h,"booth",-17.41,-14.53,3.84)
+	preload("res://world/building.gd").build(h,piece(h,"booth",-17.41,-14.53,3.84),"booth",1.65)
 	piece(h,"sewing",-12.96,-14.93,1.93)
 	piece(h,"bench",-20.7,-10.38,2.03)
 	piece(h,"flowers",-19.02,-10.48,.93)

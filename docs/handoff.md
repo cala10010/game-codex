@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.10 正面街景**。main 接续 4d5453d。撤销水平偏转，保留俯视与人物尺寸。world/building.gd 按占地构建墙和坡屋顶，部分建筑仍为贴片。F6 调整远景宽度。Godot 4.6 导入并通过 check 83、sightlines 49、skywalk 28、chapel 15、controls 145、signs 1759、night 55、routes 622。检查泊位、泵站、芦湾、滴水镇实机画面。Linux 导出后首航 4765 帧通过，Windows 仅校验导出格式，未测实体音频与个人存档。见[街景](screens/145-street.png)。
+
 - **0.3.9 归航礼拜堂**。main 接续 2c51027。面摊、飞船和门廊等使用烘焙的细节法线，门廊有立体门柱。西梯东侧蓝门 E 进礼拜堂，点灯、读信、休息，Esc 返回。新增 chapel_lit 和 chapel_reply 可选记忆。Godot 4.6 导入及 check 83、chapel 15、storage 112、controls 145、sightlines 39、skywalk 28、routes 622、signs 1764、orbit 44 全通过。确认法线开关、三个时段、内景与出入实机。Linux 导出首航 4765 帧通过。Windows 只验 PE，实体音频与个人旧档未测。室内为独立布景，读档仍从区域入口开始。见[入口](screens/144-entry.png)和[晨光](screens/144-morning.png)。
 
 - **0.3.8 星光接力**。main 接续 691fc81。泊位和泵站轻微斜视，F6 临时切正面。调整角色比例、光晕、遮挡、桥下支撑。观星后 R 可接引航灯，首次完成记录 star_chime。Godot 4.6 导入与 check 83、skywalk 28、sightlines 39、controls 145、signs 1763、motion 483、orbit 44、storage 112 均通过。检查两张主地图实机画面，Linux 导出包无头跑通首航 4765 帧，Windows 只检查导出格式，未测实体音频和个人存档。保留现有立面素材，其他区域保持正面。见[实机与策划](design-log.md#143--星光接力038)。

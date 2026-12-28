@@ -26,7 +26,7 @@ func run()->void:
 	var home=g.site
 	g.hero.position=g.at(Vector2(-.62,2.35))
 	g._camera(1.,true)
-	check(g.camera.size<11. and g.camera.rotation.y>.15,"angled deck")
+	check(g.camera.size<11. and is_zero_approx(g.camera.rotation.y),"straight deck")
 	check(g.hero.sprite.basis.z.dot(g.camera.basis.z)>.999,"upright")
 	key(KEY_F6)
 	g._camera(1.,true)

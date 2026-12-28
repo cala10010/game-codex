@@ -29,6 +29,21 @@ func inspect_mask(x:float,z:float)->void:
 		expect(m.get_shader_parameter("light_count")==s.get_meta("solid").get_shader_parameter("light_count"),"relighting")
 	expect(found,"occluder "+str(Vector2(x,z)))
 
+func check_building(id:String)->void:
+	var face:Sprite3D=g.site.landmarks[id]
+	var shell:MeshInstance3D=face.get_meta("shell")
+	var bounds:=shell.get_aabb()
+	expect(bounds.size.z>1. and bounds.size.y>1. and bounds.size.x>2.,id+" has volume")
+	expect(is_zero_approx(face.rotation.x),id+" vertical")
+	for zoom in g.Scale.CAMERA:
+		g.zoom=zoom
+		g._camera(1.,true)
+		var p:=face.global_position
+		var a:Vector2=g.camera.unproject_position(p)
+		var b:Vector2=g.camera.unproject_position(p+Vector3.RIGHT)
+		var c:Vector2=g.camera.unproject_position(p+Vector3.BACK)
+		expect(absf(a.y-b.y)<.01 and absf(a.x-c.x)<.01 and c.y>a.y,id+" aligned")
+
 func run()->void:
 	g=preload("res://main.tscn").instantiate()
 	g.set_meta("check",true)
@@ -36,6 +51,7 @@ func run()->void:
 	g.set_physics_process(false)
 	for pos in [Vector2(-11.8,.18),Vector2(-12.95,.8),Vector2(-3.3,-3.22),Vector2(12.92,.8),Vector2(10.48,.66)]:
 		expect(not g.site.can_stand(g.at(pos)),"solid pallet "+str(pos))
+	check_building("chapel")
 	stand(-14.,.87)
 	stand(-11.61,-.54)
 	inspect_mask(-11.8,.4)
@@ -50,9 +66,13 @@ func run()->void:
 		inspect_mask(-3.3,-3.04)
 	g.journey.accept()
 	g._visit("pump")
+	check_building("river_hut")
 	stand(-7.48,10.55)
+	var shell:MeshInstance3D=g.site.landmarks.river_hut.get_meta("shell")
+	expect(shell.material_override.get_shader_parameter("cutaway"),"open roof behind hut")
 	expect(not g.cover.alpha.is_empty(),"cabin")
 	for s in g.cover.alpha:expect(g.site.is_ancestor_of(s),"no old deck")
 	stand(-3.26,20.86)
+	expect(not shell.material_override.get_shader_parameter("cutaway"),"restore roof")
 	print("SIGHTLINES: ",total," checks / ",errors," failures")
 	quit(int(errors>0))
