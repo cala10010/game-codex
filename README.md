@@ -1,12 +1,16 @@
 # 星海拓荒 · 灯塔七号
 
-Godot 4.6 stable · 中文单机试玩版 0.3.8 · Windows / Linux x86_64
+Godot 4.6 stable · 中文单机试玩版 0.3.9 · Windows / Linux x86_64
 
 驾驶迟星号，找出一封沉睡了三百年的信要送给谁。弥雨星可着陆，九处地表和地下区域相通。还有灯塔七号、白塔中央站、零号观测站、洄游号与长夏号。共 15 个可进入场景。星图其余六颗星球目前提供档案。
 
 [换电脑继续开发](docs/handoff.md) · [全部策划档案](docs/README.md) · [初版 PDF](docs/starfall-gdd-v0.1.pdf) · [补充策划](docs/design-log.md) · [试玩攻略](docs/guide.md)
 
 [![芦湾入夜 · v0.3.0 实机画面](docs/screens/130-night.png)](docs/night.md)
+
+## 归航礼拜堂 · 0.3.9
+
+从七号面摊往左走，绕过货箱到西梯旁的蓝门，按 E 进入。沿中间的走道点灯，去右手边读留言，或在左侧长椅上休息到下一次换班。Esc 随时返回门外。
 
 ## 星光接力 · 0.3.8
 

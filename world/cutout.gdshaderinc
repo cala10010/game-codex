@@ -1,4 +1,6 @@
 uniform sampler2D page : source_color, filter_linear_mipmap;
+uniform sampler2D relief_map : filter_linear, repeat_disable;
+uniform bool relief_enabled=false;
 uniform float tile = 1.;
 uniform bool clean_alpha = false;
 uniform bool span_clip = false;
@@ -55,5 +57,23 @@ void fragment() {
 	ALPHA=CAMERA_POSITION_WORLD.y>30. ? 1. : mix(opacity,1.,plan_view ? 0. : local_fade);
 #endif
 	vec3 light=bounce(point);
+	if(relief_enabled){
+		// XY is the painted facade plane. The face-on component cancels so
+		// flat texels keep the original values and painted highlights.
+		vec3 normal=normalize(texture(relief_map,coord).rgb*2.-1.);
+		vec3 delta=normal-vec3(0.,0.,1.);
+		float sun=quay_orbit.x*quay_orbit.w;
+		vec3 ray=normalize(vec3(-quay_orbit.y*2.,.62,.73));
+		vec3 relief=dot(delta,ray)*sunbeam()*sun*.59;
+		for(int i=0;i<light_count;i++){
+			vec4 f=fixtures[i];
+			vec3 v=(f.xzy-point)/f.w;
+			float fall=max(0.,1.-dot(v,v));
+			vec3 dir=normalize(vec3(v.xy,max(.17,v.z)));
+			relief+=hues[i]*fall*fall*dot(delta,dir)*.65;
+		}
+		float mask=1.-smoothstep(.55,.94,max(c.r,max(c.g,c.b)));
+		ALBEDO*=1.+clamp(relief,vec3(-.41),vec3(.48))*mask;
+	}
 	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;
 }

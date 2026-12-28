@@ -2,7 +2,7 @@ extends RefCounted
 ## Place labels in viewport coordinates, after the camera and the world have
 ## moved. The walking route and interaction priority stay in world space.
 const Places=preload("res://core/landmarks.gd")
-const ICONS:={"wreck":"case","note":"logbook","bridge":"lever","roof":"beacon","rain_tank":"catcher",
+const ICONS:={"chapel":"door","wreck":"case","note":"logbook","bridge":"lever","roof":"beacon","rain_tank":"catcher",
 	"river_stove":"stove","intake_book":"lunch","river_hut":"shelter","quay_scope":"telescope",
 	"steps_garden":"glasshouse","shore_radio":"radio","ship":"hull","night_board":"dispatch","star_model":"orrery"}
 const SIDE:=Rect2(26,111,1388,586)

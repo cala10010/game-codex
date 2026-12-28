@@ -15,6 +15,7 @@ const Expedition=preload("res://core/expedition.gd")
 const Ecology=preload("res://world/ecology.gd")
 const Encounters=preload("res://actors/encounters.gd")
 const Journal=preload("res://core/journal.gd")
+var chapel:=preload("res://world/chapel.gd").new()
 var gigs:=preload("res://core/jobs.gd").new()
 var salvage:=preload("res://core/salvage.gd").new()
 var lens:=preload("res://core/tidelens.gd").new()
@@ -580,6 +581,9 @@ func _interact(id: String) -> void:
 	if id in ["dispatch_panel","patrol"]:
 		watch.request(self)
 		return
+	if id=="chapel":
+		chapel.enter(self)
+		return
 	if gigs.use(self,id):return
 	if journey.shift.use(self,id):return
 	if id in lens.SITES:
@@ -801,6 +805,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if panel=="pause" and key==KEY_F4:
 		settings.cursor=0
 		panel="options"
+		return
+	if panel=="chapel":
+		chapel.key(self,key)
 		return
 	if panel in ["jobs","window"]:
 		gigs.key(self,key)
@@ -1053,6 +1060,9 @@ func _hurt(blockable:=true) -> bool:
 
 
 func _physics_process(dt: float) -> void:
+	if panel=="chapel":
+		chapel.tick(self,dt)
+		return
 	blocking.tick(self,dt)
 	if journey.zone=="port" and panel in ["","chat"] and site.mobile.step(dt):
 		if hero.position.distance_to(site.mobile.center)<4.:audio.foley("paper",1.25,-16.)

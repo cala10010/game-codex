@@ -14,6 +14,9 @@ static func cutout(s: Sprite3D, sheet: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://world/key.gdshader")
 	mat.set_shader_parameter("page", sheet)
+	if sheet==FIXTURES or sheet==preload("res://assets/port.png"):
+		mat.set_shader_parameter("relief_enabled",true)
+		mat.set_shader_parameter("relief_map",preload("res://assets/fixtures_relief.png") if sheet==FIXTURES else preload("res://assets/port_relief.png"))
 	mat.set_shader_parameter("tile", maxf(1.,1. / (s.pixel_size * 53.)))
 	mat.set_shader_parameter("anchor",s.region_rect.position)
 	mat.set_shader_parameter("extent",s.region_rect.size)

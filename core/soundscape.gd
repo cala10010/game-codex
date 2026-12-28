@@ -9,7 +9,7 @@ const LOOPS := {
 }
 const STATIONS := ["port","tower","ark","summer"]
 const OPEN_AIR := ["pump","dam","forest","ridge","bank","wild"]
-const QUIET_PANELS := ["chat","pause","options","reset","ending","log","album","rack","map","tuner","bridge","roof","shore","ignition","dispatch","telescope"]
+const QUIET_PANELS := ["chapel","chat","pause","options","reset","ending","log","album","rack","map","tuner","bridge","roof","shore","ignition","dispatch","telescope"]
 var players := {}
 var gains := {}
 var duck := 0.

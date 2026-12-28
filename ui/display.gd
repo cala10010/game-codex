@@ -115,6 +115,9 @@ func _draw() -> void:
 	pixels.start()
 	if not game or not game.hero:
 		return
+	if game.panel=="chapel":
+		game.chapel.hud(self,game)
+		return
 	if game.panel in ["tidelens","album"]:
 		preload("res://ui/tidelens.gd").draw(self,game)
 		return

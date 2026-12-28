@@ -312,7 +312,16 @@ func _port(lamp: String) -> void:
 	Props.place(self, "flowers",Vector3(.93,.02,-3.68),1.19)
 	Props.make(self, "cargo", -3.3, 0, -3.04, 1.89, Color("8aa4c0"))
 
-	Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("b7d8ef"))
+	landmarks.chapel=Props.place(self,"door",Vector3(-11.54,.03,-3.12),3.58,Color("d2e0f1"))
+	# Deep copper jambs and a lit sill frame the recessed door beside the stair.
+	for side in [-1.,1.]:
+		var edge:float=-11.54+side*1.53
+		box(edge,0.,-3.52,.29,2.32,.85,DARK)
+		box(edge,.09,-3.07,.13,2.12,.07,BRASS)
+		_light(edge,1.57,-3.,GOLD,.66)
+	box(-11.54,.003,-3.04,2.36,.028,.48,STEEL)
+	box(-11.54,.033,-2.84,1.92,.012,.055,GOLD)
+	glow(-11.54,.08,-2.92,2.17,TEAL,.48)
 
 
 	Props.place(self,"cart",Vector3(11.59,.02,2.18),1.32)

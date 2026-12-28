@@ -20,7 +20,7 @@ const FLAGS := [
 ]
 const PARTNERS := ["aya","xiaoye"]
 # Keep optional flavour separate. The 0.2.2 reader rejects unknown quest flags.
-const MEMORIES:=["late_meal","intake_book"]
+const MEMORIES:=["late_meal","intake_book","chapel_lit","chapel_reply"]
 var memories:={}
 var marked := {}
 var photos := {}
