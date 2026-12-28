@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.4 试锅的日子**。main 接续 55cb922。两地目标牌使用实际物件的贴图和投影定位，优先避开人物、互动框和战斗提示。测试脚本 tests/signs.gd 支持 -- --shots 与 BEACON_SHOTS。Godot 4.6 导入和 24 组检查全部通过，包括 check 83、signs 1766、directions 954、routes 619、expansion 434。Linux x64 导出版固定步长从新档走过雾灯、返港和交信，共 4559 个物理帧。Windows x64 验证导出及文件格式，未在 Windows 上启动。云端用软件渲染和虚拟音频。查看[背包](screens/138-pack.png)、[西岸](screens/139-west.png)、[绞盘](screens/139-lock.png)。下一步让两件观景廊纪念品回到场景里。
+
 - **随身终端**。main 接续 b10b289。背包、蓝图、交易页现已共用库存和缺料提示，四个装备图标源文件见 tools/bake_kit.gd。保留存档格式。Godot 4.6 导入后通过 check 83、goods 895、controls 145、kitchen 455、kit 124、storage 112、expansion 434 项。Linux 云端查看背包、商店和五位数库存的实机画面，未复测 Windows。下一步处理场景浮标挤在角色身上的情况。
 
 - **阿禾试锅的引路灯**。main 接续 20ef030（v0.3.3 已推送）。core/kitchen.gd 根据包里、罐里和地里已有的材料安排停靠点。夜班便条有自动引导，炉边和营地菜单支持 F 及鼠标找材料。旧档无新增字段。Godot 4.6 导入，check 83、kitchen 455、night 55、controls 145、water 379 项通过。两种做饭方式、取水、沿地图路线走完备料并返港交差均有检查，另看了四张实机画面。未复测 Windows。下面继续打磨背包、制作和买卖。

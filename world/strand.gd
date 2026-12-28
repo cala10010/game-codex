@@ -111,29 +111,29 @@ static func build(h,q)->void:
 		var id:="willow_rock" if j%3!=1 else "iris"
 		Props.place(h,id,Vector3(x,LEVEL-.18,22.35+.21*sin(j*.74)),1.62+.34*cos(j*3.61),Color("698679"),0.)
 	# Shelter, stove socket and the eastern catchment.
-	Props.place(h,"shelter",Vector3(HUT.x,LEVEL+.018,HUT.y-.38),4.58,Color("e1eaf2"),1.57)
+	h.landmarks["river_hut"]=Props.place(h,"shelter",Vector3(HUT.x,LEVEL+.018,HUT.y-.38),4.58,Color("e1eaf2"),1.57)
 	h.supports.append(Rect2(HUT.x-2.12,HUT.y-2.65,4.19,2.19))
 	h.lamp_at(HUT.x+.13,LEVEL+1.27,HUT.y-.15,3.57,Color("ffb14e"))
 	h.glow(HUT.x+.10,LEVEL+1.39,HUT.y-.45,2.82,Color("ffb451"),.4)
 	if q.shift.stove:
-		Props.place(h,"stove",Vector3(FIRE.x,LEVEL+.028,FIRE.y),1.18)
+		h.landmarks["river_stove"]=Props.place(h,"stove",Vector3(FIRE.x,LEVEL+.028,FIRE.y),1.18)
 		h.lamp_at(FIRE.x,LEVEL+.65,FIRE.y,3.84,Color("ff8e3b"))
 		h.glow(FIRE.x,LEVEL+.77,FIRE.y,2.96,Color("ff9c31"),.43)
 	else:
-		Props.place(h,"tool_cart",Vector3(FIRE.x,LEVEL+.028,FIRE.y),1.03,Color("98adbe"))
+		h.landmarks["river_stove"]=Props.place(h,"tool_cart",Vector3(FIRE.x,LEVEL+.028,FIRE.y),1.03,Color("98adbe"))
 	h.supports.append(Rect2(FIRE.x-.38,FIRE.y-.57,.76,.56))
-	Props.place(h,"catcher",Vector3(CISTERN.x,LEVEL+.023,CISTERN.y),1.38,Color("c5dbc6"))
+	h.landmarks["rain_tank"]=Props.place(h,"catcher",Vector3(CISTERN.x,LEVEL+.023,CISTERN.y),1.38,Color("c5dbc6"))
 	h.supports.append(Rect2(CISTERN.x-.52,CISTERN.y-.69,1.04,.67))
 	h.glow(CISTERN.x,LEVEL+1.41,CISTERN.y,2.1,h.TEAL,.3)
 	h.lamp_at(CISTERN.x,LEVEL+.79,CISTERN.y,2.3,h.TEAL)
-	Props.place(h,"glasshouse",Vector3(6.82,LEVEL+.018,12.01),3.39,Color("a0cbbd"))
+	h.landmarks["steps_garden"]=Props.place(h,"glasshouse",Vector3(6.82,LEVEL+.018,12.01),3.39,Color("a0cbbd"))
 	h.supports.append(Rect2(5.42,10.04,2.65,1.98))
 	for pt in [Vector2(-16.18,16.05),Vector2(-3.48,11.13),Vector2(-11.74,19.09),Vector2(11.15,18.12),Vector2(3.36,19.57)]:
 		Props.place(h,"willow_rock" if pt.y>16. or pt.x<0. else "iris",Vector3(pt.x,LEVEL+.02,pt.y),1.19,Color("8aa19a"),.35)
 	Props.place(h,"bench",Vector3(-12.52,LEVEL+.023,14.33),1.8,Color("d3cad0"))
 	h.supports.append(Rect2(-13.37,13.98,1.67,.42))
 	if q.shift.tape!="":
-		Props.place(h,"radio",Vector3(-12.46,LEVEL+.47,14.42),.79,Color("ffdcb4"),0.)
+		h.landmarks["shore_radio"]=Props.place(h,"radio",Vector3(-12.46,LEVEL+.47,14.42),.79,Color("ffdcb4"),0.)
 		var hue:=Color("ffd584") if q.shift.tape=="supper" else Color("7fe3d9")
 		h.glow(-12.42,LEVEL+.97,14.48,1.4,hue,.39)
 		if not q.shift.listened:Props.place(h,"logbook",Vector3(-13.1,LEVEL+.47,14.46),.47,Color.WHITE,0.).name="ShoreNote"

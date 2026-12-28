@@ -88,7 +88,7 @@ static func controls(h,p:Vector2,pairs:Array)->void:
 		p.x+=h.FONT.get_string_size(pair[1],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+21
 
 
-static func prompt(h,g)->void:
+static func prompt_title(h,g)->String:
 	var who:String=g.nearby
 	var verb:String=h.Story.ACTIONS.get(who,"交谈")
 	if who in g.forage:verb="采集"
@@ -96,7 +96,11 @@ static func prompt(h,g)->void:
 	if who=="wreck" and g.journey.stage>1:verb="查看"
 	if who in h.Places.LINKS:verb="前往"
 	if who.begins_with("plot") or who.begins_with("base_"):verb="管理"
-	var text:=verb+"  "+str(g.point_name(who))
+	return verb+"  "+str(g.point_name(who))
+
+
+static func prompt_rect(h,g)->Rect2:
+	var text:=prompt_title(h,g)
 	var p:Vector2=h._pos(g.hero.position)+Vector2(0,54)
 	var w:float=h.FONT.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+78
 	var multi:bool=g.targets.size()>1
@@ -104,7 +108,17 @@ static func prompt(h,g)->void:
 	p.x=clampf(p.x,23.+w*.5,1417.-w*.5)
 	p.y=minf(p.y,623. if g.notice_life>0. else 698.)
 	p=(p-Vector2(w*.5,0.)).round()
-	plaque(h,Rect2(p-Vector2(0,33),Vector2(w,55)),Color("ad8355"))
+	return Rect2(p-Vector2(0,33),Vector2(w,55))
+
+
+static func prompt(h,g)->void:
+	var area:=prompt_rect(h,g)
+	var p:=area.position+Vector2(0,33)
+	var w:=area.size.x
+	var multi:bool=g.targets.size()>1
+	var text:=prompt_title(h,g)
+	h.signs.reserve(area)
+	plaque(h,area,Color("ad8355"))
 	cap(h,p+Vector2(13,0),"E")
 	h._txt(p+Vector2(53,1),text,20)
 	if multi:

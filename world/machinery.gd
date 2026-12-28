@@ -39,9 +39,9 @@ func build(h,q)->void:
 		var z:float=-2.77-j*.23
 		h.box(10.55,j*.115,(z-4.03)*.5,2.2,.115,z+4.03,h.STEEL)
 		h.box(10.55,j*.115+.077,z,2.21,.037,.025,h.BRASS)
-	Props.place(h,"beacon" if lamp=="roof" else "blackout",ROOF,1.88,Color.WHITE if lamp=="roof" else Color("a7c0c3"),.58)
+	h.landmarks["roof"]=Props.place(h,"beacon" if lamp=="roof" else "blackout",ROOF,1.88,Color.WHITE if lamp=="roof" else Color("a7c0c3"),.58)
 	h.supports.append(Rect2(9.89,-3.98,1.24,.65))
-	Props.place(h,"lever",Vector3(8.14,.032,.17),1.07,Color("b1c1b8") if lamp=="roof" else Color.WHITE)
+	h.landmarks["bridge"]=Props.place(h,"lever",Vector3(8.14,.032,.17),1.07,Color("b1c1b8") if lamp=="roof" else Color.WHITE)
 	h.supports.append(Rect2(7.85,-.38,.56,.52))
 	for side in [-1.,1.]:
 		var x:float=side*2.55

@@ -108,8 +108,6 @@ static func weather(h,g)->void:
 				var w:=fposmod(t*.29+i*.351,1.)
 				var p:Vector2=h._pos(Vector3(2.11+sin(i*91.2+w*2.)*(.6+w),1.06+w*3.1,1.89))
 				Maps.star(h,p,3.4,Color(GOLD,sin(w*PI)))
-	# A subdued halo makes wild pickups distinguishable from scenery.
-	if g.panel=="" and not g.cinematic: activity(h,g)
 
 static func constellation(h,g)->void:
 	var t:float=h.t
@@ -137,26 +135,13 @@ static func activity(h,g)->void:
 	var zone:String=g.journey.zone
 	var f=g.journey.field
 	for id in g.forage:
-		if not g.poi.has(id): continue
+		if not g.poi.has(id) or id==g.target_id or id==g.nearby: continue
 		var kind:String=g.forage[id][0]
 		var y:float={"berry":1.15,"reed":1.25,"bloom":1.22}.get(kind,.95)
 		var p:Vector2=h._pos(g.poi[id]+Vector3.UP*y)
-		if p.x<0 or p.x>1440 or p.y>743 or p.y<114: continue
+		if not h.signs.clear(Rect2(p-Vector2(6,6),Vector2(12,12))):continue
 		var a:float=sin(h.t*2.45+g.poi[id].x)
 		Maps.star(h,p+Vector2(0,a*2.),3.8+a*1.2,Color(MOON,.69+a*.20))
-	for id in g.fixed_points:
-		if id==g.target_id or id==g.menu.focus or id==g.nearby: continue
-		if id in Places.LINKS or (zone=="wild" and id in g.Site.Frontier.LOGS and id in g.poi) or id in ["survey","bell","note","brake1","brake2","roost","basin","kit","patrol","dispatch_panel","rainwell","stage","supply","vendor","wheel"]:
-			var p:Vector2=h._pos(g.poi[id]+Vector3.UP*1.89)
-			if p.x<25 or p.x>1420 or p.y>728 or p.y<116:continue
-			var gate:bool=id in Places.LINKS
-			var tint:=GOLD if gate else MOON
-			if g.journey.log.done(id): tint=Color("a4c995")
-			h.draw_circle(p,9.,Color("0a1a2cc3"))
-			h._diamond(p,5.7,tint)
-			var distance:float=g.hero.position.distance_to(g.poi[id])
-			if distance<4.1 or gate:
-				h._txt(p+Vector2(0,-16),g.point_name(id),15,tint,true)
 	if zone in ["bank","wild"]:
 		for k in g.journey.settlement.plots:
 			if g.journey.settlement.cycle(int(k))<=0. or g.journey.settlement.remaining(int(k),f)>0:continue

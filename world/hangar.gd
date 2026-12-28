@@ -24,6 +24,8 @@ const West = preload("res://world/west_wing.gd")
 const Atlas = preload("res://core/atlas.gd")
 const Grove=preload("res://world/grove.gd")
 const Frontier=preload("res://core/frontier.gd")
+## Artwork anchors are distinct from the reachable interaction positions.
+var landmarks:Dictionary={}
 var fixed_size:=0
 var build_layer: Node3D
 var powered:=false
@@ -84,7 +86,7 @@ func build(location: String, q) -> void:
 		var p:Vector2=lenses.SPOTS[station]
 		var z:float=p.y+(-.62 if location=="forest" else .62)
 		var y:=elevation(p.x,p.y)
-		Props.place(self,"camera",Vector3(p.x,y+.024,z),.89)
+		landmarks[lenses.SITES[station]]=Props.place(self,"camera",Vector3(p.x,y+.024,z),.89)
 		glow(p.x-.054,y+1.07,z+.03,1.26,TEAL,.38)
 		supports.append(Rect2(p.x-.24,z-.18,.48,.26))
 	var structure := MeshInstance3D.new()
@@ -385,17 +387,17 @@ func _pump(lamp: String) -> void:
 	Props.place(self,"fig_tree",Vector3(-18.4,-.39,-5.25),6.8,Color("6a9e93"),0.)
 	glow(16., 1.34, -.23, 4., GOLD, .72)
 	supports = [Rect2(-19.51,-4.5,7.13,3.9), Rect2(11.8, -4.5, 6.78, 4.)]
-	Props.place(self,"case",Vector3(13.49,.034,.14),1.07)
+	landmarks["wreck"]=Props.place(self,"case",Vector3(13.49,.034,.14),1.07)
 
 	supports.append(Rect2(13.11,-.49,.81,.58))
 	Props.place(self,"tool_cart",Vector3(-8.09,.02,2.55),1.02,Color("abb6b0"))
-	Props.place(self,"logbook",Vector3(-7.94,.59,2.69),.59,Color.WHITE,0.)
+	landmarks["note"]=Props.place(self,"logbook",Vector3(-7.94,.59,2.69),.59,Color.WHITE,0.)
 	supports.append(Rect2(-8.43,2.04,.77,.56))
-	Props.place(self,"sign",Vector3(-10.68,.019,-3.24),1.27,Color("b4d4d6"))
+	landmarks["to_forest"]=Props.place(self,"sign",Vector3(-10.68,.019,-3.24),1.27,Color("b4d4d6"))
 	Intake.build(self)
 	for i in [11., 17.]:
 		crate(i, 0, -3.91, .97, STEEL)
-	Props.place(self,"sign",Vector3(18.25,.01,2.65),1.3,Color("b6dcea"))
+	landmarks["to_haven"]=Props.place(self,"sign",Vector3(18.25,.01,2.65),1.3,Color("b6dcea"))
 	Props.place(self,"reed",Vector3(-11.47,.01,-2.96),1.28,Color("91b3bf"))
 	Props.place(self,"flowers",Vector3(8.84,.01,5.78),1.22,Color("81a9b4"))
 

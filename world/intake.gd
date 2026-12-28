@@ -110,7 +110,7 @@ static func build(h)->void:
 	Props.make(h,"lamp",4.13,LEVEL,-15.,1.58)
 	h.glow(4.08,LEVEL+1.,-14.7,2.1,h.GOLD,.49)
 	# Lunch box on the north bench.
-	Props.place(h,"lunch",Vector3(2.7,LEVEL+.474,-14.88),.61,Color.WHITE,0.)
+	h.landmarks["intake_book"]=Props.place(h,"lunch",Vector3(2.7,LEVEL+.474,-14.88),.61,Color.WHITE,0.)
 	h.lamp_at(4.05,LEVEL+1.,-14.8,3.4,Color("f89647"))
 	h.cable(-5.36,5.4,4.53,5.25,-16.,1.11,h.DARK,.074)
 	for x in [-5.36,5.4]:h.box(x,.7,-16.,.14,4.68,.12,h.DARK)

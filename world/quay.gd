@@ -110,8 +110,8 @@ static func upper_walk(h, q) -> void:
 	# beside the telescope. Leave the center aisle free for the player.
 	piece(h,"bench",.7,-15.06,2.08)
 	piece(h,"flowers",1.83,-15.03,1.34)
-	piece(h,"telescope",-3.52,-14.17,2.63,Color("d1e6f2"))
-	piece(h,"orrery",3.54,-12.07,1.9,Color("ffe2bc"))
+	h.landmarks["quay_scope"]=piece(h,"telescope",-3.52,-14.17,2.63,Color("d1e6f2"))
+	h.landmarks["star_model"]=piece(h,"orrery",3.54,-12.07,1.9,Color("ffe2bc"))
 	piece(h,"flowers",-4.89,-8.96,1.23)
 	h.supports.append_array([Rect2(-4.51,-15.18,2.05,1.04),Rect2(-.33,-15.56,2.6,.61),
 		Rect2(2.95,-12.74,1.32,.78)])
@@ -137,7 +137,7 @@ static func concourse(h,q) -> void:
 	h.supports.append(Rect2(-3.12,-1.13,.89,.48))
 	h.glow(-2.79,.85,-.56,1.03,Color("ff9544"),.24).name="DialLight"
 	update_dial(h,q.shift)
-	Props.place(h,"dispatch",Vector3(1.97,.029,-1.67),1.62)
+	h.landmarks["night_board"]=Props.place(h,"dispatch",Vector3(1.97,.029,-1.67),1.62)
 	h.supports.append(Rect2(1.31,-2.21,1.3,.59))
 	h.glow(1.98,1.26,-1.66,1.84,h.GOLD,.38)
 	if q.lamp=="roof":

@@ -14,6 +14,7 @@ const PEARL := Color("fff9eb")
 const MUTED := Color("b5cddc")
 const INK := Color("081324ee")
 var game
+var signs:=preload("res://ui/signs.gd").new()
 const NightPages=preload("res://ui/jobs.gd")
 const Work=preload("res://ui/salvage.gd")
 var objects:=preload("res://ui/objects.gd").new()
@@ -164,6 +165,7 @@ func _draw() -> void:
 	if game.panel != "":
 		if not Pages.draw(self,game): _modal()
 		return
+	if not game.cinematic:signs.start(self,game)
 	Effects.encounters(self,game)
 	game.remains.draw(self)
 	_combat()
@@ -178,31 +180,13 @@ func _draw() -> void:
 		if game.journey.stage==0 or game.anim_time<6.:
 			Trim.controls(self,Vector2(42,773),[["WASD","移动"],["E","互动"],["C","镜头"]])
 	Trim.controls(self,Vector2(1006,773),[["V","地图"],["Tab","日志"],["F1","手册"],["Esc","菜单"]])
-	if game.target_id != "" and game.target_id != game.nearby:
-		_marker(game.target_id)
-	var lens_index:int=game.lens.ZONES.find(game.journey.zone)
-	if lens_index>=0 and not game.watch.active:
-		var lens_id:String=game.lens.SITES[lens_index]
-		if lens_id in game.poi and not game.journey.log.done(lens_id) and game.nearby!=lens_id and game.target_id!=lens_id:
-			var marker:=_pos(game.poi[lens_id]+Vector3.UP*1.93)
-			if Rect2(112,240,1216,397).has_point(marker):
-				draw_rect(Rect2(marker-Vector2(64,23),Vector2(128,32)),INK)
-				_txt(marker,"水下相机",17,ICE,true)
-	if game.journey.zone=="pump" and game.journey.stage == 2 and game.nearby!="roof" and game.target_id!="roof":
-		_marker("roof")
-	var voice=game.overheard
-	if voice.who in game.cast and game.notice_life<=0 and not game.watch.active:
-		var source=game.cast[voice.who]
-		var anchor:=_pos(source.position+Vector3.UP*(source.height+1.14))
-		var w:=FONT.get_string_size(voice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+28.
-		if Rect2(32.,136.,1376.,471.).has_point(anchor):
-			anchor.x=clampf(anchor.x,24.+w*.5,1416.-w*.5)
-			Trim.plaque(self,Rect2((anchor-Vector2(w*.5,29.)).round(),Vector2(w,45.)))
-			_txt(anchor,voice.text,18,PEARL,true)
 	if game.cat and game.cat.happy > 0:
 		_txt(_pos(game.cat.position + Vector3.UP * 1.13), "喵！", 19, GOLD, true)
 	if game.nearby != "" and (not game.watch.active or game.nearby=="repair"):
 		Trim.prompt(self,game)
+	signs.gather(self,game)
+	signs.draw(self)
+	Effects.activity(self,game)
 	if game.journey.write_failed:_txt(Vector2(720,732),"存档未写入，请检查存储空间。",17,GOLD,true)
 	if game.notice_life > 0:
 		var w := FONT.get_string_size(game.notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
@@ -230,28 +214,6 @@ func _diamond(p: Vector2, r: float, c: Color) -> void:
 		true
 	)
 	draw_circle(p, 2.6, c)
-
-
-func _marker(id: String) -> void:
-	if not id in game.poi:
-		return
-	var p := _pos(game.poi[id] + Vector3.UP * (2.14 if id != "ship" else 1.18))
-	var offscreen := p.x < 42 or p.x > 1398 or p.y<110 or p.y>738
-	p.x = clampf(p.x, 44., 1396.)
-	p.y = clampf(p.y, 225. if game.on_planet and p.x<503. else 142., 708.) + sin(t * 3.) * 4.
-	draw_circle(p, 15, Color("091629da"))
-	_diamond(p, 10, GOLD)
-	var guided:bool=game.waylights.target==id
-	if offscreen or id in ["bridge", "roof"] or id in Places.LINKS or id==game.menu.focus or id==game.tracker.waypoint or guided:
-		var label:String=game.point_name(id)
-		if offscreen and guided and game.waylights.remaining>0.:
-			label+="   %.0f m"%game.waylights.remaining
-		elif offscreen and (id==game.menu.focus or id==game.tracker.waypoint):
-			label+="   %.0f m"%game.hero.position.distance_to(game.poi[id])
-		var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
-		var x:=p.x-w*.5-23. if p.x>1150. else p.x+w*.5+23.
-		draw_rect(Rect2(x-w*.5-7,p.y-14,w+14,27),Color("071326be"))
-		_txt(Vector2(x,p.y+6),label,16,GOLD,true)
 
 
 func _chat() -> void:
@@ -317,7 +279,9 @@ func _combat() -> void:
 		alert.x=clampf(alert.x,width*.5+26.,1414.-width*.5)
 		if alert.x<485.:alert.y=maxf(alert.y,265.)
 		var colour:=Color("ffad72") if game.flood<6. else Color("ff8260")
-		Trim.plaque(self,Rect2((alert-Vector2(width*.5,28)).round(),Vector2(width,42)),colour)
+		var banner:=Rect2((alert-Vector2(width*.5,28)).round(),Vector2(width,42))
+		signs.reserve(banner)
+		Trim.plaque(self,banner,colour)
 		_txt(alert.round(),text,18,colour,true)
 
 
@@ -330,6 +294,7 @@ func _sentry_status()->void:
 	var top:float=p.y-camera_scale()*1.61
 	var center:=Vector2(p.x,top).round()
 	if center.x<532. and center.y<251.:center.y=251.
+	signs.reserve(Rect2(center-Vector2(34,6),Vector2(68,12)))
 	draw_rect(Rect2(center-Vector2(34,6),Vector2(68,12)),INK)
 	for i in 3:
 		var col:=Color("ff8657") if i<ai.hp else Color("484152")
@@ -345,6 +310,7 @@ func _sentry_status()->void:
 	if pos.x>866. and pos.y<174.:pos.y=174.
 	var colour:=ICE if ready else GOLD
 	var box:=Rect2(pos.round()-Vector2(133,27),Vector2(266,54))
+	signs.reserve(box)
 	Trim.plaque(self,box,colour)
 	_txt(pos+Vector2(0,3),"已截停     J  反击" if ready else "冲撞    Q 格挡    空格 闪避",19,colour,true)
 	var progress:=clampf(game.motion.riposte/1.43 if ready else 1.-ai.timer/ai.WINDUP,0.,1.)
