@@ -79,6 +79,8 @@ func use(g,id:String)->bool:
 	if id=="quay_scope":
 		g.panel="window"
 		sky.active=false
+		sky.pattern.clear()
+		sky.message=""
 		index=maxi(0,SIGNALS.find(s.sighting))
 		tip=""
 		g.audio.chime("tick")

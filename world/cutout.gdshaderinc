@@ -7,7 +7,16 @@ uniform vec2 anchor;
 uniform vec2 extent;
 #include "res://world/lamplight.gdshaderinc"
 varying vec3 point;
-void vertex(){point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+void vertex(){
+	// Keep the foot baseline on the deck. Correct only the painted vertical
+	// axis of upright cards, leaving floor decals and the survey pass alone.
+	vec3 up=normalize(MODEL_MATRIX[1].xyz);
+	if(abs(up.y-.848)<.005 && CAMERA_POSITION_WORLD.y<30.){
+		vec3 vertical=INV_VIEW_MATRIX[1].xyz;
+		VERTEX+=(inverse(mat3(MODEL_MATRIX))*(vertical-up))*length(MODEL_MATRIX[1].xyz)*VERTEX.y;
+	}
+	point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
 void fragment() {
 	if (span_clip && abs(point.x)>7.13)discard;
 	vec2 dims = vec2(textureSize(page, 0));

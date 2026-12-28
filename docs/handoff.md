@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.8 星光接力**。main 接续 691fc81。泊位和泵站轻微斜视，F6 临时切正面。调整角色比例、光晕、遮挡、桥下支撑。观星后 R 可接引航灯，首次完成记录 star_chime。Godot 4.6 导入与 check 83、skywalk 28、sightlines 39、controls 145、signs 1763、motion 483、orbit 44、storage 112 均通过。检查两张主地图实机画面，Linux 导出包无头跑通首航 4765 帧，Windows 只检查导出格式，未测实体音频和个人存档。保留现有立面素材，其他区域保持正面。见[实机与策划](design-log.md#143--星光接力038)。
+
 - **0.3.7 东梯与星光**。main 接续 1971d48。泊位货运东梯接回观景廊，调整甲板衔接、陈设、镜头、人物边缘和泵站地面。望远镜按 F 观星，新增四个独立日志标记。改装台加入双星铳和回声腕甲，风息原原有巢号保留，末尾追加 den14、den15。Godot 4.6 导入后跑过 check、skywalk、kit、storage、motion、controls、paper、orbit、sightlines、routes、directions、waylights、homecoming、signs、balance、expansion，全部通过。新测试覆盖步行闭环、观星、读档和近战破印。实机见[东梯](screens/142-east.png)、[望远镜](screens/142-stars.png)和[试射](screens/142-fight.png)。Linux 导出包无头跑通高台线 4765 帧。Windows 只检查导出和 PE 格式，未测实体音频和个人旧档。按需求分轮，后续可优先复核远景、战斗反馈和重复装备图标。
 
 - **0.3.6 交班前的留言**。main 接续 021a6a2。返港可按键或点按钮找面摊和值班簿，旧档复用 late_meal。Godot 4.6 导入，check 83、homecoming 23、intake 33、night 55、controls 145、paper 90、storage 112、expansion 434 项通过。tests/homecoming.gd 支持 -- --shots，核对了两条路线的安装、留言和面摊六张实机画面。Linux x64 导出后脚本跑通高台雾灯首航，4765 个物理帧。Windows x64 仅导出并检查格式，未测实机、实体音频和个人存档。按需分轮开发。见[交班留言](screens/141-letter.png)和[面摊](screens/141-supper.png)。

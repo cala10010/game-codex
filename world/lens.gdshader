@@ -13,11 +13,14 @@ void fragment(){
 	// A close view brings the back row of residents up to the top of the frame.
 	float far_blur = 1. - smoothstep(.0, mix(.086, .32, wide_view), uv.y);
 	float near_blur = smoothstep(mix(.90, .706, wide_view), 1., uv.y);
-	float lod = use_focus ? 1.36 * far_blur + 2.48 * near_blur : 0.;
+	float lod = use_focus ? 1.13 * far_blur + 2.03 * near_blur : 0.;
+	// Protect the feet and head on stairs and near the edge of the frame.
+	float subject=length((uv-center)*vec2(1.7778, .72));
+	lod*=smoothstep(.066,.17,subject);
 	vec3 s = textureLod(frame, uv, lod).rgb;
 	vec3 l = textureLod(frame, uv, 3.6).rgb;
 	vec3 bleed = max(vec3(0.), l - .40);
-	s += bleed * bleed * 1.28;
+	s += bleed * bleed * .87;
 	s = mix(s, vec3(.051,.085,.164), near_blur * .19);
 	s = mix(vec3(.02,.048,.092), s, .988);
 	// Only the world is graded. Portraits, dialogue and status bars stay neutral.

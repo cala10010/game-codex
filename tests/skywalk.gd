@@ -26,6 +26,12 @@ func run()->void:
 	var home=g.site
 	g.hero.position=g.at(Vector2(-.62,2.35))
 	g._camera(1.,true)
+	check(g.camera.size<11. and g.camera.rotation.y>.15,"angled deck")
+	check(g.hero.sprite.basis.z.dot(g.camera.basis.z)>.999,"upright")
+	key(KEY_F6)
+	g._camera(1.,true)
+	check(is_zero_approx(g.camera.rotation.y) and g.camera.size==12.5,"front view")
+	key(KEY_F6)
 	var valid:=true
 	for p in [Vector2(-.62,-11.),Vector2(11.43,-11.),Vector2(11.43,1.41),Vector2(-.62,1.41),Vector2(-.62,2.35)]:
 		var to:Vector2=p-Vector2(g.hero.position.x,g.hero.position.z)
@@ -52,6 +58,22 @@ func run()->void:
 		key(KEY_E)
 		check(sky.next(q.log)==j+1,"star "+str(j))
 	key(KEY_E)
+	key(KEY_R)
+	check(sky.pattern.size()==4 and sky.flashing()>=0,"signal")
+	key(KEY_E)
+	check(sky.matched==0,"no early taps")
+	sky.advance(g,4.)
+	sky.cursor=(sky.pattern[0]+1)%5
+	key(KEY_E)
+	check(sky.elapsed==0. and sky.matched==0,"repeat on miss")
+	for turn in 2:
+		key(KEY_R)
+		sky.advance(g,4.)
+		for i in sky.pattern.duplicate():
+			var point:Vector2=sky.STARS[i]
+			var code:int=preload("res://ui/pointer.gd").press(g,point)
+			key(code)
+		check(q.field.bag.glass==2 and sky.pattern.is_empty() and q.log.done("star_chime"),"first clear only")
 	key(KEY_ESCAPE)
 	check(q.shift.frames==0 and q.kit.unlocked("twin",q.log),"independent of calls")
 	q.stage=4
@@ -60,7 +82,7 @@ func run()->void:
 	for id in ["twin","capacitor"]:q.kit.equip(id,q)
 	var copy=preload("res://core/journey.gd").new()
 	copy.test_mode=true
-	check(copy.read_facts(JSON.parse_string(JSON.stringify(q.facts()))) and copy.kit.has("twin") and sky.next(copy.log)==3,"restore")
+	check(copy.read_facts(JSON.parse_string(JSON.stringify(q.facts()))) and copy.kit.has("twin") and sky.next(copy.log)==3 and copy.log.done("star_chime"),"restore")
 	g._visit("wild")
 	var b=g.encounters
 	var m=b.hunt.alive.den14

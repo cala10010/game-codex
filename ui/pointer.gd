@@ -116,6 +116,7 @@ static func press(g,p:Vector2)->int:
 		if preload("res://ui/jobs.gd").SWITCH.has_point(p):return KEY_F
 		var sky=g.gigs.sky
 		if sky.active:
+			if preload("res://ui/jobs.gd").REPLAY.has_point(p):return KEY_R
 			for i in sky.STARS.size():
 				if p.distance_to(sky.STARS[i])<54.:
 					sky.cursor=i

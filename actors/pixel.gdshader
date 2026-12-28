@@ -79,5 +79,7 @@ void fragment() {
 		ALBEDO = round(c * 24.) / 24. * COLOR.rgb;
 	}
 	vec3 light=bounce(point);
-	ALBEDO=ALBEDO*(vec3(.954,.975,1.)+.19*light)+.045*light;
+	// A little skylight in the midtones keeps dark cloth legible beside lit props.
+	ALBEDO+=vec3(.045,.062,.082)*sqrt(max(ALBEDO,vec3(0.)))*(1.-clamp(ALBEDO,vec3(0.),vec3(1.)));
+	ALBEDO=ALBEDO*(vec3(.972,.986,1.)+.16*light)+.034*light;
 }

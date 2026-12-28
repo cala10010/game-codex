@@ -9,7 +9,7 @@ void fragment(){
  ALBEDO=light_color.rgb;
  float fade=1.;
  if(on_canopy){
-  fade=smoothstep(-.015,.55,canopy_limit(CAMERA_POSITION_WORLD)-NODE_POSITION_WORLD.y);
+  fade=smoothstep(-.015,.55,canopy_limit(CAMERA_POSITION_WORLD,INV_VIEW_MATRIX[2].z)-NODE_POSITION_WORLD.y);
  }
  ALPHA=a*light_color.a*fade;
 }

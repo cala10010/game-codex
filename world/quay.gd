@@ -106,7 +106,7 @@ static func upper_walk(h, q) -> void:
 	h.box(13.,LEVEL+.88,-11.46,.13,.084,5.56,h.BRASS)
 	h.box(13.,LEVEL+.46,-11.46,.085,.05,5.56,h.STEEL)
 	Props.place(h,"hoist",Vector3(11.67,LEVEL-.08,-14.69),3.31,Color("a4b4cb"),0.)
-	Props.place(h,"girder",Vector3(7.21,LEVEL-3.16,-10.24),3.65,Color("48567c"),0.)
+	Props.place(h,"girder",Vector3(7.21,LEVEL-6.38,-10.12),3.65,Color("48567c"),0.)
 	h.glow(11.63,LEVEL+1.13,-14.1,3.04,h.GOLD,.4)
 	h.bollard(9.84,LEVEL,-10.3,h.GOLD)
 	# Left gallery: broadcast booth, quiet seating and a sewing machine.
@@ -166,7 +166,7 @@ static func concourse(h,q) -> void:
 	# A freighter is being loaded one storey down.
 	Props.place(h,"hoist",Vector3(11.89,-2.49,10.52),5.8,Color("415c81"),0.)
 	Props.place(h,"girder",Vector3(-11.99,-2.14,10.18),3.12,Color("475472"),0.)
-	Props.place(h,"girder",Vector3(14.,-.63,-2.41),4.9,Color("738196"),0.)
+	Props.place(h,"girder",Vector3(16.42,-1.42,-2.41),4.9,Color("738196"),0.)
 	Props.place(h,"bench",Vector3(-6.77,.01,4.39),2.19)
 	h.supports.append(Rect2(-7.72,3.99,1.93,.44))
 	if q.lamp!="":

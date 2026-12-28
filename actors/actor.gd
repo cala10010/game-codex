@@ -148,6 +148,7 @@ func setup(who: String, spot: Vector3) -> void:
 	sprite.region_enabled = true
 	add_child(sprite)
 	height = Scale.height_of(kind)
+	if kind=="hero" or kind in TOWN or kind in NPC:height*=1.07
 	if kind == "hero":
 		sprite.texture = WALK
 		sprite.pixel_size = height / 99.

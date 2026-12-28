@@ -78,6 +78,7 @@ var cinematic := false
 var transit := 0.
 var transition_loaded := false
 var view_mode := 0
+var front_view := false
 var use_focus := true
 var cat_goal := Vector3.ZERO
 
@@ -216,6 +217,17 @@ func refresh_forage()->void:
 
 
 func _camera(dt: float, snap: bool = false) -> void:
+	# A fixed heading per deck keeps stairs and their controls predictable.
+	var angle:=0.
+	if not front_view and panel not in ["tuner","ignition","plan"]:
+		if journey.zone=="port":angle=10.
+		elif journey.zone=="pump":angle=9.
+	camera.rotation.y=lerp_angle(camera.rotation.y,deg_to_rad(angle),1. if snap else 1.-exp(-dt*7.))
+	# Keep action frames and blade in the same camera plane as the walk sheet.
+	for actor in cast.values():
+		if is_instance_valid(actor):actor.sprite.rotation.y=camera.rotation.y
+	hero.light.blade.rotation.y=camera.rotation.y
+	hero.light.blade.position=-camera.basis.z*.022
 	cover.update(self,dt,snap)
 	var p := hero.position
 	var span: Vector2 = Atlas.EDGES[journey.zone]
@@ -262,8 +274,11 @@ func _camera(dt: float, snap: bool = false) -> void:
 	var border := desired * .887
 	if journey.zone=="port":
 		border*=.48
-		if panel=="" and zoom>=10.:
-			desired-=1.62*smoothstep(2.,6.,-p.z)
+		if zoom>=10. and panel!="chat" and not front_view:
+			desired=10.62-.71*smoothstep(2.,6.,-p.z)
+	elif journey.zone=="pump" and zoom>=10. and panel not in ["tuner","ignition","chat"] and not front_view:
+		desired=10.95
+		border=desired*.887
 	target.x = clampf(target.x, span.x+border,span.y-border)
 	var rate := 1. if snap else 1. - exp(-dt * (5.2 if panel=="chat" else 6.))
 	cam_target = cam_target.lerp(target, rate)
@@ -886,11 +901,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			encounters.fire(self)
 		KEY_ESCAPE:
 			panel = "pause"
+		KEY_F6:
+			if journey.zone not in ["port","pump"]:return
+			front_view=not front_view
+			_note("正面视角" if front_view else "斜向视角")
 		KEY_F2:
 			cinematic = not cinematic
 		KEY_C:
 			view_mode = (view_mode + 1) % 3
-			zoom = [12.5, 8.8, 5.7][view_mode]
+			zoom = Scale.CAMERA[view_mode]
 		KEY_SPACE, KEY_SHIFT:
 			var second:bool=journey.kit.has("boots") and motion.step_window>0. and dash<=0.
 			if dash_cool <= 0 or second:
@@ -1042,6 +1061,7 @@ func _physics_process(dt: float) -> void:
 	if panel=="down":motion.update(self,dt)
 	if panel != "":
 		if panel!="chat" or blocking.step_to==Vector3.INF:hero.moving = false
+		if panel=="window" and gigs.sky.active:gigs.sky.advance(self,dt)
 		if panel=="tuner":salvage.tick(self,dt)
 		if panel=="ignition":site.mechanism.tick(self,dt)
 		if panel=="tidelens":lens.update(self,dt)

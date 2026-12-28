@@ -2,6 +2,7 @@ extends RefCounted
 const Jobs=preload("res://core/jobs.gd")
 const Fleet=preload("res://ui/fleet.gd")
 const SIGHT:=Rect2(178,179,1084,356)
+const REPLAY:=Rect2(868,550,380,73)
 const SWITCH:=Rect2(960,106,298,58)
 const ROW:=Rect2(202,265,387,62)
 
@@ -106,13 +107,26 @@ static func stars(h,g)->void:
 	for i in sky.STARS.size():
 		var p:Vector2=sky.STARS[i]
 		var c:=Color(sky.COLORS[i])
-		if i==sky.cursor:
+		if sky.flashing()==i:
+			h.Trim.star(h,p,h.GOLD,7)
+			h.Trim.star(h,p,h.PEARL,4)
+			continue
+		if i==sky.cursor and (sky.pattern.is_empty() or sky.elapsed>=sky.BEAT*4.):
 			h.Trim.star(h,p+Vector2(0,-42),h.GOLD,1)
 			h._txt(p+Vector2(0,54),"对焦",17,h.GOLD,true)
 		h.Trim.star(h,p,Color(c,.83+.17*sin(h.t*3.+i)),3)
 		if sky.PAIRS[i]:h.Trim.star(h,p+Vector2(26,-11),Color(c,.71+.29*sin(h.t*3.+i-1.)),2)
 		var j:int=sky.TARGETS.find(i)
 		if j>=0 and j<n:h._txt(p+Vector2(0,76),sky.NAMES[j],17,h.ICE,true)
-	h._txt(Vector2(720,510),"收起望远镜后按 R，查看图纸「双星铳」" if n==3 else sky.CLUES[n],21,h.GOLD,true)
+	if n==3:
+		var challenge:bool=not sky.pattern.is_empty()
+		h._txt(Vector2(720,510),"引航灯    /    %d 颗已点亮"%sky.matched if challenge else "已解锁双星铳    /    收起望远镜后按 R 改装",21,h.GOLD,true)
+		h.Trim.focus(h,REPLAY,h.GOLD)
+		var label:="重放灯序" if challenge else ("再接一轮" if g.journey.log.done("star_chime") else "接引航灯    /    回声晶 × 2")
+		h._txt(REPLAY.get_center()+Vector2(0,7),"R    "+label,20,h.GOLD,true)
+		h._txt(Vector2(205,595),sky.message if sky.message!="" else "看星光的次序，试试能不能接上引航员的暗号。",18,h.PEARL)
+		h._txt(Vector2(720,678),"←  →    选星      E    确认      F    近轨      Esc    收起望远镜",19,h.ICE,true)
+		return
+	h._txt(Vector2(720,510),sky.CLUES[n],21,h.GOLD,true)
 	h._txt(Vector2(720,596),sky.message if sky.message!="" else "按 E 辨认星光。对准记过的星，就能重读那一页。",20,h.PEARL,true)
 	h._txt(Vector2(720,678),"←  →    选择星点      E    辨认      F    近轨      Esc    收起望远镜",19,h.ICE,true)

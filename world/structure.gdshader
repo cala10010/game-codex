@@ -9,7 +9,7 @@ void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
  // Slice the near window frame away as the camera climbs through it.
  if(orbital && wp.z>-4.87 && wp.z<-.9 && wp.y>1.54){
-  if(wp.y>canopy_limit(CAMERA_POSITION_WORLD))discard;
+  if(wp.y>canopy_limit(CAMERA_POSITION_WORLD,INV_VIEW_MATRIX[2].z))discard;
  }
  vec3 base=COLOR.rgb;
  vec2 edge=min(UV,1.-UV)*UV2;

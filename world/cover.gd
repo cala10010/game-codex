@@ -23,13 +23,13 @@ func update(g,dt:float,immediate:bool)->void:
 	var eye:Vector3=g.hero.global_position
 	var plan:bool=g.panel=="plan"
 	if plan and g.journey.zone=="wild":eye=g.at(g.journey.wilderness.location(g.builder.cell))
+	var view:Basis=g.camera.basis.transposed()
 	for info in tracked:
 		if not is_instance_valid(info[0]):continue
 		var sprite:Sprite3D=info[0]
 		var d:Vector3=sprite.global_position-eye
-		var dy:float=d.z*Scale.ALTITUDE-d.y*Scale.VERTICAL
-		var depth:float=d.y*Scale.ALTITUDE+d.z*Scale.VERTICAL
-		var canopy:bool=absf(d.x)<info[1]*.5+.39 and dy> -1.33 and dy<info[2]+.06 and depth>.008
+		var projected:=view*d
+		var canopy:bool=absf(projected.x)<info[1]*.5+.42 and projected.y<1.48 and projected.y> -info[2]-.12 and projected.z>.008
 		if not canopy and sprite not in alpha:continue
 		var value:=move_toward(float(alpha.get(sprite,1.)),.10 if canopy else 1.,step)
 		if value>=1.:
