@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled;
 #include "res://world/rain.gdshaderinc"
 #include "res://world/lamplight.gdshaderinc"
 uniform int area;
+uniform float wake=0.;
 uniform sampler2D shore:source_color,filter_linear_mipmap,repeat_disable;
 uniform float sun = 1.;
 uniform float drizzle = 0.;
@@ -120,6 +121,8 @@ void fragment(){
 		c+=vec3(.042,.062,.08)*(1.-sun)+vec3(.02,.048,.022);
 		// Runoff only collects in low patches. Let the two bridge lights break
 		// across their own pools instead of adding a full-screen gloss.
+		float landing=abs(abs(p.x+.44)-2.78);
+		c*=1.-.34*(1.-smoothstep(.1,.66,landing))*(1.-smoothstep(1.26,1.64,abs(p.y-15.61)));
 		float puddles=drizzle*smoothstep(.46,.77,forest*.82+rock*.18);
 		float shimmer=value(p*vec2(1.19,9.1)+vec2(.08*TIME,.21*TIME));
 		vec2 from_lamp=vec2(abs(abs(p.x+.44)-2.58),p.y-14.21);
@@ -128,6 +131,12 @@ void fragment(){
 		c=mix(c,c*vec3(.61,.73,.88)+vec3(.069,.124,.15)*shimmer,puddles);
 		c+=vec3(1.,.67,.25)*glimmer*smoothstep(.45,.83,shimmer)*(.1+.39*drizzle);
 	} else if(area==2 && p.y>9.1 && abs(p.x)<2.) {
+		// Ripples spread from the downstream piles as someone crosses.
+		float current=value(p*vec2(4.,9.)+vec2(0.,-TIME*.93));
+		float radius=length((p-vec2(-.44,17.08))*vec2(.83,1.));
+		float crest=fract(radius*2.6-TIME*1.31+.37*current);
+		c+=vec3(.12,.3,.28)*wake*current*smoothstep(.79,.98,crest)*(1.-smoothstep(.23,1.57,radius));
+		c*=.54+.46*smoothstep(1.3,1.97,abs(p.y-15.61));
 		float shiver=value(p*vec2(3.,11.)+vec2(.14*TIME,.33*TIME));
 		float ripples=smoothstep(.51,.83,shiver)*(1.-smoothstep(.15,1.05,abs(p.x+.44+.24*(shiver-.5))));
 		c+=vec3(.42,.23,.065)*ripples*exp(-abs(p.y-17.21)*.54);

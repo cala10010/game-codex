@@ -15,7 +15,7 @@ const SHORE := Rect2(-18.42,LANDING,36.84,FRONT-LANDING)
 const FIRE := Vector2(-4.75,14.74)
 const HUT := Vector2(-7.29,13.86)
 const CISTERN := Vector2(10.27,14.65)
-const SHOAL := 2.28
+const SHOAL := 2.74
 const SPAN := 1.32
 const CHANNEL := 1.49
 
@@ -28,12 +28,15 @@ static func stream(z:float)->float:
 	return .43+sin(z*.68)*.93
 
 
+static func on_board(x:float,z:float)->bool:
+	return absf(z-15.61)<SPAN and absf(x-stream(15.61))<SHOAL
+
+
 static func height(x:float,z:float)->float:
 	if z<LANDING:
 		return LEVEL*clampi(roundi((z-JOIN)/RUN),0,COUNT)/COUNT
-	var bank:=absf(x-stream(15.61))
-	if absf(z-15.61)<SPAN and bank<SHOAL:
-		return LEVEL+.039
+	if on_board(x,z):
+		return LEVEL+.036
 	return LEVEL
 
 
@@ -52,21 +55,30 @@ static func build(h,q)->void:
 		for j in range(COUNT+1):
 			var z:=JOIN+j*RUN
 			var y:=height(sx,z)
-			h.box(sx,y-.35,z,2.*HALF+.24,.355,RUN,Color("71503a"))
+			h.box(sx,y-.35,z,2.*HALF+.24,.35,RUN,Color("453126"))
+			# Each tread has a dark riser and a worn wooden lip.
+			h.box(sx,y-.055,z,2.*HALF,.057,RUN+.014,Color("755235"))
+			h.box(sx,y-.044,z+RUN*.5,2.*HALF,.05,.052,Color("ac8055"))
 			for sign_x in [-1.,1.]:
 				var x:float=sx+sign_x*(HALF+.075)
 				h.box(x,y-.45,z,.12,.59,RUN,h.STEEL)
-				if j%5==0:
+				if j%2==0 or j==5:
 					h.box(x,y,z,.12,.74,.16,h.DARK)
-					h._light(x,y+.72,z,h.GOLD,.47)
+					h.box(x,y+.54,z,.16,.107,.19,h.BRASS)
+					if j%5==0:h._light(x,y+.72,z,h.GOLD,.47)
 				if j<COUNT:
 					var p:=Vector3(x,y+.63,z)
 					var end:=p+Vector3(0.,LEVEL/COUNT,RUN)
-					h._face(p,end,end+Vector3.UP*.056,p+Vector3.UP*.056,h.BRASS)
+					var w:=Vector3.RIGHT*.053
+					var top:=Vector3.UP*.085
+					h._face(p-w,end-w,end+w,p+w,h.DARK)
+					h._face(p-w+top,end-w+top,end+w+top,p+w+top,h.BRASS)
+					for offset in [-w,w]:
+						h._face(p+offset,end+offset,end+offset+top,p+offset+top,h.STEEL)
 		for x in [1.65,6.34,13.69,18.37]:
 			Props.make(h,"pier",side*x,-2.83,7.46,2.76,Color("678a86"))
 			Props.place(h,"reed",Vector3(side*(x+.54),LEVEL,10.51),1.42,Color("92ad75"),0.)
-		for x in [2.9,4.4,7.6,12.,15.25,16.75]:
+		for x in [2.9,4.4,7.01,13.04,15.25,16.75]:
 			var pt:=Vector3(side*x,-1.98,9.41+.41*sin(x))
 			Props.place(h,"cliff",pt,3.61,Color("879d8e"),0.)
 		for j in range(4):
@@ -91,8 +103,21 @@ static func build(h,q)->void:
 	# The board is a horizontal surface. The far handrail can be seen behind
 	# the player's legs, the near edge is physically below the walking surface.
 	var x0:=stream(15.61)
-	var board:=Props.plank(h,"footboard",Vector3(x0,LEVEL+.036,15.61),Vector2(5.48,2.68),Color("d5bba6"))
-	board.material_override.set_shader_parameter("tile",4.)
+	# Stone footings with timber end beams anchor both ends in the path.
+	for side in [-1.,1.]:
+		var end:float=x0+side*SHOAL
+		for i in 4:
+			var z:=14.605+i*.67
+			h.box(end+side*.13,LEVEL-.1,z,.43,.123,.658,Color("49493f") if i%2 else Color("555143"))
+		h.box(end,LEVEL-.15,15.61,.143,.2,2.74,Color("553420"))
+		for z in [14.36,16.86]:
+			h.box(end,LEVEL+.045,z,.17,.028,.21,h.STEEL)
+			h.box(end,LEVEL+.073,z,.063,.024,.062,h.BRASS)
+		Props.shade(h,Vector3(end,LEVEL,15.61),1.45,3.74)
+		Props.place(h,"reed",Vector3(end+side*.18,LEVEL-.08,14.02),.78,Color("92ac79"),0.)
+	var board:=Props.plank(h,"footboard",Vector3(x0,LEVEL+.036,15.61),Vector2(2.*SHOAL,2.*SPAN),Color("b5aa99"))
+	board.material_override.set_shader_parameter("tile",5.)
+	board.material_override.set_shader_parameter("boardwalk",true)
 	var back:=Props.place(h,"footrail",Vector3(x0,LEVEL+.062,14.27),5.52,Color("dbdcca"),0.)
 	back.remove_from_group("foreground")
 	back.scale.y=1.48
@@ -148,6 +173,7 @@ static func build(h,q)->void:
 	flower(h,0)
 	# Keep the far corners covered all the way to the 16:9 camera limits.
 	Grove.plane(h,Vector3(0.,LEVEL-.27,20.54),Vector2(43.,30.56),2)
+	h.set_meta("brook",h.surfaces.back())
 
 
 static func bank(h,left:bool)->void:

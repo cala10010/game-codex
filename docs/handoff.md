@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.12 芦湾过桥**。main 接续 198371d。西街压条、泵站两侧甲板开口和木阶、芦湾桥面校正及岸边石座。过桥脚步触发水纹。详见[木阶](screens/147-steps.png)和[小桥](screens/147-bridge.png)。未改存档。Godot 4.6 导入，check 83、night 62（含双向移动）、water 379、sightlines 66、routes 622 全通过，复拍七处。Linux 导出首航 4765 ticks 完成。Windows 仅校验 PE，未测实体音响与个人存档。
+
 - **0.3.11 屋檐下**。main 接续 3a43f19。三处街区用 39° 俯角，水平轴固定。面摊、芦湾小屋和礼拜堂入口按原图分段起伏，其他门面仍有平面部分。见[街景](screens/146-street.png)与[小屋](screens/146-hut.png)。未动脸部、任务与存档格式。Godot 4.6 导入、check 83、sightlines 66、skywalk 28、chapel 15、orbit 44 全通过。本轮另通过 controls 145、signs 1742、night 55、routes 622。复核 10 张实机图，Linux 导出首航 4765 ticks 完成。Windows 仅验 PE，个人旧档和实体音频未测。
 
 - **0.3.10 正面街景**。main 接续 4d5453d。撤销水平偏转，保留俯视与人物尺寸。world/building.gd 按占地构建墙和坡屋顶，部分建筑仍为贴片。F6 调整远景宽度。Godot 4.6 导入并通过 check 83、sightlines 49、skywalk 28、chapel 15、controls 145、signs 1759、night 55、routes 622。检查泊位、泵站、芦湾、滴水镇实机画面。Linux 导出后首航 4765 帧通过，Windows 仅校验导出格式，未测实体音频与个人存档。见[街景](screens/145-street.png)。

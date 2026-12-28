@@ -347,7 +347,14 @@ func _pump(lamp: String) -> void:
 		lamp_at(side*8.45,2.12,-8.,3.4,GOLD)
 	lamp_at(10.28 if lamp=="roof" else 7.78,1.55,-2.66 if lamp=="roof" else .57,3.4,GOLD if lamp!="bridge" else TEAL)
 	for s in [-1., 1.]:
-		deck(s * 13.5, 0, 1., 13., 11.4)
+		# Cut a notch through the slab at each stair head. The side strips
+		# continue to support the railing without covering the first steps.
+		var lip:=Strand.JOIN-Strand.RUN*.5
+		deck(s*13.5,0,(lip-4.7)*.5,13.,lip+4.7)
+		var inner:float=Strand.STAIRS[1]-Strand.HALF-.12
+		var outer:float=Strand.STAIRS[1]+Strand.HALF+.12
+		deck(s*(7.+inner)*.5,0,(lip+6.7)*.5,inner-7.,6.7-lip)
+		deck(s*(20.+outer)*.5,0,(lip+6.7)*.5,20.-outer,6.7-lip)
 		railing(-19. if s<0. else 10.37, 0, -4.4, 4, BRASS)
 	deck(0, 0, -2.77, 14., 3.86)
 	deck(0, 0, 4.56, 14., 4.28)

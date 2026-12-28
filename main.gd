@@ -30,6 +30,7 @@ var fieldcraft:=preload("res://actors/fieldcraft.gd").new()
 var workbench:=preload("res://core/workbench.gd").new()
 var motion:=preload("res://actors/technique.gd").new()
 var footfall:=0.
+var bridge_wake:=0.
 const Encore=preload("res://core/encore.gd")
 const Yard=preload("res://world/outpost.gd")
 var cover:=preload("res://world/cover.gd").new()
@@ -972,6 +973,9 @@ func environment(dt:float)->void:
 	var light:float=f.sunlight() if outdoors else 1.
 	var rain:float=[.58,1.,0.,.28][f.weather()] if outdoors else 0.
 	orbit.update(journey)
+	if journey.zone=="pump" and site.has_meta("brook"):
+		bridge_wake=move_toward(bridge_wake,0.,dt*.65)
+		site.get_meta("brook").set_shader_parameter("wake",bridge_wake)
 	site.environment_sky(light,rain,fmod(f.seconds,4096.))
 	var lens:ShaderMaterial=$Lens/Focus.material
 	lens.set_shader_parameter("night",1.-light)
@@ -1116,6 +1120,8 @@ func _physics_process(dt: float) -> void:
 	if footfall>=.55 and dash<=0.:
 		footfall=0.
 		ecology.tracks.tread(self,hero.position-prev)
+		if journey.zone=="pump" and Site.Strand.on_board(hero.position.x,hero.position.z):
+			bridge_wake=1.
 		if is_instance_valid(audio):audio.tread(journey.zone, hero.position)
 	motion.update(self,dt)
 	encounters.update(self,dt)

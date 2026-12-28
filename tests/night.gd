@@ -42,6 +42,21 @@ func run()->void:
 	var q=g.journey
 	q.accept()
 	g._visit("pump")
+	var start:Vector3=g.hero.position
+	for x in g.Site.Strand.STAIRS:
+		g.hero.position=g.at(Vector2(x,5.62))
+		g._move(Vector3.BACK*4.73)
+		check(absf(g.hero.position.z-10.35)<.01 and is_equal_approx(g.hero.position.y-.022,g.Site.Strand.LEVEL),"descend")
+		g._move(Vector3.FORWARD*4.73)
+		check(absf(g.hero.position.z-5.62)<.01 and is_zero_approx(g.hero.position.y-.022),"return")
+	g.hero.position=g.at(Vector2(-3.6,15.61))
+	g._move(Vector3.RIGHT*3.16)
+	check(absf(g.hero.position.x+.44)<.01 and is_equal_approx(g.hero.position.y-.022,g.Site.Strand.LEVEL+.036),"on deck")
+	g._move(Vector3.RIGHT*3.)
+	check(absf(g.hero.position.x-2.56)<.01 and is_equal_approx(g.hero.position.y-.022,g.Site.Strand.LEVEL),"cross")
+	g._move(Vector3.LEFT*6.16)
+	check(absf(g.hero.position.x+3.6)<.01,"west bank")
+	g.hero.position=start
 	var s=q.shift
 	var f=q.field
 	var v2:Dictionary=q.facts()

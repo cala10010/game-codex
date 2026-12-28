@@ -208,12 +208,20 @@ void fragment(){
   // Timber gives way to worn metal through a recessed service strip.
   float seam=abs(p.x+14.);
   if(p.y>=-4.48){
-   float scuff=smoothstep(.19,.42,luma(metal));
-   float width=.57+.23*scuff;
-   float join=1.-smoothstep(.10,width,seam);
-   color=mix(color,metal*vec3(.43,.45,.52)+vec3(.017,.019,.033),join);
-   float kick=streak(t-vec2(-14.3,.7),vec2(1.93,3.67));
-   color+=kick*vec3(.135,.069,.03)*(.53+rough);
+   // Reuse the apron's iron-bound plank edge, including its bolt heads.
+   // The groove hides the material cut and interrupts the reflected light.
+   if(seam<.235){
+    vec2 trim=vec2(455.+seam*113.,305.+mod(p.y+4.48,1.96)*57.);
+    vec3 binding=textureLod(apron,trim/vec2(textureSize(apron,0)),.55).rgb;
+    color=binding*vec3(.82,.79,.76)+vec3(.018,.018,.027);
+    pool*=.19;
+    finish=.93;
+   }else{
+    float rim=smoothstep(.22,.58,seam);
+    color*=.61+.39*rim;
+    pool*=.45+.55*rim;
+   }
+   color+=streak(t-vec2(-14.3,.7),vec2(1.93,3.67))*vec3(.043,.022,.012);
    color*=1.-.37*streak(t-vec2(-6.73,4.37),vec2(1.42,.47));
    color*=1.-.48*streak(t-vec2(-3.34,-3.06),vec2(1.27,.89));
    color*=1.-.29*streak(t-vec2(-4.2,.19),vec2(.87,.56));

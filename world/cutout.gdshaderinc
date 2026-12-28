@@ -1,6 +1,7 @@
 uniform sampler2D page : source_color, filter_linear_mipmap;
 uniform sampler2D relief_map : filter_linear, repeat_disable;
 uniform bool relief_enabled=false;
+uniform bool boardwalk=false;
 uniform float tile = 1.;
 uniform bool clean_alpha = false;
 uniform bool span_clip = false;
@@ -24,6 +25,12 @@ void fragment() {
 	vec2 dims = vec2(textureSize(page, 0));
 	vec2 uv = UV * dims;
 	vec2 local = (uv - anchor) / max(vec2(1.), extent);
+	// Undo the painted vanishing point before projecting the deck in 3D.
+	if(boardwalk){
+		float half_span=mix(783.,842.,local.y);
+		uv.x=886.+(local.x*2.-1.)*half_span;
+		uv.y=246.+local.y*139.;
+	}
 	// Vegetation only sways at the tips. Keep the roots fixed.
 	if (animate > 0.) {
 		uv.x += extent.x * animate * pow(clamp(1. - local.y, 0., 1.), 2.)
@@ -35,6 +42,7 @@ void fragment() {
 	float lod = max(0., log2(tile) + .04);
 	vec2 pad=min(vec2(tile*.65),extent*.48);
 	vec2 coord = clamp((floor(uv/tile)+.5)*tile,anchor+pad,anchor+extent-pad)/dims;
+	if(boardwalk)coord=(floor(uv/tile)+.5)*tile/dims;
 	vec4 texel = textureLod(page, coord, lod);
 	vec3 c = texel.rgb;
 	if (clean_alpha) {
@@ -47,6 +55,10 @@ void fragment() {
 	}
 	ALBEDO = round(c*42.) / 42. * COLOR.rgb;
 
+if(boardwalk){
+		float rim=min(local.y,1.-local.y);
+		ALBEDO*=.73+.27*smoothstep(0.,.13,rim);
+	}
 #ifdef FADE_SPRITE
 	// Cut a soft capsule no larger than the walk sprite. A distant
 	// survey camera still sees solid architecture on its own pass.

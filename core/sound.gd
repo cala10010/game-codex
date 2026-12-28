@@ -117,7 +117,7 @@ func tread(zone: String, at: Vector3) -> void:
 	if silent: return
 	var wet := zone == "pump" and at.z > 2.68 and at.z<6. and absf(at.x)<7.4
 	var dirt := zone in ["bank","forest","ridge","wild"] or (zone=="pump" and (at.z < -8. or at.z>10.))
-	var wood := (zone=="port" and at.x < -13.) or (zone=="pump" and (at.y > .06 or (at.z>6. and at.z<10.) or (absf(at.z-15.61)<1.31 and absf(at.x+.43)<2.68)))
+	var wood := (zone=="port" and at.x < -14.) or (zone=="pump" and (at.y > .06 or (at.z>6. and at.z<10.) or preload("res://world/strand.gd").on_board(at.x,at.z)))
 	var sound := "wade" if wet else ("plank" if wood else ("step" if dirt else "heel"))
 	step += 1
 	foley(sound, .96 if step % 2 else 1.045, -16. if wet else -18.)
