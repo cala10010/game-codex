@@ -29,6 +29,8 @@ git log -3 --oneline
 
 ## 当前交接点
 
+- **0.3.11 屋檐下**。main 接续 3a43f19。三处街区用 39° 俯角，水平轴固定。面摊、芦湾小屋和礼拜堂入口按原图分段起伏，其他门面仍有平面部分。见[街景](screens/146-street.png)与[小屋](screens/146-hut.png)。未动脸部、任务与存档格式。Godot 4.6 导入、check 83、sightlines 66、skywalk 28、chapel 15、orbit 44 全通过。本轮另通过 controls 145、signs 1742、night 55、routes 622。复核 10 张实机图，Linux 导出首航 4765 ticks 完成。Windows 仅验 PE，个人旧档和实体音频未测。
+
 - **0.3.10 正面街景**。main 接续 4d5453d。撤销水平偏转，保留俯视与人物尺寸。world/building.gd 按占地构建墙和坡屋顶，部分建筑仍为贴片。F6 调整远景宽度。Godot 4.6 导入并通过 check 83、sightlines 49、skywalk 28、chapel 15、controls 145、signs 1759、night 55、routes 622。检查泊位、泵站、芦湾、滴水镇实机画面。Linux 导出后首航 4765 帧通过，Windows 仅校验导出格式，未测实体音频与个人存档。见[街景](screens/145-street.png)。
 
 - **0.3.9 归航礼拜堂**。main 接续 2c51027。面摊、飞船和门廊等使用烘焙的细节法线，门廊有立体门柱。西梯东侧蓝门 E 进礼拜堂，点灯、读信、休息，Esc 返回。新增 chapel_lit 和 chapel_reply 可选记忆。Godot 4.6 导入及 check 83、chapel 15、storage 112、controls 145、sightlines 39、skywalk 28、routes 622、signs 1764、orbit 44 全通过。确认法线开关、三个时段、内景与出入实机。Linux 导出首航 4765 帧通过。Windows 只验 PE，实体音频与个人旧档未测。室内为独立布景，读档仍从区域入口开始。见[入口](screens/144-entry.png)和[晨光](screens/144-morning.png)。

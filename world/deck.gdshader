@@ -10,6 +10,16 @@ uniform float sun = 1.;
 uniform float drizzle = 1.;
 
 varying vec3 world_pos;
+// Contact at the sill stays put while the eave shadow sweeps across the deck.
+float shelter_shadow(vec2 relative, float width, float reach){
+ float z=max(relative.y,0.);
+ float side=abs(relative.x-z*quay_orbit.y);
+ float penumbra=.085+.18*z;
+ float edge=1.-smoothstep(width-penumbra,width+penumbra,side);
+ float shade=.38*(1.-smoothstep(.0,.42,z));
+ shade+=.29*quay_orbit.x*(1.-smoothstep(.64*reach,reach,z));
+ return edge*shade*smoothstep(-.56,-.13,relative.y);
+}
 float hash21(vec2 p){
  vec3 r=fract(p.xyx*vec3(.1031,.1030,.0973));
  r+=dot(r,r.yzx+33.33);
@@ -215,6 +225,8 @@ void fragment(){
    color+=vec3(.31,.143,.034)*streak(t-vec2(10.,-10.3),vec2(1.59,2.37))*(.4+rough);
    color*=1.-.53*streak(p-vec2(.7,-15.),vec2(1.41,.74));
   }
+  color*=1.-shelter_shadow(p-vec2(-6.76,.72),1.5,1.82);
+  color*=1.-shelter_shadow(p-vec2(-11.54,-3.12),1.47,1.35);
   float noon=quay_orbit.x;
   vec3 cool=mix(vec3(.64,.73,.88),vec3(.99,1.01,1.07),noon);
   // Hold the amber pools around the lunch counter through the night.

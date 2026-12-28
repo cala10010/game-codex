@@ -32,6 +32,8 @@ func inspect_mask(x:float,z:float)->void:
 func check_building(id:String)->void:
 	var face:Sprite3D=g.site.landmarks[id]
 	var shell:MeshInstance3D=face.get_meta("shell")
+	var skin:MeshInstance3D=face.get_meta("skin")
+	expect(skin.get_aabb().size.z>.18 and face.layers==0,id+" facade depth")
 	var bounds:=shell.get_aabb()
 	expect(bounds.size.z>1. and bounds.size.y>1. and bounds.size.x>2.,id+" has volume")
 	expect(is_zero_approx(face.rotation.x),id+" vertical")
@@ -43,6 +45,7 @@ func check_building(id:String)->void:
 		var b:Vector2=g.camera.unproject_position(p+Vector3.RIGHT)
 		var c:Vector2=g.camera.unproject_position(p+Vector3.BACK)
 		expect(absf(a.y-b.y)<.01 and absf(a.x-c.x)<.01 and c.y>a.y,id+" aligned")
+		expect(absf((c.y-a.y)/(b.x-a.x)-sin(deg_to_rad(g.Scale.DECK_PITCH)))<.003,id+" pitch")
 
 func run()->void:
 	g=preload("res://main.tscn").instantiate()
@@ -52,6 +55,7 @@ func run()->void:
 	for pos in [Vector2(-11.8,.18),Vector2(-12.95,.8),Vector2(-3.3,-3.22),Vector2(12.92,.8),Vector2(10.48,.66)]:
 		expect(not g.site.can_stand(g.at(pos)),"solid pallet "+str(pos))
 	check_building("chapel")
+	check_building("ramen")
 	stand(-14.,.87)
 	stand(-11.61,-.54)
 	inspect_mask(-11.8,.4)

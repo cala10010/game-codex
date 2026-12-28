@@ -112,7 +112,7 @@ func tick(g,dt:float)->void:
 		if stride>.55:
 			stride=0.
 			g.audio.tread("port",walker.position)
-	g.camera.rotation.y=0.
+	g.camera.rotation=Vector3(deg_to_rad(-g.Scale.PITCH),0.,0.)
 	g.camera.size=8.32
 	g.camera.position=BASE+Vector3(walker.position.x*.09,1.38,-1.14+walker.position.z*.39)+g.camera.basis.z*30.
 

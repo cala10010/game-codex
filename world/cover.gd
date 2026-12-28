@@ -13,6 +13,7 @@ func rebuild(g)->void:
 		if not g.site.is_ancestor_of(sprite):continue
 		var whole:ShaderMaterial=sprite.get_meta("solid",sprite.material_override)
 		sprite.material_override=whole
+		if sprite.has_meta("skin"):sprite.get_meta("skin").material_override=whole
 		sprite.set_meta("solid",whole)
 		var w:float=sprite.pixel_size*sprite.region_rect.size.x*absf(sprite.scale.x)
 		var height:float=absf(sprite.scale.y)*sprite.pixel_size*(sprite.offset.y+.5*sprite.region_rect.size.y)
@@ -55,3 +56,4 @@ func update(g,dt:float,immediate:bool)->void:
 			faded.set_shader_parameter("anchor_feet",eye)
 			faded.set_shader_parameter("plan_view",plan)
 			sprite.material_override=faded
+		if sprite.has_meta("skin"):sprite.get_meta("skin").material_override=sprite.material_override

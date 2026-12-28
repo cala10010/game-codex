@@ -274,6 +274,7 @@ func _port(lamp: String) -> void:
 	cable(-4.2, 2.6, 5.48, 4.47, -3.74, 1.38, DARK, .028)
 	Props.make(self, "cargo", -11.8, .0, .4, 2.35, Color("8092a4"))
 	var cafe:=billboard(-6.76, .72, Rect2(5, 34, 726, 928),Scale.CAFE_WIDTH,26)
+	landmarks["ramen"]=cafe
 	preload("res://world/building.gd").build(self,cafe,"ramen",3.23)
 	billboard(6.71,.84,Rect2(737,189,782,681),Scale.SHIP_BEAM,22)
 	for p in [[-7.92,1.99],[-5.62,1.99],[-6.75,3.3]]:

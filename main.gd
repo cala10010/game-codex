@@ -219,7 +219,15 @@ func refresh_forage()->void:
 
 func _camera(dt: float, snap: bool = false) -> void:
 	# The deck axes stay aligned with the screen in every zoom mode.
-	camera.rotation.y=0.
+	var pitch:=Scale.DECK_PITCH if journey.zone in ["port","pump","haven"] else Scale.PITCH
+	camera.rotation=Vector3(deg_to_rad(-pitch),0.,0.)
+	for actor in cast.values():
+		if is_instance_valid(actor) and not is_equal_approx(actor.sprite.rotation.x,camera.rotation.x):
+			actor.sprite.rotation.x=camera.rotation.x
+			if actor==hero:
+				hero.light.blade.rotation.x=camera.rotation.x
+				hero.light.blade.position=-camera.basis.z*.022
+				for ghost in hero.light.after:ghost.rotation.x=camera.rotation.x
 	cover.update(self,dt,snap)
 	var p := hero.position
 	var span: Vector2 = Atlas.EDGES[journey.zone]

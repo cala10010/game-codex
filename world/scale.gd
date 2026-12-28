@@ -2,6 +2,7 @@ extends RefCounted
 ## 1 metre = 1 world unit. Only billboards need the vertical projection factor.
 ## Horizontal geometry and floor plans keep real dimensions in XZ.
 const PITCH := 32.
+const DECK_PITCH := 39.
 const VERTICAL := .8480481  # cos(32°)
 const ALTITUDE := .5299193  # sin(32°)
 const PX_PER_M := 70.

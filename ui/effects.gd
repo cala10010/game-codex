@@ -168,7 +168,7 @@ static func activity(h,g)->void:
 static func ellipse(h,where:Vector2,r:float,c:Color,w:=2.)->void:
 	var pts:=PackedVector2Array()
 	for i in range(57):
-		pts.append(where+Vector2.from_angle(TAU*i/56.)*Vector2(r,.53*r))
+		pts.append(where+Vector2.from_angle(TAU*i/56.)*Vector2(r,absf(h.game.camera.basis.z.y)*r))
 	h.draw_polyline(pts,c,w,true)
 
 static func encounters(h,g)->void:
@@ -181,7 +181,7 @@ static func encounters(h,g)->void:
 		ellipse(h,center,radius,Color(h.ICE,a),3.)
 		ellipse(h,center,radius*.84,Color(h.PEARL,a*.65),1.5)
 		for j in range(21):
-			var v:=Vector2.from_angle(j*TAU/21.+.42-battle.surge)*Vector2(radius,radius*.53)
+			var v:=Vector2.from_angle(j*TAU/21.+.42-battle.surge)*Vector2(radius,radius*absf(g.camera.basis.z.y))
 			h._diamond(center+v,2.+3.*a,Color(h.GOLD if j%3==0 else h.ICE,a))
 	if battle.drone_mark>0. and is_instance_valid(g.drone):
 		h.Trim.star(h,h._pos(g.drone.position+Vector3.UP*1.9),Color("babaff"),2)
@@ -210,7 +210,7 @@ static func encounters(h,g)->void:
 				ellipse(h,p,r*phase,Color(ORANGE,.72),5.)
 				if ring:
 					for j in range(12):
-						var v:=Vector2.from_angle(TAU*j/12.)*Vector2(r,r*.53)
+						var v:=Vector2.from_angle(TAU*j/12.)*Vector2(r,r*absf(g.camera.basis.z.y))
 						h.draw_line(p+v*.98,p+v*1.22,ORANGE,2.)
 				if not g.cinematic:h._txt(p+Vector2(0,32),"环射" if ring else "离开潮圈",17,ORANGE,true)
 			elif mon.attack==3:
