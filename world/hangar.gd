@@ -47,6 +47,7 @@ var rng := RandomNumberGenerator.new()
 var mesh := SurfaceTool.new()
 var wet := false
 var raised := false
+var mobile:=preload("res://world/mobile.gd").new()
 var mechanism := preload("res://world/machinery.gd").new()
 var supports: Array[Rect2] = []
 
@@ -78,6 +79,7 @@ func build(location: String, q) -> void:
 		_port(lamp)
 		West.build(self,q.log.done("show"))
 		Quay.concourse(self,q)
+		mobile.build(self,q)
 	else:
 		District.build(self, q)
 	var lenses=preload("res://core/tidelens.gd")

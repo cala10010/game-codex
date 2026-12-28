@@ -67,6 +67,10 @@ func update(g,dt:float)->void:
 				offer(g,"radio",[["aya","乔音？听得见吗？"]])
 			if queue.is_empty() and not q.log.done("show"):
 				offer(g,"curtain",[["lizi","我数到三，你再拉。"],["baili","你上次只数到二。"]])
+			if queue.is_empty() and q.boat==3 and q.rocket==3:
+				offer(g,"race",[["lin","它又要追上了！"],["tang","那你倒是松手啊。"]])
+			if queue.is_empty() and q.boat==3:
+				offer(g,"stairs",[["lin","这个七是反着的。"],["su","绕到帆的另一面去。"]])
 			if queue.is_empty() and q.rocket==3:
 				offer(g,"carrot",[["tang","兔子也要系安全带的。"]])
 		elif q.zone=="haven":

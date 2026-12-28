@@ -112,6 +112,12 @@ static func upper_walk(h, q) -> void:
 	piece(h,"flowers",1.83,-15.03,1.34)
 	h.landmarks["quay_scope"]=piece(h,"telescope",-3.52,-14.17,2.63,Color("d1e6f2"))
 	h.landmarks["star_model"]=piece(h,"orrery",3.54,-12.07,1.9,Color("ffe2bc"))
+	# A low planter and two service fittings break up the exposed deck edge.
+	for z in [-15.85,-10.03]:
+		piece(h,"flowers",4.68,z,.95,Color("8faaa4"))
+		h.glow(4.75,LEVEL+.31,z,1.27,h.GOLD,.24)
+	for z in [-14.68,-9.32]:
+		h.bollard(4.84,LEVEL,z,h.TEAL)
 	piece(h,"flowers",-4.89,-8.96,1.23)
 	h.supports.append_array([Rect2(-4.51,-15.18,2.05,1.04),Rect2(-.33,-15.56,2.6,.61),
 		Rect2(2.95,-12.74,1.32,.78)])

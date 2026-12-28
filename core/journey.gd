@@ -122,7 +122,7 @@ func objective() -> String:
 		if stage == Stage.HIRED:
 			return "去东岸旧渡船，打开应急箱"
 		if stage == Stage.SALVAGED:
-			return "选一处装灯    /    桥头或高台"
+			return "灯芯只有一枚，修绞盘或点雾灯"
 		return "回到西侧的迟星号" if stage==3 else "北栈道往萤川林，东侧往滴水镇"
 	match stage:
 		Stage.PORT:
@@ -132,7 +132,7 @@ func objective() -> String:
 		Stage.SALVAGED:
 			return "搭乘迟星号，返回弥雨星装灯"
 		Stage.LIT:
-			return "告诉绫你在泵站的发现"
+			return "把旧渡船的核心拿给绫"
 		_:
 			return Encore.chapter(self) if log.done("report") else log.next_step()
 

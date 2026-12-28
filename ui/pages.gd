@@ -86,7 +86,9 @@ static func logbook(h,g)->void:
 	h.draw_line(Vector2(567,188),Vector2(567,663),LINE,1.)
 	h._txt(Vector2(617,221),"航行记录     /     %02d"%(m.index+1),16,h.ICE)
 	var art:=["wick","logbook","tool_cart","hull","bloom","orrery","radio","case","thermos","telescope","rescue","cat","beacon","radio","rescue","lever","ramen","otter","oracle","stove","hoist","cargo","logbook","rescue","lunch","villa","gate","logbook","camera"]
-	if m.index<art.size():h.objects.icon(art[m.index],Vector2(1193,244),Vector2(126,107))
+	var quest:String=g.tracker.IDS[m.index]
+	if quest in ["paper","rabbit"]:keepsake(h,g,quest)
+	elif m.index<art.size():h.objects.icon(art[m.index],Vector2(1193,244),Vector2(126,107))
 	h._txt(Vector2(615,282),active[0],35)
 	h._diamond(Vector2(624,338),8.,h.GOLD)
 	Maps.paragraph(h,Vector2(650,346),active[2],595,21,h.GOLD)
@@ -227,3 +229,10 @@ static func freight(h,g)->void:
 	h._txt(Vector2(668,528),"酬劳     "+q.field.describe(job[5]),20,h.GOLD)
 	h._txt(Vector2(668,590),"一次只接一单。交货前可取消，次日清晨补单。",18,h.MUTED)
 	footer(h,g,175,692,"方向键    切换委托       E    接单 / 取消当前单       L    返回")
+
+static func keepsake(h,g,id:String)->void:
+	var boat:=id=="paper"
+	var done:bool=(g.journey.boat if boat else g.journey.rocket)==3
+	var art=preload("res://world/mobile.gd")
+	var i:=(0 if boat else 1)+(2 if done else 0)
+	h.pixels.region(art.ATLAS,art.tile(i),Vector2(1193,244),Vector2(96,96))

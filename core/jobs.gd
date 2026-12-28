@@ -82,7 +82,12 @@ func use(g,id:String)->bool:
 		g.audio.chime("tick")
 		return true
 	if id=="star_model":
-		g._dialog([["tang","不要推太阳。推旁边那只小船，它就能绕一整圈！" if q.rocket==3 else "那颗蓝的是泵站。你看，这么小，居然天天下雨。"],["hero","你把空间站搁在最边上了？"],["tang","不搁远点，怎么知道你飞了这么久才回来呀。"]],"")
+		var model=g.site.mobile
+		g._dialog(preload("res://core/paper.gd").model(q,model.turns),"star_model")
+		model.wind(q)
+		g.audio.chime("tick")
+		g.blocking.anchor=g.site.landmarks.star_model.global_position+Vector3(-.46,.32,.96)
+		g.blocking.shot_size=5.7
 		return true
 	if id=="receiver":
 		var line:String=ECHO[SIGNALS.find(s.sighting)] if s.sighting!="" else "听见我的请按两下通话键……上面观景廊的望远镜，还能用吗？"

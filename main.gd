@@ -644,29 +644,31 @@ func _advance() -> void:
 		if action == "tang" and journey.rocket == 0:
 			journey.rocket = 1
 			journey.save()
-			_note("小小委托    /    向飞船边的棉棉借一位宇航员")
+			_note("去飞船旁找棉棉，问她借兔子船长")
 		elif action == "mian" and journey.rocket == 1:
 			journey.rocket = 2
 			journey.save()
 			_note("得到一张兔子船长的画像，拿回去给阿棠")
 		elif action == "tang" and journey.rocket == 2:
 			journey.rocket = 3
+			site.mobile.wind(journey)
 			journey.save()
-			_note("完成「兔子船长」    /    获得玩具火箭徽章")
+			_note("阿棠给你别上了火箭徽章。去看看她旁边的星系仪吧。")
 			audio.chime("found")
 		elif action == "lin" and journey.boat == 0:
 			journey.boat = 1
 			journey.save()
-			_note("小小委托    /    把纸船交给观星的苏遥")
+			_note("把纸船拿给苏遥，她就在观景廊")
 		elif action == "su" and journey.boat == 1:
 			journey.boat = 2
 			journey.save()
 			_note("苏遥画好了星图    /    把纸船带回给小铃")
 		elif action == "lin" and journey.boat == 2:
 			journey.boat = 3
+			site.mobile.wind(journey)
 			journey.save()
 			audio.chime("found")
-			_note("完成「纸船也能航行」    /    获得纸星星")
+			_note("收好小铃的纸星星。她把船挂在了阿棠旁边的星系仪上。")
 		elif action == "aya":
 			match journey.stage:
 				Quest.Stage.PORT:
@@ -1023,6 +1025,8 @@ func _hurt(blockable:=true) -> bool:
 
 func _physics_process(dt: float) -> void:
 	blocking.tick(self,dt)
+	if journey.zone=="port" and panel in ["","chat"] and site.mobile.step(dt):
+		if hero.position.distance_to(site.mobile.center)<4.:audio.foley("paper",1.25,-16.)
 	if panel=="chat":_camera(dt)
 	if panel in ["","down"]:remains.update(dt)
 	if panel=="down":motion.update(self,dt)
